@@ -121,7 +121,8 @@ class McpController extends Controller {
 	/**
 	 * One request as one policy operation (contracts §4.2): after authentication, the connection check and everything
 	 * $handle reads (tools/list, tools/call, resources, prompts) share one snapshot of this request, and none of an
-	 * earlier one. A policy that cannot be read, or an access that depends only on a group of indeterminate policy, is
+	 * earlier one; a calendar batch refreshes it between independently authorized steps. A policy that cannot be read,
+	 * or an access that depends only on a group of indeterminate policy, is
 	 * answered 503 with Retry-After: never a default, and nothing is revoked.
 	 *
 	 * @param \Closure(IUser): McpResponse $handle the work of the request, for the allowed user

@@ -72,8 +72,13 @@ final class CalendarTestModule {
 		CalendarDraftApproval $approval,
 		?CheckAvailabilityHandler $availability = null,
 		?SuggestTimesHandler $suggestions = null,
+		?\OCA\Mcp\Modules\Calendar\Editing\UpdateEventsBatch $batch = null,
+		?\OCA\Mcp\Modules\Calendar\Editing\UpdateEventsBatchPreview $batchPreview = null,
 	): CalendarModule {
-		return new CalendarModule(self::container(($availability === null ? [] : [CheckAvailability::class => new CheckAvailability($availability)]) + ($suggestions === null ? [] : [SuggestTimes::class => new SuggestTimes($suggestions)]) + [
+		return new CalendarModule(self::container(($batch === null ? [] : [
+			\OCA\Mcp\Modules\Calendar\Tools\UpdateEventsBatch::class => new \OCA\Mcp\Modules\Calendar\Tools\UpdateEventsBatch($batch, $batchPreview ?? throw new \LogicException('Batch needs its preview')),
+			\OCA\Mcp\Modules\Calendar\Tools\BatchStatus::class => new \OCA\Mcp\Modules\Calendar\Tools\BatchStatus($batch),
+		]) + ($availability === null ? [] : [CheckAvailability::class => new CheckAvailability($availability)]) + ($suggestions === null ? [] : [SuggestTimes::class => new SuggestTimes($suggestions)]) + [
 			ListCalendars::class => new ListCalendars($listCalendars),
 			ListEvents::class => new ListEvents($listEvents),
 			CreateEvent::class => new CreateEvent(new CreateEventHandler($approval, $createEvent), new CreateEventPreview($approval, $createEvent)),

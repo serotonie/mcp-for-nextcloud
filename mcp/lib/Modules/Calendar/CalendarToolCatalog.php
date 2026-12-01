@@ -16,6 +16,8 @@ use OCA\Mcp\Modules\Calendar\Tools\MoveEvent;
 use OCA\Mcp\Modules\Calendar\Tools\SuggestTimes;
 use OCA\Mcp\Modules\Calendar\Tools\TransferEvent;
 use OCA\Mcp\Modules\Calendar\Tools\UpdateEvent;
+use OCA\Mcp\Modules\Calendar\Tools\UpdateEventsBatch;
+use OCA\Mcp\Modules\Calendar\Tools\BatchStatus;
 
 /** The Calendar tools in tools/list order. A new tool goes at the end. */
 final class CalendarToolCatalog {
@@ -30,6 +32,8 @@ final class CalendarToolCatalog {
 		TransferEvent::class,
 		CheckAvailability::class,
 		SuggestTimes::class,
+		UpdateEventsBatch::class,
+		BatchStatus::class,
 	];
 
 	/** Constant holder only; never instantiated. */

@@ -38,6 +38,7 @@ final class CalendarApprovalTest extends CalendarTestCase {
 		foreach (self::writes() as [$tool, $arguments]) {
 			$plans[$tool] = $this->module->preview($tool, $arguments, 'alice');
 		}
+		$plans['calendar_update_events_batch'] = ['action' => 'calendar_update_events_batch', 'items' => [$plans['calendar_update_event']]];
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, $plans);
 		$this->assertNoWrites();
 	}

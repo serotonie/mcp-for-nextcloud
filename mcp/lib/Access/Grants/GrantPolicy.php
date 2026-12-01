@@ -31,8 +31,8 @@ use OCP\IConfig;
  * listing can omit the one entry that depends on it while a failed read still fails the whole request.
  *
  * Reads go back to the persisted policy, so a change applies to the next operation. Inside within() one operation
- * reuses one snapshot (the controlled reuse of contracts §4.2, T14); a write through this service, or the end of the
- * operation, discards it. The snapshot is held per operation and released in finally, never kept between operations.
+ * reuses one snapshot (the controlled reuse of contracts §4.2, T14); a write through this service, an explicit
+ * refresh between independent batch steps, or the end of the operation discards it.
  */
 class GrantPolicy implements ScopeReader {
 	/**
@@ -68,7 +68,7 @@ class GrantPolicy implements ScopeReader {
 
 	/**
 	 * Runs one operation of $uid (a request of the MCP endpoint, a checkout step) over one policy snapshot: every
-	 * read of that user inside $work reuses it, so tools/list and a tools/call each see the policy of their own
+	 * read of that user inside $work reuses it unless explicitly refreshed between batch steps, so calls see their own
 	 * request, consistently, and never one of an earlier request. The snapshot is assembled on the first read and
 	 * discarded when $work returns or throws. A nested call joins the operation already open.
 	 *
@@ -144,7 +144,7 @@ class GrantPolicy implements ScopeReader {
 		try {
 			$this->writer->setGlobalEnabled($enabled);
 		} finally {
-			$this->discard(null);
+			$this->refresh(null);
 		}
 	}
 
@@ -167,7 +167,7 @@ class GrantPolicy implements ScopeReader {
 		try {
 			$this->writer->setEligible($uid, $enabled);
 		} finally {
-			$this->discard($uid);
+			$this->refresh($uid);
 		}
 	}
 
@@ -190,7 +190,7 @@ class GrantPolicy implements ScopeReader {
 		try {
 			$this->writer->setConnected($uid, $enabled);
 		} finally {
-			$this->discard($uid);
+			$this->refresh($uid);
 		}
 	}
 
@@ -384,7 +384,7 @@ class GrantPolicy implements ScopeReader {
 		try {
 			$this->writer->setGrant($uid, $module, $operation, $enabled);
 		} finally {
-			$this->discard($uid);
+			$this->refresh($uid);
 		}
 	}
 
@@ -451,8 +451,8 @@ class GrantPolicy implements ScopeReader {
 		}
 	}
 
-	/** A write through this service makes the snapshot of the open operation stale: the next read assembles a new one. */
-	private function discard(?string $uid): void {
+	/** Discard stale snapshots after a policy write or before an independently authorized batch step. */
+	public function refresh(?string $uid): void {
 		foreach ($this->operations as $key => $context) {
 			if ($uid === null || $key === 'u' . $uid) {
 				$context?->close();

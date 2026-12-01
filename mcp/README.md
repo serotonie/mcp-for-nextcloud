@@ -43,6 +43,14 @@ A user or group with an earlier Tables/Collectives Full that lacks the new opera
 
 ## Calendar reminders
 
+The fork also offers `calendar_update_events_batch` under the existing `calendar.edit` grant. It previews up to five existing events, each identified by calendar, UID and current ETag. Review every item and confirm the same updates with the returned `nonce`, `expires_at` and `plan_state` within 30 minutes; another owner's calendar also needs `confirm_shared`. The normal ACL, resource scope, recurrence and CalDAV checks remain. Guest-list changes and sending invitations are not supported by this batch tool.
+
+Unlike a single MCP operation, the batch refreshes its policy snapshot before each item and rechecks connection, edit grant and resource scope. A revocation racing with an individual write may still arrive after its check; app and user caches retain the normal Nextcloud limitations.
+
+The updates are sequential and not atomic. A receipt records each item as `applied`, `failed`, `partial`, `uncertain` or `not_attempted`; it stops at the first non-applied item, without rollback or automatic retries. If the request times out, use `calendar_batch_status` with its `plan_state`: an interrupted item may already have been written and must be inspected. A missing receipt is not proof that no request is still in flight. Receipts contain status and observed ETags, not event contents; they are scoped to the actor and old receipts are pruned on a later batch after 30 days. This feature adds an MCP database table.
+
+Reading a receipt requires an active connection and the calendar edit grant. After either is revoked, the actor cannot retrieve it through MCP; inspect the events through an authorized channel instead.
+
 For timed events created without an explicit `timeZone`, an administrator can
 set a per-account creation default with
 `occ user:setting USER mcp calendar_create_timezone Europe/Zurich`. Without
