@@ -25,6 +25,7 @@ final class VolatileFields {
 	public const KEYS = [
 		// HMAC of the shown plan under the instance secret: stable in tests, but a property of the secret, not behaviour.
 		'plan_state' => 'plan fingerprint (HMAC under the instance secret)',
+		'nonce' => 'random confirmation nonce',
 		// ETags come from the storage layer (fake or real) and change on every write.
 		'etag' => 'storage ETag',
 		'ETag' => 'storage ETag',

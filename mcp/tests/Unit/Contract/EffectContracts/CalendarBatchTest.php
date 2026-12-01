@@ -11,7 +11,9 @@ use OCA\Mcp\Modules\Calendar\Editing\BatchReceiptStore;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\FlowRunner;
 use PHPUnit\Framework\TestCase;
 
 final class CalendarBatchTest extends TestCase {
@@ -66,6 +68,21 @@ final class CalendarBatchTest extends TestCase {
 		self::assertCount(2, $this->scene->dav->calls);
 		$status = $this->receipt($this->gate->call('calendar_batch_status', ['plan_state' => $plan->plan_state])['body']);
 		self::assertSame($result, $status);
+	}
+
+	public function testBatchWriteEffectContract(): void {
+		$flow = (new CriticalFlow('update-events-batch', 'calendar_update_events_batch', 'calendar', 'edit',
+			fn (): array => ['updates' => [$this->update('one'), $this->update('two')]],
+			fn (): array => $this->scene->state()))
+			->confirmingWith(static function (object $body, array $arguments): array {
+				$plan = $body->result->structuredContent;
+				return $arguments + ['confirm' => true, 'nonce' => $plan->nonce,
+					'expires_at' => $plan->expires_at, 'plan_state' => $plan->plan_state];
+			})
+			->withoutPlanChanged('Stale event ETags are refused without writing rather than returning a new plan.')
+			->withoutVisibility(CalendarWritesScene::NO_VISIBILITY);
+		(new FlowRunner($this, $this->gate, 'calendar'))->run($flow);
+		self::assertCount(2, $this->scene->dav->calls);
 	}
 
 	public function testTamperingStaleEtagAndDuplicateEventNeverWrite(): void {
