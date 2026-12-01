@@ -43,6 +43,14 @@ Um usuário ou grupo com Total anterior do Tables/Collectives sem as novas opera
 
 ## Lembretes do Calendário
 
+O fork também oferece `calendar_update_events_batch` com a permissão `calendar.edit`: prévia de até cinco eventos existentes, cada um com calendário, UID e ETag atual. Revise todos os itens e confirme as mesmas alterações com `nonce`, `expires_at` e `plan_state` retornados em até 30 minutos; calendário de outra pessoa também exige `confirm_shared`. As verificações normais de ACL, escopo, recorrência e CalDAV permanecem. A ferramenta não altera convidados nem envia convites.
+
+Ao contrário de uma operação MCP individual, o lote atualiza o retrato da política antes de cada item e verifica novamente a conexão, a permissão de edição e o escopo. Uma revogação simultânea ainda pode chegar após a verificação de uma gravação; os caches de apps e usuários mantêm as limitações normais do Nextcloud.
+
+As alterações são sequenciais e não atômicas. O recibo marca cada item como `applied`, `failed`, `partial`, `uncertain` ou `not_attempted`; para no primeiro item não aplicado, sem rollback ou retry automático. Após timeout, consulte `calendar_batch_status` com o `plan_state`: um item interrompido pode ter sido gravado e precisa ser inspecionado. Recibo ausente não prova que não há requisição em andamento. Recibos guardam estados e ETags observados, não o conteúdo dos eventos; pertencem ao ator e são removidos em um lote posterior após 30 dias. Esta função adiciona uma tabela ao banco MCP.
+
+Para ler um recibo, é preciso ter uma conexão ativa e a permissão de edição de calendário. Se uma delas for revogada, o ator não poderá consultá-lo pelo MCP; examine os eventos por um canal autorizado.
+
 `calendar_create_event` e `calendar_update_event` aceitam `alarms` opcional, uma lista de 0–5 objetos com `minutesBefore` inteiro de 0 a 40320 e `description` opcional de até 65536 caracteres. Descrição omitida ou vazia usa o título final do evento ou "Event reminder" quando esse título está vazio. Lembretes duplicados são mantidos. Sem `alarms`, o comportamento continua: criar não acrescenta alarmes e editar preserva os VALARM existentes.
 
 Na edição, uma lista presente substitui só os DISPLAY válidos relativos ao início do evento master; `[]` remove esse subconjunto. Alarmes absolutos, relativos ao fim, AUDIO/EMAIL e não reconhecidos permanecem. Exceções da recorrência mantêm seus próprios alarmes; isso não atualiza cada ocorrência. O plano mostra substituídos e preservados. O recibo informa observação no servidor, não entrega da notificação no dispositivo. Continuam a confirmação, a proteção de calendário compartilhado e as regras DAV de ETag. L01 não acrescenta `plan_state` nem token de aprovação: na edição, omitir o ETag do evento deixa sem proteção as mudanças entre prévia e confirmação. Não há grant de alarme novo, retry ou rollback automático.

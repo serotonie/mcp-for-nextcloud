@@ -1,0 +1,896 @@
+{
+    "tool": "calendar_update_events_batch",
+    "grant": "calendar.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#1>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#2>",
+                        "summary": "Updated"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit events in bulk**\n\n**Event 1**\n\nUpdate event in *Pessoal*: **Updated**\n- Title: First → Updated\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\n**Event 2**\n\nUpdate event in *Pessoal*: **Updated**\n- Title: Second → Updated\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Review every event and ask for explicit approval. To execute, repeat the same updates with nonce=<nonce#1>, expires\\_at=1773145800, the plan\\_state below and confirm=true. A shared calendar also needs confirm\\_shared=true. After a timeout, call calendar\\_batch\\_status with plan\\_state; never submit a new batch automatically.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "calendar_update_events_batch",
+                            "title": "Edit events in bulk",
+                            "action": "calendar_update_events_batch",
+                            "items": [
+                                {
+                                    "requiresConfirmation": true,
+                                    "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                                    "action": "calendar_update_event",
+                                    "calendar": {
+                                        "id": 1,
+                                        "uri": "personal",
+                                        "name": "Pessoal",
+                                        "ownerId": "alice",
+                                        "ownerPrincipal": "principals/users/alice",
+                                        "writable": true,
+                                        "path": "/remote.php/dav/calendars/alice/personal/"
+                                    },
+                                    "destination": null,
+                                    "uid": "one",
+                                    "etag": "<etag#1>",
+                                    "before": {
+                                        "summary": "First",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "after": {
+                                        "summary": "Updated",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "participants": {
+                                        "current": [],
+                                        "proposed": [],
+                                        "added": [],
+                                        "removed": [],
+                                        "names": []
+                                    },
+                                    "recoverable": false,
+                                    "consequence": null,
+                                    "scheduling": {
+                                        "requested": false,
+                                        "imipEnabled": true,
+                                        "participantsNotified": false,
+                                        "message": "No invitations or cancellations will be scheduled in this change.",
+                                        "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                                    },
+                                    "timezone": "UTC",
+                                    "shared": [],
+                                    "warnings": [],
+                                    "sharedCalendars": [],
+                                    "suggestedCalendar": null
+                                },
+                                {
+                                    "requiresConfirmation": true,
+                                    "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                                    "action": "calendar_update_event",
+                                    "calendar": {
+                                        "id": 1,
+                                        "uri": "personal",
+                                        "name": "Pessoal",
+                                        "ownerId": "alice",
+                                        "ownerPrincipal": "principals/users/alice",
+                                        "writable": true,
+                                        "path": "/remote.php/dav/calendars/alice/personal/"
+                                    },
+                                    "destination": null,
+                                    "uid": "two",
+                                    "etag": "<etag#2>",
+                                    "before": {
+                                        "summary": "Second",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "after": {
+                                        "summary": "Updated",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "participants": {
+                                        "current": [],
+                                        "proposed": [],
+                                        "added": [],
+                                        "removed": [],
+                                        "names": []
+                                    },
+                                    "recoverable": false,
+                                    "consequence": null,
+                                    "scheduling": {
+                                        "requested": false,
+                                        "imipEnabled": true,
+                                        "participantsNotified": false,
+                                        "message": "No invitations or cancellations will be scheduled in this change.",
+                                        "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                                    },
+                                    "timezone": "UTC",
+                                    "shared": [],
+                                    "warnings": [],
+                                    "sharedCalendars": [],
+                                    "suggestedCalendar": null
+                                }
+                            ],
+                            "nonce": "<nonce#1>",
+                            "expires_at": 1773145800,
+                            "plan_state": "<plan_state#1>",
+                            "message": "Review every event and ask for explicit approval. To execute, repeat the same updates with nonce=<nonce#1>, expires_at=1773145800, the plan_state below and confirm=true. A shared calendar also needs confirm_shared=true. After a timeout, call calendar_batch_status with plan_state; never submit a new batch automatically."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:First\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Second\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#1>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#2>",
+                        "summary": "Updated"
+                    }
+                ],
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:First\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Second\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#1>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#2>",
+                        "summary": "Updated"
+                    }
+                ],
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit events in bulk**\n\n**Event 1**\n\nUpdate event in *Pessoal*: **Updated**\n- Title: First → Updated\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\n**Event 2**\n\nUpdate event in *Pessoal*: **Updated**\n- Title: Second → Updated\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Review every event and ask for explicit approval. To execute, repeat the same updates with nonce=<nonce#2>, expires\\_at=1773145800, the plan\\_state below and confirm=true. A shared calendar also needs confirm\\_shared=true. After a timeout, call calendar\\_batch\\_status with plan\\_state; never submit a new batch automatically.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "calendar_update_events_batch",
+                            "title": "Edit events in bulk",
+                            "action": "calendar_update_events_batch",
+                            "items": [
+                                {
+                                    "requiresConfirmation": true,
+                                    "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                                    "action": "calendar_update_event",
+                                    "calendar": {
+                                        "id": 1,
+                                        "uri": "personal",
+                                        "name": "Pessoal",
+                                        "ownerId": "alice",
+                                        "ownerPrincipal": "principals/users/alice",
+                                        "writable": true,
+                                        "path": "/remote.php/dav/calendars/alice/personal/"
+                                    },
+                                    "destination": null,
+                                    "uid": "one",
+                                    "etag": "<etag#1>",
+                                    "before": {
+                                        "summary": "First",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "after": {
+                                        "summary": "Updated",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "participants": {
+                                        "current": [],
+                                        "proposed": [],
+                                        "added": [],
+                                        "removed": [],
+                                        "names": []
+                                    },
+                                    "recoverable": false,
+                                    "consequence": null,
+                                    "scheduling": {
+                                        "requested": false,
+                                        "imipEnabled": true,
+                                        "participantsNotified": false,
+                                        "message": "No invitations or cancellations will be scheduled in this change.",
+                                        "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                                    },
+                                    "timezone": "UTC",
+                                    "shared": [],
+                                    "warnings": [],
+                                    "sharedCalendars": [],
+                                    "suggestedCalendar": null
+                                },
+                                {
+                                    "requiresConfirmation": true,
+                                    "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                                    "action": "calendar_update_event",
+                                    "calendar": {
+                                        "id": 1,
+                                        "uri": "personal",
+                                        "name": "Pessoal",
+                                        "ownerId": "alice",
+                                        "ownerPrincipal": "principals/users/alice",
+                                        "writable": true,
+                                        "path": "/remote.php/dav/calendars/alice/personal/"
+                                    },
+                                    "destination": null,
+                                    "uid": "two",
+                                    "etag": "<etag#2>",
+                                    "before": {
+                                        "summary": "Second",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "after": {
+                                        "summary": "Updated",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "participants": {
+                                        "current": [],
+                                        "proposed": [],
+                                        "added": [],
+                                        "removed": [],
+                                        "names": []
+                                    },
+                                    "recoverable": false,
+                                    "consequence": null,
+                                    "scheduling": {
+                                        "requested": false,
+                                        "imipEnabled": true,
+                                        "participantsNotified": false,
+                                        "message": "No invitations or cancellations will be scheduled in this change.",
+                                        "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                                    },
+                                    "timezone": "UTC",
+                                    "shared": [],
+                                    "warnings": [],
+                                    "sharedCalendars": [],
+                                    "suggestedCalendar": null
+                                }
+                            ],
+                            "nonce": "<nonce#2>",
+                            "expires_at": 1773145800,
+                            "plan_state": "<plan_state#2>",
+                            "message": "Review every event and ask for explicit approval. To execute, repeat the same updates with nonce=<nonce#2>, expires_at=1773145800, the plan_state below and confirm=true. A shared calendar also needs confirm_shared=true. After a timeout, call calendar_batch_status with plan_state; never submit a new batch automatically."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:First\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Second\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "Stale event ETags are refused without writing rather than returning a new plan."
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#1>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#2>",
+                        "summary": "Updated"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit events in bulk**\n\n**Event 1**\n\nUpdate event in *Pessoal*: **Updated**\n- Title: First → Updated\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\n**Event 2**\n\nUpdate event in *Pessoal*: **Updated**\n- Title: Second → Updated\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Review every event and ask for explicit approval. To execute, repeat the same updates with nonce=<nonce#3>, expires\\_at=1773145800, the plan\\_state below and confirm=true. A shared calendar also needs confirm\\_shared=true. After a timeout, call calendar\\_batch\\_status with plan\\_state; never submit a new batch automatically.*\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "calendar_update_events_batch",
+                            "title": "Edit events in bulk",
+                            "action": "calendar_update_events_batch",
+                            "items": [
+                                {
+                                    "requiresConfirmation": true,
+                                    "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                                    "action": "calendar_update_event",
+                                    "calendar": {
+                                        "id": 1,
+                                        "uri": "personal",
+                                        "name": "Pessoal",
+                                        "ownerId": "alice",
+                                        "ownerPrincipal": "principals/users/alice",
+                                        "writable": true,
+                                        "path": "/remote.php/dav/calendars/alice/personal/"
+                                    },
+                                    "destination": null,
+                                    "uid": "one",
+                                    "etag": "<etag#1>",
+                                    "before": {
+                                        "summary": "First",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "after": {
+                                        "summary": "Updated",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "participants": {
+                                        "current": [],
+                                        "proposed": [],
+                                        "added": [],
+                                        "removed": [],
+                                        "names": []
+                                    },
+                                    "recoverable": false,
+                                    "consequence": null,
+                                    "scheduling": {
+                                        "requested": false,
+                                        "imipEnabled": true,
+                                        "participantsNotified": false,
+                                        "message": "No invitations or cancellations will be scheduled in this change.",
+                                        "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                                    },
+                                    "timezone": "UTC",
+                                    "shared": [],
+                                    "warnings": [],
+                                    "sharedCalendars": [],
+                                    "suggestedCalendar": null
+                                },
+                                {
+                                    "requiresConfirmation": true,
+                                    "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                                    "action": "calendar_update_event",
+                                    "calendar": {
+                                        "id": 1,
+                                        "uri": "personal",
+                                        "name": "Pessoal",
+                                        "ownerId": "alice",
+                                        "ownerPrincipal": "principals/users/alice",
+                                        "writable": true,
+                                        "path": "/remote.php/dav/calendars/alice/personal/"
+                                    },
+                                    "destination": null,
+                                    "uid": "two",
+                                    "etag": "<etag#2>",
+                                    "before": {
+                                        "summary": "Second",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "after": {
+                                        "summary": "Updated",
+                                        "location": "",
+                                        "description": "",
+                                        "start": "2026-10-01T12:00:00+00:00",
+                                        "end": "2026-10-01T13:00:00+00:00",
+                                        "allDay": false,
+                                        "timeZone": null,
+                                        "attendees": [],
+                                        "organizer": null,
+                                        "recurring": false
+                                    },
+                                    "participants": {
+                                        "current": [],
+                                        "proposed": [],
+                                        "added": [],
+                                        "removed": [],
+                                        "names": []
+                                    },
+                                    "recoverable": false,
+                                    "consequence": null,
+                                    "scheduling": {
+                                        "requested": false,
+                                        "imipEnabled": true,
+                                        "participantsNotified": false,
+                                        "message": "No invitations or cancellations will be scheduled in this change.",
+                                        "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                                    },
+                                    "timezone": "UTC",
+                                    "shared": [],
+                                    "warnings": [],
+                                    "sharedCalendars": [],
+                                    "suggestedCalendar": null
+                                }
+                            ],
+                            "nonce": "<nonce#3>",
+                            "expires_at": 1773145800,
+                            "plan_state": "<plan_state#3>",
+                            "message": "Review every event and ask for explicit approval. To execute, repeat the same updates with nonce=<nonce#3>, expires_at=1773145800, the plan_state below and confirm=true. A shared calendar also needs confirm_shared=true. After a timeout, call calendar_batch_status with plan_state; never submit a new batch automatically."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:First\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Second\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#1>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#2>",
+                        "summary": "Updated"
+                    }
+                ],
+                "confirm": true,
+                "nonce": "<nonce#3>",
+                "expires_at": 1773145800,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"plan_state\": \"<plan_state#3>\",\n    \"status\": \"finished\",\n    \"message\": \"Review every item. The batch is not atomic; do not retry partial or uncertain items automatically.\",\n    \"items\": [\n        {\n            \"status\": \"applied\",\n            \"etag\": \"\\\"160ede981649a5d8fbf1a95af2b4cec6\\\"\"\n        },\n        {\n            \"status\": \"applied\",\n            \"etag\": \"\\\"48b983bc0a669ff384404bdab2c1d073\\\"\"\n        }\n    ]\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "one.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    },
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "two.ics",
+                        "etag": "<etag#2>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#3>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#4>",
+                        "summary": "Updated"
+                    }
+                ],
+                "confirm": true,
+                "nonce": "<nonce#4>",
+                "expires_at": 1773145800,
+                "plan_state": "<plan_state#4>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "one.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    },
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "two.ics",
+                        "etag": "<etag#2>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#3>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#4>",
+                        "summary": "Updated"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "one.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    },
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "two.ics",
+                        "etag": "<etag#2>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "updates": [
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "one",
+                        "etag": "<etag#3>",
+                        "summary": "Updated"
+                    },
+                    {
+                        "calendar": "/remote.php/dav/calendars/alice/personal/",
+                        "uid": "two",
+                        "etag": "<etag#4>",
+                        "summary": "Updated"
+                    }
+                ],
+                "confirm": true,
+                "nonce": "<nonce#5>",
+                "expires_at": 1773145800,
+                "plan_state": "<plan_state#5>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "one.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "two.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": {
+                        "shared.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:shared\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Shared\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    }
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "one.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    },
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "two.ics",
+                        "etag": "<etag#2>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:two\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:Updated\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "Calendar objects are not Files nodes: no system tag or excluded folder can hide a calendar or an event from MCP (VisibilityGuard and FilesAccessGuard do not apply). What narrows the reachable calendars is the administrator resource scope and the native ACL, which are scope and permission refusals, not visibility."
+        }
+    ]
+}

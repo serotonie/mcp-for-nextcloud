@@ -1,0 +1,10 @@
+{
+  "name": "MCP for Cloud",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "www-data",
+  "updateRemoteUserUID": true,
+  "overrideCommand": true,
+  "postCreateCommand": "composer install --working-dir=mcp --no-interaction --no-progress"
+}

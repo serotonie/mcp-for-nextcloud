@@ -11,8 +11,8 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /**
  * What a tool asks about one resource of the authenticated user: is it inside the resource scope of its module
- * (contract B.5)? The answer comes from the policy snapshot of the current operation, so a change applies to the next
- * operation and one operation never mixes two scopes. Callers ask only after the registry admitted the tool by its
+ * (contract B.5)? The answer comes from the policy snapshot of the current operation. A batch can explicitly refresh
+ * between independently authorized steps; each step uses one scope. Callers ask only after the registry admitted the tool by its
  * grant (F3 of the B4 review): the scope narrows what the grant allows and is never the first gate.
  */
 interface ScopeReader {

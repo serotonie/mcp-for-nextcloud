@@ -73,19 +73,33 @@ final class CalendarEffectsWiring {
 	 * @param IUserManager $users the accounts the module resolves owners and guests with
 	 * @return CalendarModule the module of one request
 	 */
-	public static function module(TestCase $test, FakeCalendarStore $store, CalendarDav $dav, IConfig $config, IUserManager $users): CalendarModule {
+	public static function module(TestCase $test, FakeCalendarStore $store, CalendarDav $dav, IConfig $config, IUserManager $users, ?\OCA\Mcp\Modules\Calendar\Editing\BatchReceiptStore $receipts = null, ?ToolAccess $toolAccess = null, ?\OCA\Mcp\Access\Grants\GrantPolicy $policy = null): CalendarModule {
 		['access' => $access, 'repository' => $repository, 'classification' => $classification, 'mapper' => $mapper, 'dates' => $dates,
 			'time' => $time, 'logger' => $logger, 'guard' => $guard, 'builder' => $builder, 'attendees' => $attendees, 'scheduling' => $scheduling,
 			'relocator' => $relocator, 'create' => $create, 'approval' => $approval] = self::parts($test, $store, $dav, $config, $users);
+		$draft = new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
+		$batchPreview = $receipts === null ? null : new \OCA\Mcp\Modules\Calendar\Editing\UpdateEventsBatchPreview(
+			new \OCA\Mcp\Modules\Calendar\Editing\UpdateEventPreview($approval, $draft), new \OCA\Mcp\Mcp\Confirmation\PlanState($config), $time,
+		);
+		$batch = $receipts === null ? null : new \OCA\Mcp\Modules\Calendar\Editing\UpdateEventsBatch(
+			$batchPreview,
+			new \OCA\Mcp\Modules\Calendar\Editing\UpdateEventHandler($approval, $draft),
+			$receipts, $toolAccess ?? throw new \LogicException('Batch needs tool access'),
+			$policy ?? throw new \LogicException('Batch needs policy'), $time, $logger,
+		);
 		return \OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestModule::build(
 			new ListCalendarsHandler($access),
 			new ListEventsHandler($access, $store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger),
 			$create,
-			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time),
+			$draft,
 			new MoveEventDraft($access, $relocator, $guard),
 			new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling),
 			new TransferEventDraft($relocator),
 			$approval,
+			null,
+			null,
+			$batch,
+			$batchPreview,
 		);
 	}
 
@@ -117,6 +131,7 @@ final class CalendarEffectsWiring {
 	private static function parts(TestCase $test, FakeCalendarStore $store, CalendarDav $dav, IConfig $config, IUserManager $users): array {
 		$time = self::mock($test, ITimeFactory::class);
 		$time->method('now')->willReturnCallback(static fn (): DateTimeImmutable => new DateTimeImmutable(self::NOW));
+		$time->method('getTime')->willReturn(strtotime(self::NOW));
 		$appConfig = self::mock($test, IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
 		$logger = new NullLogger();

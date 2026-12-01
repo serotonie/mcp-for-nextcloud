@@ -39,6 +39,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 			return match ($action) {
 				'calendar_create_event' => $this->renderCreate($plan),
 				'calendar_update_event' => $this->renderUpdate($plan),
+				'calendar_update_events_batch' => $this->renderBatch($plan),
 				'calendar_move_event' => $this->renderMove($plan),
 				'calendar_transfer_event' => $this->renderTransfer($plan),
 				'calendar_delete_event' => $this->renderDelete($plan),
@@ -47,6 +48,24 @@ final class CalendarPlanRenderer implements RendersPlans {
 		} catch (Throwable) {
 			return null;
 		}
+	}
+
+	/** @param array<string, mixed> $plan */
+	private function renderBatch(array $plan): ?string {
+		$parts = [];
+		foreach ($plan['items'] ?? [] as $index => $item) {
+			$body = $this->renderUpdate($item);
+			if ($body === null) {
+				return null;
+			}
+			$parts[] = '**' . Translator::t('Event %s', [$index + 1]) . "**\n\n" . $body;
+			foreach ($item['warnings'] ?? [] as $warning) {
+				if (isset($warning['message']) && is_string($warning['message'])) {
+					$parts[] = '- ' . PlanText::inline($warning['message']);
+				}
+			}
+		}
+		return implode("\n\n", $parts);
 	}
 
 	/**

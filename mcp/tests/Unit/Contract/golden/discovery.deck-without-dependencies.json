@@ -2096,6 +2096,178 @@
                         }
                     },
                     {
+                        "name": "calendar_update_events_batch",
+                        "title": "Edit events in bulk",
+                        "description": "Preview or update up to five existing events. Each update requires the current etag. Show every plan and ask for approval; repeat the identical updates with nonce, expires_at, plan_state and confirm=true. Shared calendars also require confirm_shared=true. No invitation changes or sending. The batch is not atomic; it stops after a partial or uncertain result. On timeout use calendar_batch_status with plan_state, never retry a new batch automatically.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "updates": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": 5,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "calendar": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "calendar path, as returned by calendar_list_calendars"
+                                            },
+                                            "uid": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 255,
+                                                "description": "event UID"
+                                            },
+                                            "summary": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 255,
+                                                "description": "new title"
+                                            },
+                                            "start": {
+                                                "type": "string",
+                                                "minLength": 10,
+                                                "maxLength": 40,
+                                                "description": "new start: YYYY-MM-DD (all-day) or ISO with Z/offset"
+                                            },
+                                            "end": {
+                                                "type": "string",
+                                                "minLength": 10,
+                                                "maxLength": 40,
+                                                "description": "new exclusive end"
+                                            },
+                                            "allDay": {
+                                                "type": "boolean",
+                                                "description": "all-day event"
+                                            },
+                                            "timeZone": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 64,
+                                                "description": "IANA time zone, e.g. America/Sao_Paulo"
+                                            },
+                                            "location": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "new location; empty to clear"
+                                            },
+                                            "description": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 65536,
+                                                "description": "new description; empty to clear"
+                                            },
+                                            "alarms": {
+                                                "type": "array",
+                                                "minItems": 0,
+                                                "maxItems": 5,
+                                                "description": "Optional DISPLAY reminders relative to the start (start of day for all-day events), up to 4 weeks. Omit to keep current behavior. On update, replaces only DISPLAY reminders relative to the start; [] removes those reminders. Other reminders and recurrence overrides stay unchanged.",
+                                                "items": {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                        "minutesBefore"
+                                                    ],
+                                                    "properties": {
+                                                        "minutesBefore": {
+                                                            "type": "integer",
+                                                            "minimum": 0,
+                                                            "maximum": 40320,
+                                                            "description": "Minutes before the event starts; 0 means at the start."
+                                                        },
+                                                        "description": {
+                                                            "type": "string",
+                                                            "minLength": 0,
+                                                            "maxLength": 65536,
+                                                            "description": "Reminder text. Omitted or empty uses the final event title, or Event reminder when untitled."
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "etag": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 128,
+                                                "description": "expected etag; if it differs, nothing is changed"
+                                            }
+                                        },
+                                        "required": [
+                                            "calendar",
+                                            "uid",
+                                            "etag"
+                                        ],
+                                        "additionalProperties": false
+                                    }
+                                },
+                                "nonce": {
+                                    "type": "string",
+                                    "minLength": 32,
+                                    "maxLength": 32
+                                },
+                                "expires_at": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "set to true only after the user confirms changing a calendar that belongs to someone else"
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "updates"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Edit events in bulk",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "calendar_batch_status",
+                        "title": "Check calendar batch status",
+                        "description": "Read the receipt of a previously submitted calendar batch by its plan_state. Never starts or retries writes. An uncertain item may have been written; inspect it before any new operation.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "plan_state"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Check calendar batch status",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "contacts_list_addressbooks",
                         "title": "List address books",
                         "description": "List your own and shared address books plus, when the admin exposes it, the read-only accounts catalog of the instance.",

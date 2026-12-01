@@ -60,6 +60,8 @@ Compatibility belongs to the target release. Published 1.3.5 documents NC32–35
 
 ## Implementation and evidence
 
+The VS Code dev container provides PHP, the extensions used in CI, Composer and the locked development dependencies. Open the repository in the container, then run tests from `mcp/`, for example `vendor/bin/phpunit tests/Unit/Modules/Calendar`.
+
 Read [Architecture](docs/en/architecture.md), [Adding a module or tool](docs/en/adding-a-module.md), [Testing](docs/en/testing.md) and [Packaging](docs/en/packaging.md). New and rewritten PHP uses tabs, `strict_types`, appropriate SPDX notices and complete PHPDoc. Preserve attribution. Code, comments, commit messages and source strings are in English; maintain equivalent supported translations for user-facing changes.
 
 For code changes, run focused and affected tests, Architecture, MapCoverageTest, the Contract suite and REUSE on a clean copy. New tests must enter the existing CI inventory and partitions; native integration coverage belongs in the existing integration cells. Mocks alone do not prove native behavior. The complete suites run in the existing GitHub release validation, rather than being repeated locally for each patch. Markdown-only changes need a content and link review, not application tests or CI.

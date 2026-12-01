@@ -34,6 +34,8 @@ final class CalendarModuleTest extends CalendarTestCase {
 			'calendar_transfer_event' => 'transfer',
 			'calendar_check_availability' => 'read',
 			'calendar_suggest_times' => 'read',
+			'calendar_update_events_batch' => 'edit',
+			'calendar_batch_status' => 'read',
 		], $operations);
 	}
 
@@ -44,12 +46,12 @@ final class CalendarModuleTest extends CalendarTestCase {
 		$users = $this->createMock(\OCP\IUserManager::class);
 		$users->method('get')->willReturn($this->createMock(\OCP\IUser::class));
 		$registry = new \OCA\Mcp\Mcp\Tools\ToolRegistry([$this->module], $policy, $apps, $users, new \Psr\Log\NullLogger());
-		$writes = static fn (array $tools): array => array_values(array_filter(array_column($tools, 'name'), static fn (string $n): bool => str_starts_with($n, 'calendar_') && !in_array($n, ['calendar_list_calendars', 'calendar_list_events'], true)));
+		$writes = static fn (array $tools): array => array_values(array_filter(array_column($tools, 'name'), static fn (string $n): bool => str_starts_with($n, 'calendar_') && !in_array($n, ['calendar_list_calendars', 'calendar_list_events', 'calendar_batch_status'], true)));
 		self::assertSame([], $writes($registry->list('alice')));
 		foreach (['create', 'edit', 'move', 'delete', 'transfer'] as $operation) {
 			$policy->setGrant('alice', 'calendar', $operation, true);
 		}
-		self::assertCount(5, $writes($registry->list('alice')));
+		self::assertCount(6, $writes($registry->list('alice')));
 		$policy->setGrant('alice', 'calendar', 'delete', false);
 		self::assertNotContains('calendar_delete_event', $writes($registry->list('alice')));
 	}

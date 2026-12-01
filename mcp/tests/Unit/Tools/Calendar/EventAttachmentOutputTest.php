@@ -56,7 +56,8 @@ final class EventAttachmentOutputTest extends CalendarTestCase {
 	public function testEveryCalendarToolIsCovered(): void {
 		$names = array_map(static fn (array $definition): string => $definition['name'], $this->module->definitions());
 		sort($names);
-		$covered = array_column(self::tools(), 0);
+		// The batch and status tools are covered with their durable receipt double in CalendarBatchTest.
+		$covered = [...array_column(self::tools(), 0), 'calendar_update_events_batch', 'calendar_batch_status'];
 		sort($covered);
 		self::assertSame($names, $covered, 'a new calendar tool must be added to this proof');
 	}

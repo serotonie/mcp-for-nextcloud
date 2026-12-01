@@ -71,6 +71,8 @@ final class ToolTitles {
 			'calendar_suggest_times' => Translator::t('Suggest meeting times'),
 			'calendar_create_event' => Translator::t('Create event'),
 			'calendar_update_event' => Translator::t('Edit event'),
+			'calendar_update_events_batch' => Translator::t('Edit events in bulk'),
+			'calendar_batch_status' => Translator::t('Check calendar batch status'),
 			'calendar_move_event' => Translator::t('Move event to another calendar'),
 			'calendar_transfer_event' => Translator::t('Transfer event to another person\'s calendar'),
 			'calendar_delete_event' => Translator::t('Delete event'),
