@@ -23,6 +23,26 @@ final class ListEventsTest extends CalendarTestCase {
 		]], $this->list(['calendar' => self::PERSONAL]));
 	}
 
+	public function testDescriptionsAreOptInAndPreserveOccurrenceText(): void {
+		$master = "UID:r\nSUMMARY:Daily\nDESCRIPTION:First line\\nSecond line\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=2";
+		$override = "BEGIN:VEVENT\nUID:r\nRECURRENCE-ID:20260311T100000Z\nDESCRIPTION:Changed description\nDTSTART:20260311T150000Z\nDTEND:20260311T160000Z\nEND:VEVENT";
+		$this->store->addObject(1, 'r.ics', self::ics($master, $override));
+		$args = ['calendar' => self::PERSONAL, 'from' => '2026-03-10', 'to' => '2026-03-12'];
+		$this->assertArrayNotHasKey('description', $this->list($args)[0]);
+		$this->assertArrayNotHasKey('description', $this->list($args + ['include_description' => false])[0]);
+		$this->assertSame(["First line\nSecond line", 'Changed description'], array_column($this->list($args + ['include_description' => true]), 'description'));
+	}
+
+	public function testDescriptionsRespectEventVisibility(): void {
+		$this->store->addObject(1, 'own.ics', self::ics("UID:own\nCLASS:PRIVATE\nDESCRIPTION:Own secret\nDTSTART:20260311T100000Z\nDTEND:20260311T110000Z"));
+		$this->store->addObject(3, 'public.ics', self::ics("UID:public\nDESCRIPTION:Shared description\nDTSTART:20260311T100000Z\nDTEND:20260311T110000Z"));
+		$this->store->addObject(3, 'empty.ics', self::ics("UID:empty\nDTSTART:20260311T100000Z\nDTEND:20260311T110000Z"));
+		$this->store->addObject(3, 'busy.ics', self::ics("UID:busy\nCLASS:CONFIDENTIAL\nDESCRIPTION:Confidential secret\nDTSTART:20260311T100000Z\nDTEND:20260311T110000Z"));
+		$this->store->addObject(3, 'private.ics', self::ics("UID:private\nCLASS:PRIVATE\nDESCRIPTION:Private secret\nDTSTART:20260311T100000Z\nDTEND:20260311T110000Z"));
+		$items = $this->list(['include_description' => true]);
+		$this->assertSame(['own' => 'Own secret', 'public' => 'Shared description', 'empty' => '', 'busy' => ''], array_column($items, 'description', 'uid'));
+	}
+
 	public function testDefaultWindowIsNextSevenDays(): void {
 		$this->store->addObject(1, 'in.ics', self::ics("UID:in\nDTSTART:20260316T100000Z\nDTEND:20260316T110000Z"));
 		$this->store->addObject(1, 'out.ics', self::ics("UID:out\nDTSTART:20260318T100000Z\nDTEND:20260318T110000Z"));
@@ -112,8 +132,8 @@ final class ListEventsTest extends CalendarTestCase {
 	 * @param string $overrideClass CLASS line of the override, or '' for none
 	 */
 	private function addSeriesWithOverride(string $masterClass, string $overrideClass): void {
-		$master = "UID:s\n" . ($masterClass === '' ? '' : $masterClass . "\n") . "SUMMARY:Serie publica\nLOCATION:Sala\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3";
-		$override = "BEGIN:VEVENT\nUID:s\nRECURRENCE-ID:20260311T100000Z\n" . ($overrideClass === '' ? '' : $overrideClass . "\n") . "SUMMARY:Segredo do Roberto\nLOCATION:Consultorio\nDTSTART:20260311T150000Z\nDTEND:20260311T160000Z\nEND:VEVENT";
+		$master = "UID:s\n" . ($masterClass === '' ? '' : $masterClass . "\n") . "SUMMARY:Serie publica\nLOCATION:Sala\nDESCRIPTION:Public description\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3";
+		$override = "BEGIN:VEVENT\nUID:s\nRECURRENCE-ID:20260311T100000Z\n" . ($overrideClass === '' ? '' : $overrideClass . "\n") . "SUMMARY:Segredo do Roberto\nLOCATION:Consultorio\nDESCRIPTION:Override secret\nDTSTART:20260311T150000Z\nDTEND:20260311T160000Z\nEND:VEVENT";
 		$this->store->addObject(3, 's.ics', self::ics($master, $override));
 	}
 
@@ -131,11 +151,12 @@ final class ListEventsTest extends CalendarTestCase {
 	/** A confidential override of a public series shows only that it is busy. */
 	public function testAConfidentialOverrideOfAPublicSeriesIsRedacted(): void {
 		$this->addSeriesWithOverride('', 'CLASS:CONFIDENTIAL');
-		$items = $this->list(['calendar' => self::TEAM, 'from' => '2026-03-10', 'to' => '2026-03-14']);
+		$items = $this->list(['calendar' => self::TEAM, 'from' => '2026-03-10', 'to' => '2026-03-14', 'include_description' => true]);
 		$this->assertSame(
 			[['2026-03-10T10:00:00.000Z', 'Serie publica', 'Sala'], ['2026-03-11T15:00:00.000Z', 'Ocupado', ''], ['2026-03-12T10:00:00.000Z', 'Serie publica', 'Sala']],
 			array_map(static fn (array $i) => [$i['start'], $i['summary'], $i['location']], $items),
 		);
+		$this->assertSame(['Public description', '', 'Public description'], array_column($items, 'description'));
 	}
 
 	/** An override without a CLASS of its own takes the one of the master, so a private series hides all of it. */
@@ -149,9 +170,10 @@ final class ListEventsTest extends CalendarTestCase {
 	/** The inherited CONFIDENTIAL redacts the override as it redacts the series. */
 	public function testAnOverrideWithoutClassInheritsTheConfidentialOfTheMaster(): void {
 		$this->addSeriesWithOverride('CLASS:CONFIDENTIAL', '');
-		$items = $this->list(['calendar' => self::TEAM, 'from' => '2026-03-10', 'to' => '2026-03-14']);
+		$items = $this->list(['calendar' => self::TEAM, 'from' => '2026-03-10', 'to' => '2026-03-14', 'include_description' => true]);
 		$this->assertSame(['Ocupado', 'Ocupado', 'Ocupado'], array_column($items, 'summary'));
 		$this->assertSame(['', '', ''], array_column($items, 'location'));
+		$this->assertSame(['', '', ''], array_column($items, 'description'));
 	}
 
 	/** The CLASS of the override itself wins over the master's: a public override of a private series is shown. */
