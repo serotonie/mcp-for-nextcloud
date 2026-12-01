@@ -53,7 +53,7 @@ final class ListEventsHandler implements CalendarEventListing {
 	) {}
 
 	/**
-	 * @param array{calendar?: string, from?: string, to?: string} $arguments tool arguments, already validated against the schema
+	 * @param array{calendar?: string, from?: string, to?: string, include_description?: bool} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} items, plus {truncated, limit} when cut
 	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarException when the calendar is not visible or a limit is exceeded
@@ -82,8 +82,12 @@ final class ListEventsHandler implements CalendarEventListing {
 					if (count($items) >= self::MAX_ITEMS) {
 						return SchemaBuilder::compactResult($items, ['truncated' => true, 'limit' => self::MAX_ITEMS]);
 					}
-					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility)
+					$item = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility)
 						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId);
+					if ($arguments['include_description'] ?? false) {
+						$item['description'] = $visibility === Classification::FULL ? (string)($occurrence['event']->DESCRIPTION ?? '') : '';
+					}
+					$items[] = $item;
 				}
 			}
 		}
