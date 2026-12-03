@@ -103,15 +103,15 @@ membership is rechecked on every call. Credentials remain with their owner, with
 no copy and no automatic inheritance of the owner's MCP grants. The editor can
 revoke all resource access and delegation even if the source is unavailable.
 
-The versioned [Automations WeNeed patch](../../integrations/automations-weneed.patch)
-reuses the existing encrypted token and native client. It adds six tools:
+The standalone [WeNeed app](https://github.com/serotonie/nextcloud-weneed)
+owns its encrypted connection, native client, migration and six tools:
 lists, items, add, check/uncheck, edit and delete. The last two apply only to
 manual items. Confirmation, native membership, latest document versions,
 stable addition IDs and the synchronization's list lock protect writes.
-Apply the patch from the Automations app root with `patch -p1 --dry-run` first;
-then apply it and run `tests/run.php` and `tests/weneed-mcp.php` with
-`NEXTCLOUD_ROOT` and `MCP_APP_ROOT` pointing at the tested installations.
-Install this fork before registering that extension. No new credential is needed.
+Automations consumes that app for shopping synchronization; MCP for Cloud contains
+no WeNeed-specific runtime code or Automations connector patch.
+Install this fork before enabling the MCP extension. Existing connections and
+per-list grants can be migrated offline by the WeNeed app without a new credential.
 
 Keep API 1 usable when introducing a later API, or declare a tested incompatibility
 with a migration and rollback plan; never interpret an unknown API as version 1.
