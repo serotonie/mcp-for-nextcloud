@@ -18,7 +18,7 @@ class Element {
 }
 
 async function fixture(reply) {
-	const ids = ['mcp-extension-resources', ...['form', 'user', 'module', 'status', 'editor', 'save'].map(id => 'mcp-extension-resource-' + id)]
+	const ids = ['mcp-extension-resources', ...['form', 'user', 'module', 'status', 'editor', 'save', 'source', 'source-field', 'revoke'].map(id => 'mcp-extension-resource-' + id)]
 	const nodes = Object.fromEntries(ids.map(id => [id, new Element()]))
 	const calls = []
 	vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../src/admin/extension-resources.js'), 'utf8'), {
@@ -49,7 +49,7 @@ test('independent per-resource choices are safely rendered and saved with CSRF a
 	const request = calls.at(-1).options
 	assert.equal(request.headers.requesttoken, 'csrf')
 	assert.equal(request.credentials, 'same-origin')
-	assert.deepEqual(JSON.parse(request.body), { revision: 'old', rules: { daily: ['read', 'check'], weekly: ['check'] } })
+	assert.deepEqual(JSON.parse(request.body), { revision: 'old', rules: { daily: ['read', 'check'], weekly: ['check'] }, sourceUid: null })
 	assert.equal(nodes['mcp-extension-resource-save'].hidden, true)
 })
 
@@ -71,4 +71,28 @@ test('failed reads never enable an invented empty policy', async () => {
 	assert.equal(nodes['mcp-extension-resource-save'].hidden, true)
 	assert.equal(nodes['mcp-extension-resource-editor'].children.length, 0)
 	assert.match(nodes['mcp-extension-resource-status'].textContent, /Unavailable/)
+})
+
+test('delegated source is restored, previewed on change, and saved with the resource grants', async () => {
+	const delegated = { modules: [{ ...modules.modules[0], delegation: true }] }
+	const { nodes, calls, open } = await fixture((url, options) => [url.endsWith('extension-resources') ? delegated : options.method === 'GET' ? { ...policy, sourceUid: url.includes('sourceUid=other') ? 'other' : 'owner' } : { saved: true }])
+	await open()
+	const source = nodes['mcp-extension-resource-source']
+	assert.equal(source.value, 'owner')
+	assert.equal(nodes['mcp-extension-resource-source-field'].hidden, false)
+	source.value = 'other'
+	source.listeners.input()
+	assert.equal(nodes['mcp-extension-resource-save'].hidden, true)
+	await open()
+	assert.match(calls.at(-1).url, /sourceUid=other/)
+	await nodes['mcp-extension-resource-save'].listeners.click()
+	assert.equal(JSON.parse(calls.at(-1).options.body).sourceUid, 'other')
+})
+
+test('revocation rereads the policy without an external connection and removes all grants and delegation', async () => {
+	const { nodes, calls } = await fixture(url => [url.endsWith('extension-resources') ? modules : { ...policy, sourceUid: 'owner' }])
+	nodes['mcp-extension-resource-user'].listeners.input()
+	await nodes['mcp-extension-resource-revoke'].listeners.click()
+	assert.match(calls.at(-2).url, /enumerate=0/)
+	assert.deepEqual(JSON.parse(calls.at(-1).options.body), { revision: 'old', rules: {}, sourceUid: null })
 })

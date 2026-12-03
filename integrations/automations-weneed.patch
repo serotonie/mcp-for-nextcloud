@@ -1,6 +1,8 @@
+diff --git a/appinfo/info.xml b/appinfo/info.xml
+index c91493b..bd2fc32 100644
 --- a/appinfo/info.xml
 +++ b/appinfo/info.xml
-@@ -114,7 +114,16 @@
+@@ -114,7 +114,16 @@ firebaseLocalStorageDb, firebaseLocalStorage, the firebase:authUser entry,
  value.stsTokenManager.refreshToken. Never share it or put it in command arguments.
  Use `--check` to verify access, `--list=NAME` to select another list, or `--disable`
  to stop shopping sync without changing list contents or purchase history.
@@ -18,9 +20,11 @@
  Item writes are batched
  (up to 499 items plus one list update per atomic commit). Authentication is
  reused during the run. External requests are spaced by randomized 3-15 second
+diff --git a/lib/AppInfo/Application.php b/lib/AppInfo/Application.php
+index 7e2d363..fc44ad8 100644
 --- a/lib/AppInfo/Application.php
 +++ b/lib/AppInfo/Application.php
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,7 @@ namespace OCA\Automations\AppInfo;
  use OCA\Automations\Listener\CalendarObjectListener;
  use OCA\Automations\Listener\CoopDeliveryListener;
  use OCA\Automations\Listener\MealPlanMcpRegistrationListener;
@@ -28,7 +32,7 @@
  use OCA\Automations\Notification\FuelinNotifier;
  use OCA\Automations\Listener\UploadedImageListener;
  use OCA\Mail\Events\NewMessagesSynchronized;
-@@ -33,6 +34,7 @@
+@@ -33,6 +34,7 @@ class Application extends App implements IBootstrap {
  		$context->registerEventListener(CalendarObjectDeletedEvent::class, CalendarObjectListener::class);
  		$context->registerEventListener(CalendarObjectMovedToTrashEvent::class, CalendarObjectListener::class);
  		$context->registerEventListener(\OCA\Mcp\Extension\RegistrationEvent::class, MealPlanMcpRegistrationListener::class);
@@ -36,9 +40,174 @@
  		$context->registerEventListener(NodeCreatedEvent::class, UploadedImageListener::class);
  		$context->registerEventListener(NewMessagesSynchronized::class, CoopDeliveryListener::class);
  		$context->registerNotifierService(FuelinNotifier::class);
+diff --git a/lib/Listener/WeNeedMcpRegistrationListener.php b/lib/Listener/WeNeedMcpRegistrationListener.php
+new file mode 100644
+index 0000000..b357814
+--- /dev/null
++++ b/lib/Listener/WeNeedMcpRegistrationListener.php
+@@ -0,0 +1,24 @@
++<?php
++
++declare(strict_types=1);
++
++namespace OCA\Automations\Listener;
++
++use OCA\Automations\Mcp\WeNeedMcpModule;
++use OCA\Mcp\Extension\Extension;
++use OCA\Mcp\Extension\RegistrationEvent;
++use OCP\EventDispatcher\Event;
++use OCP\EventDispatcher\IEventListener;
++
++/** @implements IEventListener<RegistrationEvent> */
++final class WeNeedMcpRegistrationListener implements IEventListener {
++	public function __construct(private WeNeedMcpModule $module) {}
++
++	public function handle(Event $event): void {
++		if (!$event instanceof RegistrationEvent) {
++			throw new \InvalidArgumentException('WeNeed MCP listener received an unexpected event.');
++		}
++		$event->register(new Extension(1, 'automations', WeNeedMcpModule::MODULE, 'WeNeed',
++			WeNeedMcpModule::OPERATIONS, $this->module, $this->module));
++	}
++}
+diff --git a/lib/Mcp/WeNeedMcpModule.php b/lib/Mcp/WeNeedMcpModule.php
+new file mode 100644
+index 0000000..37c1eab
+--- /dev/null
++++ b/lib/Mcp/WeNeedMcpModule.php
+@@ -0,0 +1,127 @@
++<?php
++
++declare(strict_types=1);
++
++namespace OCA\Automations\Mcp;
++
++use OCA\Automations\Service\WeNeedApiService;
++use OCA\Automations\Service\WeNeedException;
++use OCA\Automations\Service\WeNeedSettings;
++use OCA\Mcp\Extension\ResourcePermissions;
++use OCA\Mcp\Extension\DelegatingResourceProvider;
++use OCA\Mcp\Mcp\Tools\Results\ToolResult;
++use OCA\Mcp\Mcp\Tools\ToolModule;
++use OCP\Lock\ILockingProvider;
++
++final class WeNeedMcpModule implements ToolModule, DelegatingResourceProvider {
++	public const MODULE = 'automations_weneed';
++	public const OPERATIONS = [
++		'read' => 'Read lists and items',
++		'add' => 'Add manual items',
++		'check' => 'Check or uncheck items',
++		'edit' => 'Edit manual items',
++		'delete' => 'Remove manual items',
++	];
++
++	public function __construct(
++		private WeNeedApiService $api,
++		private WeNeedSettings $settings,
++		private ResourcePermissions $permissions,
++		private ILockingProvider $locks,
++	) {}
++
++	public function resources(string $userId): array {
++		$policy = $this->permissions->read($userId, self::MODULE, array_keys(self::OPERATIONS));
++		return $this->resourcesFor($userId, $policy['sourceUid']);
++	}
++
++	public function resourcesFor(string $userId, ?string $sourceUid): array {
++		return $this->api->getLists($this->permissions->sourceUser($userId, $sourceUid, 'automations'));
++	}
++
++	public function definitions(): array {
++		$id = ['type' => 'string', 'pattern' => '^[A-Za-z0-9_-]+$', 'maxLength' => 200];
++		$text = ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200],
++			'description' => ['type' => 'string', 'maxLength' => 500]];
++		$item = ['list_id' => $id, 'item_id' => $id];
++		$version = ['version' => ['type' => 'string', 'minLength' => 1, 'description' => 'Exact updateTime from the latest item read. A changed version refuses the write.']];
++		$definitions = [
++			['lists', 'read', 'List only the WeNeed shopping lists this MCP account is allowed to read.', [], []],
++			['items', 'read', 'Read active WeNeed items, including checked items, their updateTime versions and whether Fuelin manages them.', ['list_id' => $id], ['list_id']],
++			['add', 'add', 'Add a manual WeNeed item. Supply a new UUID as item_id and reuse it on retries to prevent duplicates. Writes require confirm:true.', $item + $text, ['list_id', 'item_id', 'name', 'description']],
++			['check', 'check', 'Check or uncheck an item, including a Fuelin-managed item. Requires the version from the latest read and confirm:true.', $item + $version + ['checked' => ['type' => 'boolean']], ['list_id', 'item_id', 'version', 'checked']],
++			['edit', 'edit', 'Edit the name and description of a manual item only. Fuelin-managed items are protected. Requires the latest version and confirm:true.', $item + $version + $text, ['list_id', 'item_id', 'version', 'name', 'description']],
++			['delete', 'delete', 'Remove a manual item from its active list. Fuelin-managed items are protected. Requires the latest version and confirm:true.', $item + $version, ['list_id', 'item_id', 'version']],
++		];
++		return array_map(static fn (array $definition): array => [
++			'name' => self::MODULE . '_' . $definition[0],
++			'module' => self::MODULE, 'operation' => $definition[1], 'app' => 'automations',
++			'description' => $definition[2],
++			'inputSchema' => ['type' => 'object', 'properties' => (object)$definition[3],
++				'required' => $definition[4], 'additionalProperties' => false],
++		], $definitions);
++	}
++
++	public function call(string $name, array $arguments, string $userId): array {
++		$operation = match ($name) {
++			self::MODULE . '_lists', self::MODULE . '_items' => 'read',
++			self::MODULE . '_add' => 'add', self::MODULE . '_check' => 'check',
++			self::MODULE . '_edit' => 'edit', self::MODULE . '_delete' => 'delete',
++			default => throw new \InvalidArgumentException('Unknown WeNeed tool.'),
++		};
++		$policy = $this->permissions->read($userId, self::MODULE, array_keys(self::OPERATIONS));
++		$sourceUser = $this->permissions->sourceUser($userId, $policy['sourceUid'], 'automations');
++		if ($name === self::MODULE . '_lists') {
++			$lists = array_values(array_filter($this->api->getLists($sourceUser), static fn (array $list): bool =>
++				in_array('read', $policy['rules'][$list['id']] ?? [], true)));
++			return ToolResult::json(['lists' => $lists]);
++		}
++		$listId = $arguments['list_id'] ?? null;
++		if (!is_string($listId) || !in_array($operation, $policy['rules'][$listId] ?? [], true)) {
++			throw new \InvalidArgumentException('WeNeed list not found or operation not allowed.');
++		}
++		// Native membership is independent of the administrator's saved MCP rules.
++		if (!in_array($listId, array_column($this->api->getLists($sourceUser), 'id'), true)) {
++			throw new \InvalidArgumentException('WeNeed list not found or operation not allowed.');
++		}
++		if ($name === self::MODULE . '_items') {
++			return ToolResult::json(['items' => array_values($this->api->getItems($sourceUser, $listId))]);
++		}
++		if (($arguments['confirm'] ?? false) !== true) {
++			throw new \InvalidArgumentException('This WeNeed write requires confirm:true.');
++		}
++		$itemId = $arguments['item_id'] ?? null;
++		if (!is_string($itemId) || !preg_match('/^[A-Za-z0-9_-]{1,200}$/D', $itemId)) {
++			throw new \InvalidArgumentException('Invalid WeNeed item identifier.');
++		}
++		$lock = 'automations:weneed:' . $listId;
++		$this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
++		try {
++			$items = $this->api->getItems($sourceUser, $listId);
++			$existing = $items[$itemId] ?? null;
++			if ($operation === 'add') {
++				if ($existing !== null) {
++					if (!($existing['managed'] ?? false) && $existing['name'] === $arguments['name']
++						&& $existing['description'] === $arguments['description']) {
++						return ToolResult::json(['status' => 'already_exists', 'item_id' => $itemId]);
++					}
++					throw new WeNeedException('The item identifier is already in use.');
++				}
++			} else {
++				if ($existing === null || ($arguments['version'] ?? null) !== $existing['updateTime']) {
++					throw new WeNeedException('The item changed or is missing. Read the list again before retrying.');
++				}
++				if (in_array($operation, ['edit', 'delete'], true)) {
++					$state = $this->settings->getState($sourceUser, $listId);
++					if (($existing['managed'] ?? false) || isset($state['items'][$itemId])) {
++						throw new WeNeedException('Fuelin-managed items cannot be edited or removed through MCP.');
++					}
++				}
++			}
++			$this->api->writeManualItem($sourceUser, $listId, $itemId, $operation, $arguments, $existing);
++			return ToolResult::json(['status' => 'written', 'item_id' => $itemId]);
++		} finally {
++			$this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
++		}
++	}
++}
+diff --git a/lib/Service/WeNeedApiService.php b/lib/Service/WeNeedApiService.php
+index df3546d..fa5a7d7 100644
 --- a/lib/Service/WeNeedApiService.php
 +++ b/lib/Service/WeNeedApiService.php
-@@ -74,9 +74,55 @@
+@@ -74,11 +74,57 @@ class WeNeedApiService {
  				'description' => $this->localized($data['description'] ?? ''),
  				'checked' => $data['checked'],
  				'updateTime' => $document['updateTime'],
@@ -46,8 +215,8 @@
  			];
  		}
  		return $items;
-+	}
-+
+ 	}
+ 
 +	/** Single manual MCP write with an explicit document version (or create-only precondition). */
 +	public function writeManualItem(string $userId, string $listId, string $itemId, string $operation, array $values, ?array $existing): void {
 +		$this->validateId($itemId);
@@ -91,10 +260,12 @@
 +			];
 +		}
 +		$this->commit($userId, [$write, $this->touchList($path, $session['uid'], $now)]);
- 	}
- 
++	}
++
  	/** Confirm a non-empty, entirely checked list using versioned writes. */
-@@ -169,7 +215,9 @@
+ 	public function confirmChecked(string $userId, string $listId): bool {
+ 		$session = $this->authorize($userId);
+@@ -169,7 +215,9 @@ class WeNeedApiService {
  				'name' => $path . '/' . self::PRODUCTS . '/' . $change['id'],
  				'fields' => $this->encodeFields([
  					'data' => $data,
@@ -105,160 +276,11 @@
  					'activity' => $this->activity($uid, $now),
  				]),
  			],
---- /dev/null
-+++ b/lib/Listener/WeNeedMcpRegistrationListener.php
-@@ -0,0 +1,24 @@
-+<?php
-+
-+declare(strict_types=1);
-+
-+namespace OCA\Automations\Listener;
-+
-+use OCA\Automations\Mcp\WeNeedMcpModule;
-+use OCA\Mcp\Extension\Extension;
-+use OCA\Mcp\Extension\RegistrationEvent;
-+use OCP\EventDispatcher\Event;
-+use OCP\EventDispatcher\IEventListener;
-+
-+/** @implements IEventListener<RegistrationEvent> */
-+final class WeNeedMcpRegistrationListener implements IEventListener {
-+	public function __construct(private WeNeedMcpModule $module) {}
-+
-+	public function handle(Event $event): void {
-+		if (!$event instanceof RegistrationEvent) {
-+			throw new \InvalidArgumentException('WeNeed MCP listener received an unexpected event.');
-+		}
-+		$event->register(new Extension(1, 'automations', WeNeedMcpModule::MODULE, 'WeNeed',
-+			WeNeedMcpModule::OPERATIONS, $this->module, $this->module));
-+	}
-+}
---- /dev/null
-+++ b/lib/Mcp/WeNeedMcpModule.php
-@@ -0,0 +1,121 @@
-+<?php
-+
-+declare(strict_types=1);
-+
-+namespace OCA\Automations\Mcp;
-+
-+use OCA\Automations\Service\WeNeedApiService;
-+use OCA\Automations\Service\WeNeedException;
-+use OCA\Automations\Service\WeNeedSettings;
-+use OCA\Mcp\Extension\ResourcePermissions;
-+use OCA\Mcp\Extension\ResourceProvider;
-+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
-+use OCA\Mcp\Mcp\Tools\ToolModule;
-+use OCP\Lock\ILockingProvider;
-+
-+final class WeNeedMcpModule implements ToolModule, ResourceProvider {
-+	public const MODULE = 'automations_weneed';
-+	public const OPERATIONS = [
-+		'read' => 'Read lists and items',
-+		'add' => 'Add manual items',
-+		'check' => 'Check or uncheck items',
-+		'edit' => 'Edit manual items',
-+		'delete' => 'Remove manual items',
-+	];
-+
-+	public function __construct(
-+		private WeNeedApiService $api,
-+		private WeNeedSettings $settings,
-+		private ResourcePermissions $permissions,
-+		private ILockingProvider $locks,
-+	) {}
-+
-+	public function resources(string $userId): array {
-+		return $this->api->getLists($userId);
-+	}
-+
-+	public function definitions(): array {
-+		$id = ['type' => 'string', 'pattern' => '^[A-Za-z0-9_-]+$', 'maxLength' => 200];
-+		$text = ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200],
-+			'description' => ['type' => 'string', 'maxLength' => 500]];
-+		$item = ['list_id' => $id, 'item_id' => $id];
-+		$version = ['version' => ['type' => 'string', 'minLength' => 1, 'description' => 'Exact updateTime from the latest item read. A changed version refuses the write.']];
-+		$definitions = [
-+			['lists', 'read', 'List only the WeNeed shopping lists this MCP account is allowed to read.', [], []],
-+			['items', 'read', 'Read active WeNeed items, including checked items, their updateTime versions and whether Fuelin manages them.', ['list_id' => $id], ['list_id']],
-+			['add', 'add', 'Add a manual WeNeed item. Supply a new UUID as item_id and reuse it on retries to prevent duplicates. Writes require confirm:true.', $item + $text, ['list_id', 'item_id', 'name', 'description']],
-+			['check', 'check', 'Check or uncheck an item, including a Fuelin-managed item. Requires the version from the latest read and confirm:true.', $item + $version + ['checked' => ['type' => 'boolean']], ['list_id', 'item_id', 'version', 'checked']],
-+			['edit', 'edit', 'Edit the name and description of a manual item only. Fuelin-managed items are protected. Requires the latest version and confirm:true.', $item + $version + $text, ['list_id', 'item_id', 'version', 'name', 'description']],
-+			['delete', 'delete', 'Remove a manual item from its active list. Fuelin-managed items are protected. Requires the latest version and confirm:true.', $item + $version, ['list_id', 'item_id', 'version']],
-+		];
-+		return array_map(static fn (array $definition): array => [
-+			'name' => self::MODULE . '_' . $definition[0],
-+			'module' => self::MODULE, 'operation' => $definition[1], 'app' => 'automations',
-+			'description' => $definition[2],
-+			'inputSchema' => ['type' => 'object', 'properties' => (object)$definition[3],
-+				'required' => $definition[4], 'additionalProperties' => false],
-+		], $definitions);
-+	}
-+
-+	public function call(string $name, array $arguments, string $userId): array {
-+		$operation = match ($name) {
-+			self::MODULE . '_lists', self::MODULE . '_items' => 'read',
-+			self::MODULE . '_add' => 'add', self::MODULE . '_check' => 'check',
-+			self::MODULE . '_edit' => 'edit', self::MODULE . '_delete' => 'delete',
-+			default => throw new \InvalidArgumentException('Unknown WeNeed tool.'),
-+		};
-+		$policy = $this->permissions->read($userId, self::MODULE, array_keys(self::OPERATIONS));
-+		if ($name === self::MODULE . '_lists') {
-+			$lists = array_values(array_filter($this->resources($userId), static fn (array $list): bool =>
-+				in_array('read', $policy['rules'][$list['id']] ?? [], true)));
-+			return ToolResult::json(['lists' => $lists]);
-+		}
-+		$listId = $arguments['list_id'] ?? null;
-+		if (!is_string($listId) || !in_array($operation, $policy['rules'][$listId] ?? [], true)) {
-+			throw new \InvalidArgumentException('WeNeed list not found or operation not allowed.');
-+		}
-+		// Native membership is independent of the administrator's saved MCP rules.
-+		if (!in_array($listId, array_column($this->resources($userId), 'id'), true)) {
-+			throw new \InvalidArgumentException('WeNeed list not found or operation not allowed.');
-+		}
-+		if ($name === self::MODULE . '_items') {
-+			return ToolResult::json(['items' => array_values($this->api->getItems($userId, $listId))]);
-+		}
-+		if (($arguments['confirm'] ?? false) !== true) {
-+			throw new \InvalidArgumentException('This WeNeed write requires confirm:true.');
-+		}
-+		$itemId = $arguments['item_id'] ?? null;
-+		if (!is_string($itemId) || !preg_match('/^[A-Za-z0-9_-]{1,200}$/D', $itemId)) {
-+			throw new \InvalidArgumentException('Invalid WeNeed item identifier.');
-+		}
-+		$lock = 'automations:weneed:' . $listId;
-+		$this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
-+		try {
-+			$items = $this->api->getItems($userId, $listId);
-+			$existing = $items[$itemId] ?? null;
-+			if ($operation === 'add') {
-+				if ($existing !== null) {
-+					if (!($existing['managed'] ?? false) && $existing['name'] === $arguments['name']
-+						&& $existing['description'] === $arguments['description']) {
-+						return ToolResult::json(['status' => 'already_exists', 'item_id' => $itemId]);
-+					}
-+					throw new WeNeedException('The item identifier is already in use.');
-+				}
-+			} else {
-+				if ($existing === null || ($arguments['version'] ?? null) !== $existing['updateTime']) {
-+					throw new WeNeedException('The item changed or is missing. Read the list again before retrying.');
-+				}
-+				if (in_array($operation, ['edit', 'delete'], true)) {
-+					$state = $this->settings->getState($userId, $listId);
-+					if (($existing['managed'] ?? false) || isset($state['items'][$itemId])) {
-+						throw new WeNeedException('Fuelin-managed items cannot be edited or removed through MCP.');
-+					}
-+				}
-+			}
-+			$this->api->writeManualItem($userId, $listId, $itemId, $operation, $arguments, $existing);
-+			return ToolResult::json(['status' => 'written', 'item_id' => $itemId]);
-+		} finally {
-+			$this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
-+		}
-+	}
-+}
+diff --git a/tests/run.php b/tests/run.php
+index 3448ede..9a371ab 100644
 --- a/tests/run.php
 +++ b/tests/run.php
-@@ -1477,6 +1477,10 @@
+@@ -1477,6 +1477,10 @@ $tests['daily sync reloads a past weekly start and links its leftovers'] = stati
  	same($shopping->days['2026-11-02'][0]['foods'][0]['shoppingSource']['date'], '2026-10-31');
  };
  
@@ -269,9 +291,12 @@
  $failures = 0;
  foreach ($tests as $name => $test) {
  	try {
+diff --git a/tests/weneed-mcp.php b/tests/weneed-mcp.php
+new file mode 100644
+index 0000000..9f34198
 --- /dev/null
 +++ b/tests/weneed-mcp.php
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,119 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -293,22 +318,27 @@
 +		'fuelin' => ['id' => 'fuelin', 'name' => 'Rice', 'description' => '300 g', 'checked' => false, 'updateTime' => 'v1', 'managed' => true],
 +	];
 +	public int $reads = 0;
++	public array $sourceUsers = [];
 +	public function __construct() {}
-+	public function getLists(string $userId): array { return $this->lists; }
++	public function getLists(string $userId): array { $this->sourceUsers[] = $userId; return $this->lists; }
 +	public function getItems(string $userId, string $listId): array {
 +		$this->reads++;
++		$this->sourceUsers[] = $userId;
 +		return $this->items;
 +	}
 +	public function writeManualItem(string $userId, string $listId, string $itemId, string $operation, array $values, ?array $existing): void {
 +		$this->writes[] = [$listId, $itemId, $operation];
++		$this->sourceUsers[] = $userId;
 +	}
 +};
 +$permissions = new class extends ResourcePermissions {
 +	public array $rules = ['daily' => ['read', 'add', 'check', 'edit', 'delete'], 'weekly' => ['read']];
++	public ?string $sourceUid = null;
 +	public function __construct() {}
 +	public function read(string $uid, string $module, array $operations): array {
-+		return ['revision' => 'test', 'rules' => $uid === 'user' ? $this->rules : []];
++		return ['revision' => 'test', 'rules' => $uid === 'user' ? $this->rules : [], 'sourceUid' => $uid === 'user' ? $this->sourceUid : null];
 +	}
++	public function sourceUser(string $uid, ?string $sourceUid, string $app): string { return $sourceUid ?? $uid; }
 +};
 +$settings = new MemorySettings();
 +$locks = new MemoryLocks();
@@ -349,6 +379,19 @@
 +$api->lists = [['id' => 'weekly', 'name' => 'Weekly']];
 +throws(static fn () => $call('check', $write), \InvalidArgumentException::class);
 +expect(!$locks->held);
++
++$api->lists = [['id' => 'daily', 'name' => 'Daily']];
++$permissions->sourceUid = 'owner';
++$permissions->rules = ['daily' => ['read', 'check']];
++$api->sourceUsers = [];
++$call('items', ['list_id' => 'daily']);
++$call('check', $write);
++same(array_unique($api->sourceUsers), ['owner']);
++throws(static fn () => $call('items', ['list_id' => 'daily'], 'other'), \InvalidArgumentException::class);
++$permissions->sourceUid = null;
++$api->sourceUsers = [];
++$call('items', ['list_id' => 'daily']);
++same(array_unique($api->sourceUsers), ['user']);
 +
 +// Verify the actual Firestore commit, not only the module's fake transport.
 +foreach (['check', 'edit', 'delete', 'add'] as $operation) {

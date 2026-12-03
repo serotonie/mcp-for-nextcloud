@@ -1,6 +1,24 @@
 {
     "routes": [
         {
+            "name": "extension_resources#index",
+            "url": "/api/extension-resources",
+            "verb": "GET",
+            "resolves": "ExtensionResourcesController::index"
+        },
+        {
+            "name": "extension_resources#show",
+            "url": "/api/extension-resources/detail",
+            "verb": "GET",
+            "resolves": "ExtensionResourcesController::show"
+        },
+        {
+            "name": "extension_resources#update",
+            "url": "/api/extension-resources/detail",
+            "verb": "PUT",
+            "resolves": "ExtensionResourcesController::update"
+        },
+        {
             "name": "mcp#post",
             "url": "/",
             "verb": "POST",

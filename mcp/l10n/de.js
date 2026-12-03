@@ -1,6 +1,16 @@
 OC.L10N.register(
     "mcp",
     {
+    "Extension resources" : "Erweiterungsressourcen",
+    "Set independent permissions for each list or resource. Unselected permissions are denied. These restrictions apply to every MCP client of the account, in addition to the permissions above." : "Legen Sie unabhängige Berechtigungen für jede Liste oder Ressource fest. Nicht ausgewählte Berechtigungen werden verweigert. Diese Einschränkungen gelten zusätzlich zu den obigen Berechtigungen für alle MCP-Clients des Kontos.",
+    "Connection owner (delegation)" : "Verbindungsinhaber (Delegierung)",
+    "Leave empty to use this account. Otherwise enter the source account ID, then Open. Only checked resources and permissions are delegated; no credentials are copied." : "Leer lassen, um dieses Konto zu verwenden. Andernfalls die Quellkonto-ID eingeben und Öffnen wählen. Nur ausgewählte Ressourcen und Berechtigungen werden delegiert; Zugangsdaten werden nicht kopiert.",
+    "Revoke resource access and delegation" : "Ressourcenzugriff und Delegierung widerrufen",
+    "Request failed" : "Anfrage fehlgeschlagen",
+    "Resource" : "Ressource",
+    "Unavailable resource" : "Nicht verfügbare Ressource",
+    "No accessible resources." : "Keine zugänglichen Ressourcen.",
+    "Saved. Applies from the next MCP call. Reopen to edit again." : "Gespeichert. Gilt ab dem nächsten MCP-Aufruf. Zum erneuten Bearbeiten wieder öffnen.",
     "Edit events in bulk" : "Termine gesammelt bearbeiten",
     "Check calendar batch status" : "Status der Kalender-Sammelbearbeitung prüfen",
     "Event %s" : "Termin %s",

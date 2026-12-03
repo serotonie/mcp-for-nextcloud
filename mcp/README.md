@@ -5,7 +5,9 @@
 An extension can optionally supply an `OCA\Mcp\Extension\ResourceProvider`
 as the last argument to `Extension`. Its `resources($userId)` returns the
 target account's native resource IDs and display names, without credentials or
-contents. The **Access and permissions > Extension resources** editor lets an
+contents. Providers implementing `DelegatingResourceProvider` may additionally
+delegate a source account's connection without copying its credentials.
+The **Access and permissions > Extension resources** editor lets an
 administrator select independent operations for each resource and account.
 
 These are additional restrictions, not a replacement for the module's operation

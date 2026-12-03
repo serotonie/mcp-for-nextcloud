@@ -10,6 +10,8 @@ namespace OCA\Mcp\Tests\Unit\Extension;
 use OCA\Mcp\Extension\ResourcePermissions;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCP\IConfig;
+use OCP\{IUser, IUserManager};
+use OCP\App\IAppManager;
 use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -17,6 +19,9 @@ use Psr\Log\NullLogger;
 final class ResourcePermissionsTest extends TestCase {
 	private array $values = [];
 	private bool $locked = false;
+	private bool $sourceEnabled = true;
+	private bool $sourceAppEnabled = true;
+	private bool $sourceExists = true;
 
 	private function permissions(): ResourcePermissions {
 		$config = $this->createMock(IConfig::class);
@@ -31,7 +36,13 @@ final class ResourcePermissionsTest extends TestCase {
 			$this->locked = true;
 		});
 		$locks->method('releaseLock')->willReturnCallback(function (): void { $this->locked = false; });
-		return new ResourcePermissions($config, $locks, new NullLogger());
+		$user = $this->createMock(IUser::class);
+		$user->method('isEnabled')->willReturnCallback(fn () => $this->sourceEnabled);
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturnCallback(fn ($uid) => $uid === 'owner' && $this->sourceExists ? $user : null);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturnCallback(fn () => $this->sourceAppEnabled);
+		return new ResourcePermissions($config, $locks, new NullLogger(), $users, $apps);
 	}
 
 	public function testDefaultDenialIndependentListsAccountsAndImmediateRevocation(): void {
@@ -78,6 +89,36 @@ final class ResourcePermissionsTest extends TestCase {
 				$this->assertSame([], $this->values);
 				$this->assertFalse($this->locked);
 			}
+		}
+	}
+
+	public function testDelegationAndResourceGrantsAreOneRevisionAndCanBeRevokedTogether(): void {
+		$permissions = $this->permissions();
+		$initial = $permissions->read('alice', 'acme', ['read']);
+		$this->assertNull($initial['sourceUid']);
+		$this->assertTrue($permissions->save('admin', 'alice', 'acme', ['read'], $initial['revision'], ['daily' => ['read']], 'owner'));
+		$current = $permissions->read('alice', 'acme', ['read']);
+		$this->assertSame('owner', $current['sourceUid']);
+		$this->assertNotSame($initial['revision'], $current['revision']);
+		$this->assertNull($permissions->read('bob', 'acme', ['read'])['sourceUid']);
+		$this->assertSame('owner', $permissions->sourceUser('alice', $current['sourceUid'], 'acme'));
+		$this->assertFalse($permissions->save('admin', 'alice', 'acme', ['read'], $initial['revision'], []));
+		$this->assertTrue($permissions->save('admin', 'alice', 'acme', ['read'], $current['revision'], []));
+		$this->assertNull($permissions->read('alice', 'acme', ['read'])['sourceUid']);
+		$this->assertFalse($permissions->allows('alice', 'acme', 'daily', 'read', ['read']));
+	}
+
+	public function testDelegationFailsClosedWhenTheSourceIsDisabledDeletedOrLosesTheApp(): void {
+		$permissions = $this->permissions();
+		foreach (['sourceEnabled', 'sourceAppEnabled', 'sourceExists'] as $property) {
+			$this->$property = false;
+			try {
+				$permissions->sourceUser('alice', 'owner', 'acme');
+				$this->fail('Unavailable source accepted');
+			} catch (\InvalidArgumentException) {
+				$this->assertSame('alice', $permissions->sourceUser('alice', null, 'acme'));
+			}
+			$this->$property = true;
 		}
 	}
 }

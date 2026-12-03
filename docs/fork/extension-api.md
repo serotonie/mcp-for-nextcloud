@@ -92,6 +92,17 @@ MCP clients of that account. Saves use a distributed lock and a content revision
 return 409 for stale editors, and log metadata without names or contents.
 This additional editor has no undo receipts; reopening permits revocation.
 
+Providers may opt into administrator-configured account delegation by implementing
+`DelegatingResourceProvider::resourcesFor($userId, $sourceUid)`. A null source uses
+the caller's own connection. The source and resource grants are saved atomically
+under the same revision. Read this snapshot once, resolve its source through
+`ResourcePermissions::sourceUser`, and keep checking grants against the caller,
+not the source. Never accept a source account from tool arguments.
+The source must remain enabled with the native app available; native resource
+membership is rechecked on every call. Credentials remain with their owner, with
+no copy and no automatic inheritance of the owner's MCP grants. The editor can
+revoke all resource access and delegation even if the source is unavailable.
+
 The versioned [Automations WeNeed patch](../../integrations/automations-weneed.patch)
 reuses the existing encrypted token and native client. It adds six tools:
 lists, items, add, check/uncheck, edit and delete. The last two apply only to

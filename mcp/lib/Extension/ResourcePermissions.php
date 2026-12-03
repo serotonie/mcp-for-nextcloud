@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Extension;
 
 use OCP\IConfig;
+use OCP\IUserManager;
+use OCP\App\IAppManager;
 use OCP\Lock\ILockingProvider;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use Psr\Log\LoggerInterface;
@@ -20,9 +22,11 @@ class ResourcePermissions {
 		private IConfig $config,
 		private ILockingProvider $locks,
 		private LoggerInterface $logger,
+		private IUserManager $users,
+		private IAppManager $apps,
 	) {}
 
-	/** @return array{revision:string, rules:array<string,list<string>>} */
+	/** @return array{revision:string, rules:array<string,list<string>>, sourceUid:?string} */
 	public function read(string $uid, string $module, array $operations): array {
 		try {
 			$raw = $this->config->getUserValue($uid, 'mcp', $this->key($module), '{}');
@@ -30,10 +34,37 @@ class ResourcePermissions {
 			if (!$rules instanceof \stdClass) {
 				throw new \UnexpectedValueException('Invalid resource permissions');
 			}
-			return ['revision' => hash('sha256', $raw), 'rules' => $this->validate(get_object_vars($rules), $operations)];
+			$source = null;
+			if (property_exists($rules, 'version')) {
+				if ($rules->version !== 1 || !property_exists($rules, 'sourceUid')
+					|| !($rules->rules ?? null) instanceof \stdClass) {
+					throw new \UnexpectedValueException('Invalid delegated resource permissions');
+				}
+				$source = $rules->sourceUid;
+				if ($source !== null && !is_string($source)) {
+					throw new \UnexpectedValueException('Invalid delegation source');
+				}
+				$this->validateSource($source);
+				$rules = $rules->rules;
+			}
+			return ['revision' => hash('sha256', $raw), 'rules' => $this->validate(get_object_vars($rules), $operations),
+				'sourceUid' => $source];
 		} catch (\JsonException | \UnexpectedValueException | \InvalidArgumentException $error) {
 			throw new PolicyUnavailable('Invalid extension resource permissions', previous: $error);
 		}
+	}
+
+	/** Resolve only the source of a policy already read, keeping its grants and connection in one snapshot. */
+	public function sourceUser(string $uid, ?string $sourceUid, string $app): string {
+		if ($sourceUid === null || $sourceUid === $uid) {
+			return $uid;
+		}
+		$this->validateSource($sourceUid);
+		$source = $this->users->get($sourceUid);
+		if ($source === null || !$source->isEnabled() || !$this->apps->isEnabledForUser($app, $source)) {
+			throw new \InvalidArgumentException('Delegated connection is no longer available.');
+		}
+		return $sourceUid;
 	}
 
 	public function allows(string $uid, string $module, string $resource, string $operation, array $operations): bool {
@@ -69,8 +100,10 @@ class ResourcePermissions {
 	}
 
 	/** A false result means a stale editor; no write has taken place. */
-	public function save(string $actor, string $uid, string $module, array $operations, string $expected, array $rules): bool {
+	public function save(string $actor, string $uid, string $module, array $operations, string $expected, array $rules, ?string $sourceUid = null): bool {
 		$rules = $this->validate($rules, $operations);
+		$this->validateSource($sourceUid);
+		$sourceUid = $sourceUid === $uid ? null : $sourceUid;
 		$lock = 'mcp:extension-resources:' . hash('sha256', $uid . "\0" . $module);
 		$this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
 		try {
@@ -78,13 +111,22 @@ class ResourcePermissions {
 			if (!hash_equals($current['revision'], $expected)) {
 				return false;
 			}
-			$this->config->setUserValue($uid, 'mcp', $this->key($module), json_encode((object)$rules, JSON_THROW_ON_ERROR));
+			$this->config->setUserValue($uid, 'mcp', $this->key($module), json_encode([
+				'version' => 1, 'sourceUid' => $sourceUid, 'rules' => (object)$rules,
+			], JSON_THROW_ON_ERROR));
 			$this->logger->info('MCP extension resource permissions saved', [
 				'app' => 'mcp', 'actor' => $actor, 'target' => $uid, 'module' => $module, 'count' => count($rules),
+				'source' => $sourceUid,
 			]);
 			return true;
 		} finally {
 			$this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
+		}
+	}
+
+	private function validateSource(?string $sourceUid): void {
+		if ($sourceUid !== null && ($sourceUid === '' || strlen($sourceUid) > 64 || preg_match('/[\x00-\x1f]/', $sourceUid))) {
+			throw new \InvalidArgumentException('Invalid delegation source');
 		}
 	}
 

@@ -144,11 +144,17 @@ declare(strict_types=1);
             <input id="mcp-extension-resource-user" required autocomplete="off" spellcheck="false">
             <label for="mcp-extension-resource-module"><?php p($l->t('Module')); ?></label>
             <select id="mcp-extension-resource-module"></select>
+            <span id="mcp-extension-resource-source-field" hidden>
+                <label for="mcp-extension-resource-source"><?php p($l->t('Connection owner (delegation)')); ?></label>
+                <input id="mcp-extension-resource-source" autocomplete="off" spellcheck="false">
+                <span class="mcp-hint"><?php p($l->t('Leave empty to use this account. Otherwise enter the source account ID, then Open. Only checked resources and permissions are delegated; no credentials are copied.')); ?></span>
+            </span>
             <button type="submit"><?php p($l->t('Open')); ?></button>
         </form>
         <p id="mcp-extension-resource-status" role="status" aria-live="polite"></p>
         <div id="mcp-extension-resource-editor"></div>
         <button id="mcp-extension-resource-save" type="button" hidden><?php p($l->t('Save')); ?></button>
+        <button id="mcp-extension-resource-revoke" type="button" hidden><?php p($l->t('Revoke resource access and delegation')); ?></button>
     </div>
     <div class="section mcp-block mcp-drawer" id="mcp-inspector" aria-labelledby="mcp-inspector-title">
         <div class="mcp-drawer-head">

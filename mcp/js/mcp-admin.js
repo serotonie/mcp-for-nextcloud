@@ -9966,10 +9966,14 @@
 	const status = document.getElementById('mcp-extension-resource-status')
 	const editor = document.getElementById('mcp-extension-resource-editor')
 	const save = document.getElementById('mcp-extension-resource-save')
+	const revoke = document.getElementById('mcp-extension-resource-revoke')
+	const source = document.getElementById('mcp-extension-resource-source')
+	const sourceField = document.getElementById('mcp-extension-resource-source-field')
 	let modules = []
 	let state = null
 	let fields = []
 	let busy = false
+	let sourceChanged = false
 
 	async function api(method, path, body) {
 		const response = await fetch(OC.generateUrl('/apps/mcp/api/extension-resources' + path), {
@@ -9994,6 +9998,7 @@
 		fields = []
 		editor.replaceChildren()
 		save.hidden = true
+		revoke.hidden = true
 	}
 
 	function setBusy(value) {
@@ -10001,8 +10006,19 @@
 		for (const control of panel.querySelectorAll('input, select, button')) control.disabled = value
 	}
 
-	user.addEventListener('input', reset)
-	module.addEventListener('change', reset)
+	function changeAccount() {
+		reset()
+		source.value = ''
+		sourceChanged = false
+		sourceField.hidden = !modules.find(item => item.id === module.value)?.delegation
+		revoke.hidden = user.value.trim() === '' || module.value === ''
+	}
+	user.addEventListener('input', changeAccount)
+	module.addEventListener('change', changeAccount)
+	source.addEventListener('input', () => {
+		reset()
+		sourceChanged = true
+	})
 	form.addEventListener('submit', async (event) => {
 		event.preventDefault()
 		if (busy) return
@@ -10010,8 +10026,12 @@
 		setBusy(true)
 		status.textContent = t('mcp', 'Loading…')
 		try {
-			const query = '?uid=' + encodeURIComponent(user.value.trim()) + '&module=' + encodeURIComponent(module.value)
+			let query = '?uid=' + encodeURIComponent(user.value.trim()) + '&module=' + encodeURIComponent(module.value)
+			if (sourceChanged) query += '&sourceUid=' + encodeURIComponent(source.value.trim())
 			state = await api('GET', '/detail' + query)
+			source.value = state.sourceUid || ''
+			sourceChanged = false
+			revoke.hidden = false
 			const operations = modules.find((item) => item.id === state.module).operations
 			const table = element('table')
 			table.className = 'mcp-matrix'
@@ -10053,31 +10073,40 @@
 		} catch (error) {
 			state = null
 			save.hidden = true
+			revoke.hidden = user.value.trim() === '' || module.value === ''
 			status.textContent = error.message
 		} finally {
 			setBusy(false)
 		}
 	})
-	save.addEventListener('click', async () => {
-		if (busy || !state) return
+	async function persist(clear) {
+		if (busy || (!clear && !state)) return
 		const rules = Object.create(null)
-		for (const { id, operation, input } of fields) {
+		for (const { id, operation, input } of clear ? [] : fields) {
 			if (input.checked) (rules[id] ||= []).push(operation)
 		}
 		setBusy(true)
 		try {
+			if (clear) {
+				const query = '?uid=' + encodeURIComponent(user.value.trim()) + '&module=' + encodeURIComponent(module.value)
+				state = await api('GET', '/detail' + query + '&enumerate=0')
+			}
 			const query = '?uid=' + encodeURIComponent(state.uid) + '&module=' + encodeURIComponent(state.module)
-			await api('PUT', '/detail' + query, { revision: state.revision, rules })
+			await api('PUT', '/detail' + query, { revision: state.revision, rules, sourceUid: clear ? null : state.sourceUid || null })
 			reset()
+			if (clear) source.value = ''
 			status.textContent = t('mcp', 'Saved. Applies from the next MCP call. Reopen to edit again.')
 		} catch (error) {
 			state = null
 			save.hidden = true
+			revoke.hidden = true
 			status.textContent = error.message
 		} finally {
 			setBusy(false)
 		}
-	})
+	}
+	save.addEventListener('click', () => persist(false))
+	revoke.addEventListener('click', () => persist(true))
 	api('GET', '').then((data) => {
 		modules = data.modules
 		for (const item of modules) {
@@ -10086,6 +10115,7 @@
 			module.append(option)
 		}
 		panel.hidden = modules.length === 0
+		sourceField.hidden = !modules[0]?.delegation
 	}).catch((error) => {
 		panel.hidden = false
 		status.textContent = error.message
