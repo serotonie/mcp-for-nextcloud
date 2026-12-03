@@ -14,8 +14,9 @@ These are additional restrictions, not a replacement for the module's operation
 grants. Every missing resource or operation is denied. They apply to all MCP
 clients of the account, not to one OAuth client. Extensions must enforce them
 through `ResourcePermissions` at every resource access, then independently
-verify native membership. The WeNeed integration is supplied in
-[`../integrations/automations-weneed.patch`](../integrations/automations-weneed.patch).
+verify native membership. The standalone
+[WeNeed app](https://github.com/serotonie/nextcloud-weneed) owns its connector,
+credentials, MCP tools and migration from the former Automations integration.
 
 Rules are stored in the account's Nextcloud preferences, never in credentials.
 An editor saves one complete resource policy under a distributed exclusive
