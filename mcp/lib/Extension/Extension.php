@@ -22,6 +22,7 @@ final class Extension {
 		public readonly string $label,
 		public readonly array $operations,
 		public readonly ToolModule $tools,
+		public readonly ?ResourceProvider $resources = null,
 	) {
 	}
 }

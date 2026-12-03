@@ -64,7 +64,10 @@ final class AdminPanelRenderingTest extends TestCase {
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);
-					$this->assertSame($before, $after);
+					// The extension editor is the only approved addition to the pre-split page oracle.
+					$withoutExtension = preg_replace('/    <div class="section mcp-block" id="mcp-extension-resources" hidden>.*?(?=    <div class="section mcp-block mcp-drawer" id="mcp-inspector")/s', '', $after, -1, $additions);
+					$this->assertSame(1, $additions);
+					$this->assertSame($before, $withoutExtension);
 					$this->assertSame([['script', 'mcp', 'mcp-admin'], ['style', 'mcp', 'admin']], $assets);
 					$this->assertSame($assets, \OCP\Util::$assets);
 					$this->assertSame($headers, headers_list());

@@ -6,6 +6,9 @@
 declare(strict_types=1);
 
 return ['routes' => [
+	['name' => 'extension_resources#index', 'url' => '/api/extension-resources', 'verb' => 'GET'],
+	['name' => 'extension_resources#show', 'url' => '/api/extension-resources/detail', 'verb' => 'GET'],
+	['name' => 'extension_resources#update', 'url' => '/api/extension-resources/detail', 'verb' => 'PUT'],
 	['name' => 'mcp#post', 'url' => '/', 'verb' => 'POST'],
 	['name' => 'mcp#get', 'url' => '/', 'verb' => 'GET'],
 	['name' => 'mcp#delete', 'url' => '/', 'verb' => 'DELETE'],

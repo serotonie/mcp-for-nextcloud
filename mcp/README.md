@@ -1,5 +1,30 @@
 # MCP for Cloud — Technical documentation
 
+## Extension resource permissions (fork)
+
+An extension can optionally supply an `OCA\Mcp\Extension\ResourceProvider`
+as the last argument to `Extension`. Its `resources($userId)` returns the
+target account's native resource IDs and display names, without credentials or
+contents. Providers implementing `DelegatingResourceProvider` may additionally
+delegate a source account's connection without copying its credentials.
+The **Access and permissions > Extension resources** editor lets an
+administrator select independent operations for each resource and account.
+
+These are additional restrictions, not a replacement for the module's operation
+grants. Every missing resource or operation is denied. They apply to all MCP
+clients of the account, not to one OAuth client. Extensions must enforce them
+through `ResourcePermissions` at every resource access, then independently
+verify native membership. The WeNeed integration is supplied in
+[`../integrations/automations-weneed.patch`](../integrations/automations-weneed.patch).
+
+Rules are stored in the account's Nextcloud preferences, never in credentials.
+An editor saves one complete resource policy under a distributed exclusive
+lock with an expected content revision; stale saves return HTTP 409. Invalid
+stored policies fail closed. Saves are logged without resource names or
+contents. Unlike the main permissions matrix, this editor does not issue undo
+receipts; reopen it to change or revoke permissions. The existing native
+folder/calendar/task scopes are unchanged.
+
 Português (Brasil): [README.pt-BR.md](README.pt-BR.md)
 
 Version for **Nextcloud 34 and 35**, the supported and tested versions of 1.4.0. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
