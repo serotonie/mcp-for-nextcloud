@@ -18,8 +18,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 /**
  * Backs `mail_list_mailboxes`: one page of the folders the Mail app cached for an account of the user.
  *
- * An account of somebody else, a delegated one and one that does not exist get the same "not found", so the answer
- * never tells which ids exist. The folders come from the cache only; an account whose folders were never cached
+ * An account without access and one that does not exist get the same "not found". Delegated accounts expose only
+ * authorized folders. The folders come from the cache only; an account whose folders were never cached
  * answers with an empty page and a note instead of a synchronization.
  */
 final class ListMailboxesHandler {

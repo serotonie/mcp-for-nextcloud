@@ -51,7 +51,12 @@ class MailMessageGateway {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function mailboxes(string $userId, object $account): array {
-		return array_values($this->services->mailboxMapper($userId)->findAll($account));
+		$mailboxes = $this->services->mailboxMapper($userId)->findAll($account);
+		if ((string)$account->getUserId() !== $userId) {
+			$policy = $this->services->delegatedFolders($userId);
+			$mailboxes = array_filter($mailboxes, static fn (object $mailbox): bool => $policy->allows($userId, $account, $mailbox));
+		}
+		return array_values($mailboxes);
 	}
 
 	/**
@@ -110,7 +115,16 @@ class MailMessageGateway {
 		try {
 			return $this->services->mailManager($userId)->getMessage($userId, $messageId);
 		} catch (DoesNotExistException) {
-			return null;
+			$owner = $this->delegatedOwner($userId, $messageId, true);
+			if ($owner === null) {
+				return null;
+			}
+			try {
+				$message = $this->services->mailManager($userId)->getMessage($owner, $messageId);
+			} catch (DoesNotExistException) {
+				return null;
+			}
+			return $this->mailbox($userId, (int)$message->getMailboxId()) === null ? null : $message;
 		}
 	}
 
@@ -128,7 +142,24 @@ class MailMessageGateway {
 			return $this->services->mailManager($userId)->getMailbox($userId, $mailboxId);
 		} catch (\Exception $e) {
 			if ($e instanceof $exception || $e instanceof DoesNotExistException) {
-				return null;
+				$owner = $this->delegatedOwner($userId, $mailboxId, false);
+				if ($owner === null) {
+					return null;
+				}
+				try {
+					$mailbox = $this->services->mailManager($userId)->getMailbox($owner, $mailboxId);
+				} catch (\Exception $missing) {
+					if ($missing instanceof $exception || $missing instanceof DoesNotExistException) {
+						return null;
+					}
+					throw $missing;
+				}
+				$account = (new MailGateway($this->services))->ownedAccount($userId, (int)$mailbox->getAccountId());
+				if ($account === null || (string)$account->getUserId() !== $owner
+					|| !$this->services->delegatedFolders($userId)->allows($userId, $account, $mailbox)) {
+					return null;
+				}
+				return $mailbox;
 			}
 			throw $e;
 		}
@@ -144,6 +175,31 @@ class MailMessageGateway {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function thread(string $userId, object $account, string $threadRootId): array {
-		return array_values($this->services->mailManager($userId)->getThread($account, $threadRootId));
+		$thread = $this->services->mailManager($userId)->getThread($account, $threadRootId);
+		if ((string)$account->getUserId() !== $userId) {
+			$allowed = [];
+			foreach ($this->mailboxes($userId, $account) as $mailbox) {
+				$allowed[(int)$mailbox->getId()] = true;
+			}
+			$thread = array_filter($thread, static fn (object $message): bool => isset($allowed[(int)$message->getMailboxId()]));
+		}
+		return array_values($thread);
+	}
+
+	private function delegatedOwner(string $userId, int $id, bool $message): ?string {
+		$service = $this->services->delegationService($userId);
+		if ($service === null) {
+			return null;
+		}
+		$exception = MailServices::CLIENT_EXCEPTION_CLASS;
+		try {
+			$owner = $message ? $service->resolveMessageUserId($id, $userId) : $service->resolveMailboxUserId($id, $userId);
+			return is_string($owner) && $owner !== $userId ? $owner : null;
+		} catch (\Exception $e) {
+			if ($e instanceof $exception || $e instanceof DoesNotExistException) {
+				return null;
+			}
+			throw $e;
+		}
 	}
 }

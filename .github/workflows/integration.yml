@@ -52,6 +52,7 @@ jobs:
             db: sqlite
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: ''
+            mail_version: '5.13.5'
     env:
       MCP_IT_NC: ${{ matrix.cell.nc }}
       MCP_IT_NC_IMAGE: ${{ matrix.cell.nc_image }}
@@ -63,6 +64,7 @@ jobs:
       # Collectives 4.7.1; Tables 2.2.2 (NC34), 2.3.2 (NC35).
       MCP_IT_WITH_DECK: '1'
       MCP_IT_WITH_MAIL: '1'
+      MCP_IT_MAIL_VERSION: ${{ matrix.cell.mail_version || '5.12.5' }}
       MCP_IT_WITH_TABLES: '1'
       MCP_IT_WITH_FORMS: '1'
       MCP_IT_WITH_POLLS: '1'

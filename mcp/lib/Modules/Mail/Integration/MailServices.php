@@ -21,6 +21,7 @@ use Psr\Container\ContainerInterface;
  * search do, through these Mail classes.
  */
 class MailServices {
+	use MailDelegationServices;
 	/** App id of Nextcloud Mail. */
 	public const APP_ID = 'mail';
 	/** OCA\Mail\Service\AccountService: the accounts of a user, as the Mail app stores them. */

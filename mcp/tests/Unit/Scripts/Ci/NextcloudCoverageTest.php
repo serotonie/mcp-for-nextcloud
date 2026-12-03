@@ -18,6 +18,8 @@ final class NextcloudCoverageTest extends TestCase {
 		preg_match_all("/- nc: '(\d+)'\s+db: (\w+)\s+nc_image: (\S+)\s+db_image: ([^\n]+)/", $workflow, $matches, PREG_SET_ORDER);
 		self::assertSame(['34/mariadb', '35/mariadb', '35/pgsql', '35/sqlite'], array_map(static fn (array $m): string => $m[1] . '/' . $m[2], $matches));
 		self::assertStringContainsString('mode: [fresh, upgrade]', $workflow);
+		self::assertMatchesRegularExpression("/- nc: '35'\s+db: sqlite\s+nc_image: \S+\s+db_image: ''\s+mail_version: '5\.13\.5'/", $workflow);
+		self::assertStringContainsString("MCP_IT_MAIL_VERSION: \${{ matrix.cell.mail_version || '5.12.5' }}", $workflow);
 		self::assertSame(TestedNextcloud::MAJORS, array_values(array_unique(array_column($matches, 1))));
 		foreach ($matches as $cell) {
 			self::assertMatchesRegularExpression('/^nextcloud:' . $cell[1] . '\.[0-9.]+-apache@sha256:[0-9a-f]{64}$/', $cell[3]);

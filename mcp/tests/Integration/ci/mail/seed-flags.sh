@@ -8,6 +8,7 @@
 # - "Flag target" and "Flag target HTTP": no flag;
 # - "Flag already read": \Seen;
 # - "Flag both": \Seen, \Flagged and \Answered.
+# - "Flag delegated": reserved for the delegated-account test.
 #
 # Usage: IMAP=<container> mail/seed-flags.sh
 set -eu
@@ -25,5 +26,6 @@ save 'Flag target'
 save 'Flag target HTTP'
 save 'Flag already read'
 save 'Flag both'
+save 'Flag delegated'
 docker exec "$IMAP" doveadm flags add -u alice '\Seen' mailbox Flags uid 3
 docker exec "$IMAP" doveadm flags add -u alice '\Seen \Flagged \Answered' mailbox Flags uid 4

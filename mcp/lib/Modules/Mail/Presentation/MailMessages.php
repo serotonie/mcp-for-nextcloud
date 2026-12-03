@@ -18,8 +18,8 @@ use OCA\Mcp\L10n\Translator;
  */
 final class MailMessages {
 	/** Description of mail_list_accounts in tools/list. */
-	public const TOOL_LIST_ACCOUNTS = 'Lists the mail accounts the authenticated user set up in the Nextcloud Mail app, with the id, '
-		. 'the name and the e-mail address of each one. Accounts other people delegated to the user are not listed. Read only: '
+	public const TOOL_LIST_ACCOUNTS = 'Lists the authenticated user\'s mail accounts and delegated accounts with at least one authorized folder, with the id, '
+		. 'the name and the e-mail address of each one. Delegated folders require explicit administrator authorization. Read only: '
 		. 'it does not contact the mail server and changes nothing.';
 
 	/** Description of mail_list_mailboxes in tools/list. */

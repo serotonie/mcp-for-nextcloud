@@ -14,6 +14,7 @@ use OCA\Mcp\Mcp\Tools\ToolModule;
 /** Request-local, sealed registration; failures never produce a partial catalog. */
 final class ExtensionRegistry {
 	public const API_VERSION = 1;
+	public const MAIL_DELEGATED_MODULE = 'mail_delegated';
 	private static ?\Closure $loader = null;
 	private static ?self $current = null;
 	private static bool $loading = false;
@@ -62,6 +63,7 @@ final class ExtensionRegistry {
 		if (!preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $extension->app)
 			|| !preg_match('/^[a-z][a-z0-9_]{0,47}$/D', $extension->module)
 			|| ($extension->module !== $extension->app && !str_starts_with($extension->module, $extension->app . '_'))
+			|| $extension->module === self::MAIL_DELEGATED_MODULE
 			|| isset(GrantCatalog::CATALOG[$extension->module]) || isset($this->extensions[$extension->module])
 			|| trim($extension->label) === '' || strlen($extension->label) > 200 || $extension->operations === []) {
 			throw new \InvalidArgumentException('Invalid or conflicting MCP extension module: ' . $extension->module);

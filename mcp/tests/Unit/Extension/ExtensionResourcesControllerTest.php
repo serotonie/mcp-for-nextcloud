@@ -10,18 +10,21 @@ namespace OCA\Mcp\Tests\Unit\Extension;
 use OCA\Mcp\Controller\ExtensionResourcesController;
 use OCA\Mcp\Extension\{DelegatingResourceProvider, Extension, ExtensionRegistry, ResourcePermissions, ResourceProvider};
 use OCA\Mcp\Mcp\Tools\ToolModule;
+use OCA\Mcp\Modules\Mail\Integration\DelegatedMailFolders;
+use OCA\Mcp\Modules\Mail\Integration\MailServices;
 use OCP\{IRequest, IUser, IUserManager, IUserSession};
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\{RunTestsInSeparateProcesses, PreserveGlobalState};
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Psr\Container\ContainerInterface;
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
 final class ExtensionResourcesControllerTest extends TestCase {
 	private array $saved = [];
 
-	private function controller(array $body = [], bool $saved = true, bool $delegation = false): ExtensionResourcesController {
+	private function controller(array $body = [], bool $saved = true, bool $delegation = false, bool $mail = false): ExtensionResourcesController {
 		$resources = new class implements ResourceProvider {
 			public function resources(string $userId): array { return [['id' => 'daily', 'name' => 'Daily']]; }
 		};
@@ -59,7 +62,42 @@ final class ExtensionResourcesControllerTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
-		return new ExtensionResourcesController('mcp', $request, $policy, $users, $session, $apps, new NullLogger());
+		$mailService = $this->createMock(MailServices::class);
+		if ($mail) {
+			$account = new class {
+				public function getId(): int { return 12; }
+				public function getUserId(): string { return 'owner'; }
+				public function getEmail(): string { return 'owner@example.test'; }
+			};
+			$folder = new class {
+				public function getId(): int { return 42; }
+				public function getName(): string { return 'INBOX.Nestor'; }
+			};
+			$mapper = new class($folder) {
+				public function __construct(private object $folder) {}
+				public function findAll(object $account): array { return [$this->folder]; }
+			};
+			$mailService->method('delegatedAccounts')->willReturn([$account]);
+			$mailService->method('mailboxMapper')->willReturn($mapper);
+		}
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn(new DelegatedMailFolders($mailService, $policy));
+		return new ExtensionResourcesController('mcp', $request, $policy, $users, $session, $apps, new NullLogger(), $container);
+	}
+
+	public function testAdministratorsCanGrantOnlyADelegatedMailFolder(): void {
+		$controller = $this->controller(['revision' => str_repeat('a', 64), 'rules' => ['12:42' => ['access']]], true, false, true);
+		$this->assertContains('mail_delegated', array_column($controller->index()->getData()['modules'], 'id'));
+		$this->assertSame([['id' => '12:42', 'name' => 'owner@example.test - INBOX.Nestor']],
+			$controller->show('alice', 'mail_delegated')->getData()['resources']);
+		$this->assertSame(200, $controller->update('alice', 'mail_delegated')->getStatus());
+		$this->assertSame(['12:42' => ['access']], $this->saved[5]);
+	}
+
+	public function testAdministratorsCannotGrantAFolderOutsideNativeDelegation(): void {
+		$controller = $this->controller(['revision' => str_repeat('a', 64), 'rules' => ['12:43' => ['access']]], true, false, true);
+		$this->assertSame(400, $controller->update('alice', 'mail_delegated')->getStatus());
+		$this->assertSame([], $this->saved);
 	}
 
 	public function testReadUsesTheNativeCandidatesAndRefusesAnUnknownAccount(): void {
