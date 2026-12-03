@@ -225,6 +225,10 @@ final class NextcloudApiContractTest extends TestCase {
 		}
 		$surface = self::surface($major, $class);
 		$this->assertNotNull($surface, "$class does not exist in Nextcloud $major");
+		if (self::gated($call, $major)) {
+			$this->assertFalse(self::serves($surface, $method));
+			return;
+		}
 		$this->assertTrue(self::serves($surface, $method), "$call does not exist in Nextcloud $major");
 		if (!isset($surface['methods'][$method])) {
 			// An Entity getter takes no argument; there is no signature to compare.
@@ -479,6 +483,11 @@ final class NextcloudApiContractTest extends TestCase {
 			foreach (self::checkedMajors() as $major) {
 				$present = $member === null ? self::surface($major, $class) !== null : self::serves(self::surface($major, $class), $member);
 				$this->assertSame(!in_array($major, $gate['missing'], true), $present, "$api in Nextcloud $major");
+			}
+			if ($gate['optional'] ?? false) {
+				$source = (string)file_get_contents((string)(new \ReflectionClass($gate['by']))->getFileName());
+				$this->assertStringContainsString($member === null ? 'class_exists' : 'method_exists', $source, "$api must be checked before use");
+				continue;
 			}
 			foreach (array_intersect($gate['missing'], self::checkedMajors()) as $major) {
 				[$fallbackClass, $fallbackMember] = explode('::', $gate['fallback']) + [1 => null];

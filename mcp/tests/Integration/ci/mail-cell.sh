@@ -22,10 +22,12 @@ IMAP_IMAGE=dovecot/dovecot:2.4.5@sha256:43c14def08a57f25107593cbcf64a0a6fbae84a7
 IMAP_PORT=31143
 # Throwaway password of a throwaway server, accepted for every IMAP user by the image's static passdb; not a secret.
 IMAP_PASSWORD=mcp-it-imap-password
-# Nextcloud Mail 5.12.5 declares min-version 32 and max-version 35 (appinfo/info.xml of the release): one build for
-# every major this matrix covers. tests/fixtures/nextcloud-api/mail-sources.json covers the oldest release per major.
-MAIL_TAG=v5.12.5
-MAIL_SHA=c52dab18a4de1710854038d95810f9ae4eb76a8656d89800e7dceb5aff0034e0
+# Both releases support the Nextcloud versions in the matrix. 5.13.5 includes native account delegation.
+case "${MCP_IT_MAIL_VERSION:-5.12.5}" in
+	5.12.5) MAIL_TAG=v5.12.5; MAIL_SHA=c52dab18a4de1710854038d95810f9ae4eb76a8656d89800e7dceb5aff0034e0 ;;
+	5.13.5) MAIL_TAG=v5.13.5; MAIL_SHA=f54a3b7962d4f518357ca3ca5979166b5358c1912c5415c200e10a23a823bafe ;;
+	*) echo "Unsupported test Mail version: $MCP_IT_MAIL_VERSION" >&2; exit 1 ;;
+esac
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 NET=${MCP_IT_NET:-mcp-it}

@@ -15,9 +15,8 @@ use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /**
- * Resolves a message id to the message, its folder and its account, each through the user's own accounts, on every
- * call. A message of another user, of a delegated account, of a folder that is gone, or one that does not exist all
- * answer the same "not found", so the answer never tells which ids exist.
+ * Resolves a message id to its authorized folder and account on every call. An unauthorized or missing message
+ * answers "not found", so the answer never tells which ids exist.
  */
 final class MailMessageLocator {
 	/**

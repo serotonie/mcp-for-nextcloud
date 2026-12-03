@@ -106,5 +106,23 @@
                 "verb": "GET"
             }
         }
+    },
+    "5.13.5": {
+        "url": "https://github.com/nextcloud-releases/mail/releases/download/v5.13.5/mail-v5.13.5.tar.gz",
+        "sha256": "f54a3b7962d4f518357ca3ca5979166b5358c1912c5415c200e10a23a823bafe",
+        "routes": {
+            "page#mailbox": {
+                "url": "/box/{id}",
+                "verb": "GET"
+            },
+            "page#thread": {
+                "url": "/box/{mailboxId}/thread/{id}",
+                "verb": "GET"
+            },
+            "messages#getThread": {
+                "url": "/api/messages/{id}/thread",
+                "verb": "GET"
+            }
+        }
     }
 }

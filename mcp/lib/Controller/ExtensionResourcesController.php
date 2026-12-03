@@ -11,6 +11,8 @@ use OCA\Mcp\Extension\Extension;
 use OCA\Mcp\Extension\DelegatingResourceProvider;
 use OCA\Mcp\Extension\ExtensionRegistry;
 use OCA\Mcp\Extension\ResourcePermissions;
+use OCA\Mcp\Modules\Mail\Integration\DelegatedMailFolders;
+use OCA\Mcp\Modules\Mail\MailModule;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\JSONResponse;
@@ -18,6 +20,7 @@ use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
+use Psr\Container\ContainerInterface;
 
 /** Admin-only and CSRF-protected by the framework defaults. */
 class ExtensionResourcesController extends Controller {
@@ -29,6 +32,7 @@ class ExtensionResourcesController extends Controller {
 		private IUserSession $session,
 		private IAppManager $apps,
 		private LoggerInterface $logger,
+		private ContainerInterface $container,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -36,7 +40,7 @@ class ExtensionResourcesController extends Controller {
 	public function index(): JSONResponse {
 		return $this->guard(function (): array {
 			$modules = [];
-			foreach (ExtensionRegistry::current()->resourceExtensions() as $id => $extension) {
+			foreach ($this->extensions() as $id => $extension) {
 				$modules[] = ['id' => $id, 'label' => $extension->label, 'operations' => $extension->operations,
 					'delegation' => $extension->resources instanceof DelegatingResourceProvider];
 			}
@@ -87,11 +91,22 @@ class ExtensionResourcesController extends Controller {
 
 	private function extension(string $uid, string $module): Extension {
 		$user = $this->users->get($uid);
-		$extension = ExtensionRegistry::current()->resourceExtensions()[$module] ?? null;
+		$extension = $this->extensions()[$module] ?? null;
 		if ($user === null || $extension === null || !$this->apps->isEnabledForUser($extension->app, $user)) {
 			throw new \InvalidArgumentException('Unknown user or extension');
 		}
 		return $extension;
+	}
+
+	/** @return array<string,Extension> */
+	private function extensions(): array {
+		$extensions = ExtensionRegistry::current()->resourceExtensions();
+		$extensions[DelegatedMailFolders::MODULE] = new Extension(
+			ExtensionRegistry::API_VERSION, 'mail', DelegatedMailFolders::MODULE, 'Delegated Mail folders',
+			['access' => 'Allow access to this delegated folder, subject to Mail and MCP permissions'],
+			new MailModule($this->container), $this->container->get(DelegatedMailFolders::class),
+		);
+		return $extensions;
 	}
 
 	private function source(Extension $extension, mixed $source, string $uid): ?string {

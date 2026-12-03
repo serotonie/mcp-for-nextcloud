@@ -16,8 +16,7 @@ use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /**
- * The account a message is sent from, as the Mail app's send chain needs it: one of the user's own accounts (another
- * user's account, or one delegated to the user, reads like a missing one), with the Sent folder its settings name
+ * The account a message is sent from, as the Mail app's send chain needs it: an accessible account, with the authorized Sent folder its settings name
  * (MailAccount::getSentMailboxId()) among its own folders. The chain's first handler stops a message without one
  * (STATUS_NO_SENT_MAILBOX), so it is refused here, before any plan, and no message is written to the Outbox.
  *

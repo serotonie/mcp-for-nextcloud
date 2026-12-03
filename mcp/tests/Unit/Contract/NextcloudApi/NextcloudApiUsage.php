@@ -177,6 +177,9 @@ final class NextcloudApiUsage {
 		// Mail, resolved by class name in OCA\Mcp\Modules\Mail\Integration\MailServices and held untyped by MailGateway.
 		'OCA\\Mail\\Service\\AccountService::findByUserId' => ['currentUserId'],
 		'OCA\\Mail\\Service\\AccountService::find' => ['userId', 'id'],
+		'OCA\\Mail\\Service\\AccountService::findDelegatedAccounts' => ['userId'],
+		'OCA\\Mail\\Service\\DelegationService::resolveMailboxUserId' => ['mailboxId', 'currentUserId'],
+		'OCA\\Mail\\Service\\DelegationService::resolveMessageUserId' => ['messageId', 'currentUserId'],
 		'OCA\\Mail\\Db\\MailboxMapper::findAll' => ['account'],
 		'OCA\\Mail\\Account::getId' => [],
 		'OCA\\Mail\\Account::getName' => [],
@@ -503,9 +506,20 @@ final class NextcloudApiUsage {
 	 *
 	 * A method name the scanner also sees on another object lists those files in `elsewhere`, with the call it really is.
 	 *
-	 * @var array<string, array{missing: list<string>, fallback?: string, by: string, omittedField?: string, pins?: array<string,string>, elsewhere?: array<string, string>}>
+	 * @var array<string, array{missing: list<string>, fallback?: string, by: string, optional?: bool, omittedField?: string, pins?: array<string,string>, elsewhere?: array<string, string>}>
 	 */
 	public const VERSION_GATED = [
+		// Mail 5.7 has no native delegation; the integration explicitly disables it on that release.
+		'OCA\\Mail\\Service\\DelegationService' => [
+			'missing' => ['34'],
+			'optional' => true,
+			'by' => \OCA\Mcp\Modules\Mail\Integration\MailDelegationServices::class,
+		],
+		'OCA\\Mail\\Service\\AccountService::findDelegatedAccounts' => [
+			'missing' => ['34'],
+			'optional' => true,
+			'by' => \OCA\Mcp\Modules\Mail\Integration\MailDelegationServices::class,
+		],
 		'OCA\\Deck\\Db\\Stack::getIsDoneColumn' => [
 			'missing' => ['31', '32', '33'],
 			'fallback' => 'OCA\\Deck\\Db\\Stack::getId',

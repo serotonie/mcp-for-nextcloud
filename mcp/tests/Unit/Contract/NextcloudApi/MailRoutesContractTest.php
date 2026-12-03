@@ -50,8 +50,9 @@ final class MailRoutesContractTest extends TestCase {
 		$peek = json_decode((string)file_get_contents(self::FIXTURES . '/mail-attachment-peek.json'), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertSame($peek['5.10.11']['sha256'], $releases['5.10.11']['sha256'] ?? null);
 		$cell = (string)file_get_contents(__DIR__ . '/../../../Integration/ci/mail-cell.sh');
-		$this->assertMatchesRegularExpression('/^MAIL_TAG=v5\.12\.5$/m', $cell);
-		$this->assertStringContainsString('MAIL_SHA=' . ($releases['5.12.5']['sha256'] ?? 'missing'), $cell);
+		foreach (['5.12.5', '5.13.5'] as $version) {
+			$this->assertStringContainsString('MAIL_TAG=v' . $version . '; MAIL_SHA=' . ($releases[$version]['sha256'] ?? 'missing'), $cell);
+		}
 		foreach ($releases as $version => $release) {
 			$this->assertStringEndsWith('/v' . $version . '/mail-v' . $version . '.tar.gz', $release['url']);
 		}

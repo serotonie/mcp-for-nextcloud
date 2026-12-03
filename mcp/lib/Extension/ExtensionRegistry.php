@@ -62,6 +62,7 @@ final class ExtensionRegistry {
 		if (!preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $extension->app)
 			|| !preg_match('/^[a-z][a-z0-9_]{0,47}$/D', $extension->module)
 			|| ($extension->module !== $extension->app && !str_starts_with($extension->module, $extension->app . '_'))
+			|| $extension->module === \OCA\Mcp\Modules\Mail\Integration\DelegatedMailFolders::MODULE
 			|| isset(GrantCatalog::CATALOG[$extension->module]) || isset($this->extensions[$extension->module])
 			|| trim($extension->label) === '' || strlen($extension->label) > 200 || $extension->operations === []) {
 			throw new \InvalidArgumentException('Invalid or conflicting MCP extension module: ' . $extension->module);

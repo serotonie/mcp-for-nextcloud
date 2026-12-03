@@ -2,6 +2,8 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Mail/Integration/DelegatedMailFolders.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\DelegatedMailFolders","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailDelegationServices.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailDelegationServices","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Controller/ExtensionResourcesController.php","fqcn":"OCA\\Mcp\\Controller\\ExtensionResourcesController","target":"stays","owner":"Controller","ticket":null},
 		{"path":"lib/Extension/ResourceProvider.php","fqcn":"OCA\\Mcp\\Extension\\ResourceProvider","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Extension/DelegatingResourceProvider.php","fqcn":"OCA\\Mcp\\Extension\\DelegatingResourceProvider","target":"stays","owner":"Mcp","ticket":null},
