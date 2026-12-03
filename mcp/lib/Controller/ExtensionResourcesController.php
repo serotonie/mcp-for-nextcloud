@@ -1,0 +1,112 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 MCP extension fork contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Controller;
+
+use OCA\Mcp\Extension\Extension;
+use OCA\Mcp\Extension\ExtensionRegistry;
+use OCA\Mcp\Extension\ResourcePermissions;
+use OCP\App\IAppManager;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\IRequest;
+use OCP\IUserManager;
+use OCP\IUserSession;
+use Psr\Log\LoggerInterface;
+
+/** Admin-only and CSRF-protected by the framework defaults. */
+class ExtensionResourcesController extends Controller {
+	public function __construct(
+		string $appName,
+		IRequest $request,
+		private ResourcePermissions $permissions,
+		private IUserManager $users,
+		private IUserSession $session,
+		private IAppManager $apps,
+		private LoggerInterface $logger,
+	) {
+		parent::__construct($appName, $request);
+	}
+
+	public function index(): JSONResponse {
+		return $this->guard(function (): array {
+			$modules = [];
+			foreach (ExtensionRegistry::current()->resourceExtensions() as $id => $extension) {
+				$modules[] = ['id' => $id, 'label' => $extension->label, 'operations' => $extension->operations];
+			}
+			return ['modules' => $modules];
+		});
+	}
+
+	public function show(string $uid, string $module): JSONResponse {
+		return $this->guard(function () use ($uid, $module): array {
+			$extension = $this->extension($uid, $module);
+			$state = $this->permissions->read($uid, $module, array_keys($extension->operations));
+			return ['uid' => $uid, 'module' => $module, 'revision' => $state['revision'],
+				'rules' => (object)$state['rules'], 'resources' => $this->resources($extension, $uid)];
+		});
+	}
+
+	public function update(string $uid, string $module): JSONResponse {
+		return $this->guard(function () use ($uid, $module): array|JSONResponse {
+			$extension = $this->extension($uid, $module);
+			$expected = $this->request->getParam('revision');
+			$rules = $this->request->getParam('rules');
+			if (!is_string($expected) || !preg_match('/^[a-f0-9]{64}$/D', $expected) || !is_array($rules)) {
+				throw new \InvalidArgumentException('Invalid request');
+			}
+			$operations = array_keys($extension->operations);
+			$rules = $this->permissions->validate($rules, $operations);
+			$ids = array_column($this->resources($extension, $uid), 'id');
+			foreach ($rules as $id => $grants) {
+				if ($grants !== [] && !in_array((string)$id, $ids, true)) {
+					throw new \InvalidArgumentException('Resource is no longer accessible');
+				}
+			}
+			$actor = $this->session->getUser()?->getUID() ?? throw new \LogicException('Administrator session required');
+			if (!$this->permissions->save($actor, $uid, $module, $operations, $expected, $rules)) {
+				return new JSONResponse(['error' => 'Permissions changed. Reload before saving.'], 409);
+			}
+			return ['saved' => true];
+		});
+	}
+
+	private function extension(string $uid, string $module): Extension {
+		$user = $this->users->get($uid);
+		$extension = ExtensionRegistry::current()->resourceExtensions()[$module] ?? null;
+		if ($user === null || $extension === null || !$this->apps->isEnabledForUser($extension->app, $user)) {
+			throw new \InvalidArgumentException('Unknown user or extension');
+		}
+		return $extension;
+	}
+
+	private function resources(Extension $extension, string $uid): array {
+		$resources = $extension->resources->resources($uid);
+		$seen = [];
+		foreach ($resources as $resource) {
+			$id = $resource['id'] ?? null;
+			if (!is_string($id) || $id === '' || strlen($id) > 200 || isset($seen[$id])
+				|| !is_string($resource['name'] ?? null)) {
+				throw new \UnexpectedValueException('Invalid extension resources');
+			}
+			$seen[$id] = true;
+		}
+		return $resources;
+	}
+
+	private function guard(callable $work): JSONResponse {
+		try {
+			$result = $work();
+			return $result instanceof JSONResponse ? $result : new JSONResponse($result);
+		} catch (\InvalidArgumentException $error) {
+			return new JSONResponse(['error' => $error->getMessage()], 400);
+		} catch (\Throwable $error) {
+			$this->logger->error('MCP extension resources unavailable', ['app' => 'mcp', 'errorType' => get_class($error)]);
+			return new JSONResponse(['error' => 'Resource permissions unavailable. Reload to verify whether a save completed.'], 503);
+		}
+	}
+}

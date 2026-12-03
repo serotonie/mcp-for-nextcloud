@@ -77,6 +77,31 @@ Unknown extensions retain stored grants without acquiring access while absent.
 Resource scopes specific to Files/Calendar/etc. are not offered to extensions;
 resource ACL enforcement belongs to the provider.
 
+### Per-resource operation restrictions
+
+The optional seventh `Extension` constructor argument is a `ResourceProvider`.
+Its `resources($userId)` returns native resource IDs and names, not contents.
+The existing administration page offers independent operation checkboxes per
+resource and account. This is separate from the native folder/calendar/task
+scopes and does not alter them.
+
+The provider must check `ResourcePermissions` on every resource call, after the
+module operation grant, and independently verify that the authenticated account
+still has native access. Missing rules always deny access. Rules apply to all
+MCP clients of that account. Saves use a distributed lock and a content revision,
+return 409 for stale editors, and log metadata without names or contents.
+This additional editor has no undo receipts; reopening permits revocation.
+
+The versioned [Automations WeNeed patch](../../integrations/automations-weneed.patch)
+reuses the existing encrypted token and native client. It adds six tools:
+lists, items, add, check/uncheck, edit and delete. The last two apply only to
+manual items. Confirmation, native membership, latest document versions,
+stable addition IDs and the synchronization's list lock protect writes.
+Apply the patch from the Automations app root with `patch -p1 --dry-run` first;
+then apply it and run `tests/run.php` and `tests/weneed-mcp.php` with
+`NEXTCLOUD_ROOT` and `MCP_APP_ROOT` pointing at the tested installations.
+Install this fork before registering that extension. No new credential is needed.
+
 Keep API 1 usable when introducing a later API, or declare a tested incompatibility
 with a migration and rollback plan; never interpret an unknown API as version 1.
 Provider dependency on this API is optional for its non-MCP features: register

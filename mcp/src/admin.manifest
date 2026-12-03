@@ -97,3 +97,4 @@ admin/admin-tabs.js
 admin/file-write-policy/validation.js
 admin/file-write-policy/editor.js
 admin/backups/editor.js
+admin/extension-resources.js

@@ -55,6 +55,22 @@ final class ExtensionRegistryTest extends TestCase {
 		$registry->register($this->extension());
 	}
 
+	public function testResourceProviderIsOptionalAndPreserved(): void {
+		$registry = new ExtensionRegistry();
+		$this->assertSame([], $registry->resourceExtensions());
+		$resources = new class implements \OCA\Mcp\Extension\ResourceProvider {
+			public function resources(string $userId): array {
+				return [['id' => 'list-a', 'name' => 'List A']];
+			}
+		};
+		$extension = new Extension(1, 'acme', 'acme', 'Acme', ['read' => 'Read'], new class implements ToolModule {
+			public function definitions(): array { return []; }
+			public function call(string $name, array $arguments, string $userId): array { return []; }
+		}, $resources);
+		$registry->register($extension);
+		$this->assertSame($resources, $registry->resourceExtensions()['acme']->resources);
+	}
+
 	public function testConflictingModuleIsRejectedAtomically(): void {
 		$registry = new ExtensionRegistry();
 		$registry->register($this->extension());

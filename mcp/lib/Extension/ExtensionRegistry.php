@@ -121,4 +121,9 @@ final class ExtensionRegistry {
 	public function modules(): array {
 		return $this->modules;
 	}
+
+	/** @return array<string, Extension> Extensions with independently restricted resources. */
+	public function resourceExtensions(): array {
+		return array_filter($this->extensions, static fn (Extension $extension): bool => $extension->resources !== null);
+	}
 }
