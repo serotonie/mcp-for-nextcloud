@@ -97,8 +97,8 @@ final class McpMailDelegatedTest extends IntegrationTestCase {
 			$moveTarget = $this->mailbox($accountId, 'Move target');
 			$drafts = $this->mailbox($accountId, 'Drafts');
 			$sent = $this->mailbox($accountId, 'Sent');
-			$flagMessage = $this->subjects($flags)['Flag target'];
-			$moveMessage = $this->subjects($move)['Move to folder'];
+			$flagMessage = $this->subjects($flags)['Flag delegated'];
+			$moveMessage = $this->subjects($move)['Move delegated'];
 			$draftArgs = ['account_id' => $accountId, 'to' => ['ok@example.com'], 'subject' => 'Draft test', 'body' => 'Test'];
 			$sendArgs = ['account_id' => $accountId, 'to' => ['ok@example.com'], 'subject' => 'Send test', 'body' => 'Test'];
 			$refused = $this->calls($bob, [

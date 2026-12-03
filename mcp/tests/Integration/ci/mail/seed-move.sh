@@ -10,6 +10,7 @@
 # - "Move to folder", "Move to trash", "Move to junk": moved by the actor test;
 # - "Move HTTP basic", "Move HTTP bearer": moved through the endpoint;
 # - "Move stays": never moved, the control.
+# - "Move delegated": reserved for the delegated-account test.
 #
 # Usage: IMAP=<container> mail/seed-move.sh
 set -eu
@@ -29,3 +30,4 @@ save 'Move to junk'
 save 'Move HTTP basic'
 save 'Move HTTP bearer'
 save 'Move stays'
+save 'Move delegated'
