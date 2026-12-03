@@ -115,7 +115,7 @@ class MailMessageGateway {
 		try {
 			return $this->services->mailManager($userId)->getMessage($userId, $messageId);
 		} catch (DoesNotExistException) {
-			$owner = $this->delegatedOwner($userId, 'resolveMessageUserId', $messageId);
+			$owner = $this->delegatedOwner($userId, $messageId, true);
 			if ($owner === null) {
 				return null;
 			}
@@ -142,7 +142,7 @@ class MailMessageGateway {
 			return $this->services->mailManager($userId)->getMailbox($userId, $mailboxId);
 		} catch (\Exception $e) {
 			if ($e instanceof $exception || $e instanceof DoesNotExistException) {
-				$owner = $this->delegatedOwner($userId, 'resolveMailboxUserId', $mailboxId);
+				$owner = $this->delegatedOwner($userId, $mailboxId, false);
 				if ($owner === null) {
 					return null;
 				}
@@ -186,14 +186,14 @@ class MailMessageGateway {
 		return array_values($thread);
 	}
 
-	private function delegatedOwner(string $userId, string $method, int $id): ?string {
+	private function delegatedOwner(string $userId, int $id, bool $message): ?string {
 		$service = $this->services->delegationService($userId);
 		if ($service === null) {
 			return null;
 		}
 		$exception = MailServices::CLIENT_EXCEPTION_CLASS;
 		try {
-			$owner = $service->$method($id, $userId);
+			$owner = $message ? $service->resolveMessageUserId($id, $userId) : $service->resolveMailboxUserId($id, $userId);
 			return is_string($owner) && $owner !== $userId ? $owner : null;
 		} catch (\Exception $e) {
 			if ($e instanceof $exception || $e instanceof DoesNotExistException) {

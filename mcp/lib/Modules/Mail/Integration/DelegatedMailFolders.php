@@ -9,10 +9,11 @@ namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Extension\ResourcePermissions;
 use OCA\Mcp\Extension\ResourceProvider;
+use OCA\Mcp\Extension\ExtensionRegistry;
 
 /** Additional per-folder restriction on the Mail app's native account delegations. */
 final class DelegatedMailFolders implements ResourceProvider {
-	public const MODULE = 'mail_delegated';
+	public const MODULE = ExtensionRegistry::MAIL_DELEGATED_MODULE;
 	public const OPERATIONS = ['access'];
 
 	public function __construct(

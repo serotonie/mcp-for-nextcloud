@@ -50,9 +50,9 @@ jobs:
             db_image: postgres:16.15@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
           - nc: '35'
             db: sqlite
-            mail_version: '5.13.5'
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: ''
+            mail_version: '5.13.5'
     env:
       MCP_IT_NC: ${{ matrix.cell.nc }}
       MCP_IT_NC_IMAGE: ${{ matrix.cell.nc_image }}
