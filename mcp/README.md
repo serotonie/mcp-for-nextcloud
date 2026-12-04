@@ -9,6 +9,10 @@ contents. Providers implementing `DelegatingResourceProvider` may additionally
 delegate a source account's connection without copying its credentials.
 The **Access and permissions > Extension resources** editor lets an
 administrator select independent operations for each resource and account.
+Search for a user by name or enter their user ID, choose a resource type, and
+show its resources. Filtering the list does not change hidden selections;
+save the permissions to apply them. Revoking removes all resource permissions
+and any connection delegation for the selected user and resource type.
 
 These are additional restrictions, not a replacement for the module's operation
 grants. Every missing resource or operation is denied. They apply to all MCP

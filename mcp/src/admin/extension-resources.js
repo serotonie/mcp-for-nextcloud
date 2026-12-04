@@ -16,11 +16,20 @@
 	const revoke = document.getElementById('mcp-extension-resource-revoke')
 	const source = document.getElementById('mcp-extension-resource-source')
 	const sourceField = document.getElementById('mcp-extension-resource-source-field')
+	const users = document.getElementById('mcp-extension-resource-users')
+	const userHelp = document.getElementById('mcp-extension-resource-user-help')
+	const filter = document.getElementById('mcp-extension-resource-filter')
+	const filterWrap = document.getElementById('mcp-extension-resource-filter-wrap')
+	const count = document.getElementById('mcp-extension-resource-count')
+	const mailHint = document.getElementById('mcp-extension-resource-mail-hint')
 	let modules = []
 	let state = null
 	let fields = []
+	let rows = []
 	let busy = false
 	let sourceChanged = false
+	let userSearchTimer
+	let userSearchSequence = 0
 
 	async function api(method, path, body) {
 		const response = await fetch(OC.generateUrl('/apps/mcp/api/extension-resources' + path), {
@@ -43,7 +52,11 @@
 	function reset() {
 		state = null
 		fields = []
+		rows = []
 		editor.replaceChildren()
+		filter.value = ''
+		filterWrap.hidden = true
+		mailHint.hidden = true
 		save.hidden = true
 		revoke.hidden = true
 	}
@@ -53,22 +66,86 @@
 		for (const control of panel.querySelectorAll('input, select, button')) control.disabled = value
 	}
 
+	function hasChanges() {
+		return fields.some(({ input, initial }) => input.checked !== initial)
+	}
+
+	function discardChanges() {
+		return !state || !hasChanges() || window.confirm(t('mcp', 'Discard unsaved resource permission changes?'))
+	}
+
 	function changeAccount() {
 		reset()
 		source.value = ''
 		sourceChanged = false
 		sourceField.hidden = !modules.find(item => item.id === module.value)?.delegation
 		revoke.hidden = user.value.trim() === '' || module.value === ''
+		status.textContent = ''
 	}
-	user.addEventListener('input', changeAccount)
-	module.addEventListener('change', changeAccount)
+	user.addEventListener('input', () => {
+		if (!discardChanges()) {
+			user.value = state.uid
+			return
+		}
+		changeAccount()
+		clearTimeout(userSearchTimer)
+		const sequence = ++userSearchSequence
+		const search = user.value.trim()
+		users.replaceChildren()
+		userHelp.textContent = t('mcp', 'Search by name or enter the user ID.')
+		if (search.length < 2) return
+		userSearchTimer = setTimeout(async () => {
+			try {
+				const response = await fetch(OC.generateUrl('/apps/mcp/api/grants?search=' + encodeURIComponent(search) + '&page=1'), {
+					credentials: 'same-origin',
+					headers: { requesttoken: OC.requestToken },
+				})
+				if (!response.ok) throw new Error(t('mcp', 'Could not search users. Enter the user ID instead.'))
+				const data = await response.json()
+				if (sequence !== userSearchSequence) return
+				for (const person of data.users) {
+					const option = element('option')
+					option.value = person.uid
+					option.label = person.displayName + ' (' + person.uid + ')'
+					users.append(option)
+				}
+				userHelp.textContent = data.users.length === 0
+					? t('mcp', 'No users found. Enter the user ID or refine your search.')
+					: t('mcp', 'Select a suggestion or enter the user ID. Refine the search to see other users.')
+			} catch (error) {
+				if (sequence === userSearchSequence) userHelp.textContent = t('mcp', 'Could not search users. Enter the user ID instead.')
+			}
+		}, 300)
+	})
+	module.addEventListener('change', () => {
+		if (!discardChanges()) {
+			module.value = state.module
+			return
+		}
+		changeAccount()
+	})
 	source.addEventListener('input', () => {
+		if (!discardChanges()) {
+			source.value = state.sourceUid || ''
+			return
+		}
 		reset()
 		sourceChanged = true
+		status.textContent = t('mcp', 'Show resources again to review this connection.')
 	})
+	function updateFilter() {
+		const query = filter.value.trim().toLocaleLowerCase()
+		let visible = 0
+		for (const item of rows) {
+			item.row.hidden = !item.name.toLocaleLowerCase().includes(query)
+			if (!item.row.hidden) visible++
+		}
+		count.textContent = t('mcp', '{visible} of {total} resources shown.', { visible, total: rows.length })
+	}
+	filter.addEventListener('input', updateFilter)
 	form.addEventListener('submit', async (event) => {
 		event.preventDefault()
-		if (busy) return
+		if (busy || !discardChanges()) return
 		reset()
 		setBusy(true)
 		status.textContent = t('mcp', 'Loading…')
@@ -79,12 +156,13 @@
 			source.value = state.sourceUid || ''
 			sourceChanged = false
 			revoke.hidden = false
+			mailHint.hidden = state.module !== 'mail_delegated'
 			const operations = modules.find((item) => item.id === state.module).operations
 			const table = element('table')
 			table.className = 'mcp-matrix'
 			const head = element('tr')
 			head.append(element('th', t('mcp', 'Resource')))
-			for (const description of Object.values(operations)) head.append(element('th', description))
+			for (const description of Object.values(operations)) head.append(element('th', t('mcp', description)))
 			const thead = element('thead')
 			thead.append(head)
 			table.append(thead)
@@ -95,6 +173,7 @@
 			}
 			for (const [id, name] of resources) {
 				const row = element('tr')
+				rows.push({ row, name })
 				const title = element('th', name)
 				title.scope = 'row'
 				row.append(title)
@@ -103,8 +182,11 @@
 					const input = element('input')
 					input.type = 'checkbox'
 					input.checked = (state.rules[id] || []).includes(operation)
-					input.setAttribute('aria-label', name + ': ' + description)
-					fields.push({ id, operation, input })
+					input.setAttribute('aria-label', name + ': ' + t('mcp', description))
+					input.addEventListener('change', () => {
+						status.textContent = hasChanges() ? t('mcp', 'Changes are not saved yet.') : ''
+					})
+					fields.push({ id, operation, input, initial: input.checked })
 					cell.append(input)
 					row.append(cell)
 				}
@@ -116,6 +198,8 @@
 			wrap.append(table)
 			editor.append(wrap)
 			save.hidden = resources.size === 0
+			filterWrap.hidden = resources.size === 0
+			updateFilter()
 			status.textContent = resources.size === 0 ? t('mcp', 'No accessible resources.') : ''
 		} catch (error) {
 			state = null
@@ -128,6 +212,7 @@
 	})
 	async function persist(clear) {
 		if (busy || (!clear && !state)) return
+		if (clear && !window.confirm(t('mcp', 'Remove all resource permissions and any connection delegation for this user and resource type? This applies to every MCP client.'))) return
 		const rules = Object.create(null)
 		for (const { id, operation, input } of clear ? [] : fields) {
 			if (input.checked) (rules[id] ||= []).push(operation)
@@ -142,7 +227,9 @@
 			await api('PUT', '/detail' + query, { revision: state.revision, rules, sourceUid: clear ? null : state.sourceUid || null })
 			reset()
 			if (clear) source.value = ''
-			status.textContent = t('mcp', 'Saved. Applies from the next MCP call. Reopen to edit again.')
+			status.textContent = clear
+				? t('mcp', 'Resource permissions and connection delegation removed. Applies from the next MCP call.')
+				: t('mcp', 'Resource permissions saved. Applies from the next MCP call. Show resources to edit again.')
 		} catch (error) {
 			state = null
 			save.hidden = true
@@ -157,7 +244,7 @@
 	api('GET', '').then((data) => {
 		modules = data.modules
 		for (const item of modules) {
-			const option = element('option', item.label)
+			const option = element('option', t('mcp', item.label))
 			option.value = item.id
 			module.append(option)
 		}
