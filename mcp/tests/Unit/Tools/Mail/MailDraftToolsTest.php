@@ -194,6 +194,7 @@ final class MailDraftToolsTest extends TestCase {
 		} catch (ArgumentValidationException) {
 			$this->assertSame([], $this->app->drafts);
 		}
+
 		$other = $this->tools()->preview(self::TOOL, ['body' => 'Other text'] + self::DRAFT, 'alice')[PlanState::ARGUMENT];
 		try {
 			$this->tools()->call(self::TOOL, self::DRAFT + ['confirm' => true, PlanState::ARGUMENT => $other], 'alice');
@@ -213,6 +214,41 @@ final class MailDraftToolsTest extends TestCase {
 		}
 		$this->assertSame([], $this->app->drafts);
 		$this->assertSame([], $this->app->imapCommands());
+	}
+
+	public function testReplyTargetIsShownAndBoundToTheConfirmation(): void {
+		$args = ['in_reply_to' => 'original@example.com'] + self::DRAFT;
+		$plan = $this->tools()->preview(self::TOOL, $args, 'alice');
+		$this->assertSame('<original@example.com>', $plan['draft']['inReplyTo']);
+		$this->assertStringContainsString('original@example.com', (string)(new MailDraftPlanRenderer())->render($plan));
+		try {
+			$this->tools()->call(self::TOOL, ['in_reply_to' => 'other@example.com', 'confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]] + self::DRAFT, 'alice');
+			$this->fail('changed reply target must require a new plan');
+		} catch (PlanChanged) {
+			$this->assertSame([], $this->app->drafts);
+		}
+		$this->confirm($args);
+		$this->assertSame('<original@example.com>', $this->app->drafts[0]['inReplyTo']);
+	}
+
+	public function testInvalidReplyTargetsAreRejected(): void {
+		foreach (['', '<missing@example.com', 'x@example.com>', 'a..b@example.com', 'a@example..com', "<x@example.com>\r\nBcc: evil@example.com", '<a@example.com> <b@example.com>', str_repeat('a', 899) . '@b'] as $bad) {
+			try {
+				$this->tools()->preview(self::TOOL, ['account_id' => 11, 'in_reply_to' => $bad], 'alice');
+				$this->fail('invalid reply target accepted');
+			} catch (ArgumentValidationException $e) {
+				$this->assertSame('in_reply_to', $e->details()['field']);
+			}
+			$limit = str_repeat('a', 898) . '@b';
+			$this->assertSame('<' . $limit . '>', $this->tools()->preview(self::TOOL, ['account_id' => 11, 'in_reply_to' => $limit], 'alice')['draft']['inReplyTo']);
+		}
+		$this->assertSame([], $this->app->drafts);
+	}
+
+	public function testReplySaveFailureIsAlwaysUncertain(): void {
+		$this->app->draftFails = 'refused';
+		$this->assertSame(MailDraftMessages::uncertain(), $this->failure(['in_reply_to' => '<a@example.com>'] + self::DRAFT));
+		$this->assertSame([], $this->app->drafts);
 	}
 
 	/**

@@ -148,8 +148,15 @@ final class ImapProbe {
 		if ($lines === [] || preg_match('/\{\d+\}$/', $lines[0]) !== 1) {
 			return '';
 		}
-		// The literal follows the FETCH line; the last line closes the FETCH response.
-		return implode("\r\n", array_slice($lines, 1, -1));
+		// A literal without a final newline shares its last line with the FETCH closing parenthesis.
+		$last = array_pop($lines);
+		if (!str_ends_with($last, ')')) {
+			throw new RuntimeException('Invalid IMAP FETCH response');
+		}
+		if ($last !== ')') {
+			$lines[] = substr($last, 0, -1);
+		}
+		return implode("\r\n", array_slice($lines, 1));
 	}
 
 	/**

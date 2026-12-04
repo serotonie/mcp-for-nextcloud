@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.4.1-fork.7 — 2026-12-04
+
+- `mail_create_draft` can add reply headers using the original RFC Message-ID. Plans show the target and require confirmation. Reply drafts preserve only the immediate reference; no message is sent.
+
 ## 1.4.1-fork.5 — 2026-12-04
 
 - Calendar listings expose the original `recurrenceId` for visible recurring occurrences. `calendar_update_event` can use it to change one occurrence's text, timing or reminders, with the existing confirmation, ACL and ETag checks. Changes to attendees or sending invitations for one occurrence are not supported. Unsupported recurrence rules and range overrides are refused.

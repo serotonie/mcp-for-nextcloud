@@ -17,8 +17,8 @@ use Psr\Container\ContainerInterface;
  * (one owned message, its folder, its thread and its body), the IMAP client factory of the Mail app (its own login,
  * cache and rate limit), its IMAP message mapper (one attachment, on a client already checked) and its body-search
  * provider, plus the search query and flag value objects, and the names of its flag and delete events. Resolving a
- * service opens no IMAP connection; only the body read, the attachment read, the flag change, the move and the body
- * search do, through these Mail classes.
+ * service opens no IMAP connection; body and attachment reads, flag changes, moves, body searches and reply draft
+ * saves do, through these Mail classes.
  */
 class MailServices {
 	use MailDelegationServices;
@@ -44,12 +44,8 @@ class MailServices {
 	private const TRANSMISSION_CLASS = 'OCA\\Mail\\Service\\MailTransmission';
 	/** OCA\Mail\Service\OutboxService: the Outbox and the send chain behind the Mail app's own send. */
 	private const OUTBOX_SERVICE_CLASS = 'OCA\\Mail\\Service\\OutboxService';
-
 	/** OCA\Mail\IMAP\Search\Provider: the body search of the Mail app, an IMAP SEARCH that changes no flag. */
 	private const SEARCH_PROVIDER_CLASS = 'OCA\\Mail\\IMAP\\Search\\Provider';
-
-
-
 	/** OCA\Mail\Exception\ClientException: what AccountService::find() throws for an account the user does not own. */
 	public const CLIENT_EXCEPTION_CLASS = 'OCA\\Mail\\Exception\\ClientException';
 
@@ -202,6 +198,11 @@ class MailServices {
 	 */
 	public function newMessageData(string $userId, object $account, string $to, string $cc, string $bcc, string $subject, string $body, bool $html = false): object {
 		return MailNativeMessages::newMessageData($this->isEnabledFor($userId), $account, $to, $cc, $bcc, $subject, $body, $html);
+	}
+
+	/** Append a reply draft with the same MIME construction and events as Mail's draft save. */
+	public function saveReplyDraft(string $userId, object $data, object $drafts, string $inReplyTo): array {
+		return MailReplyDraft::save($this, $userId, $data, $drafts, $inReplyTo);
 	}
 
 	/**

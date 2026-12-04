@@ -39,6 +39,9 @@ final class MailDraftPlanRenderer {
 		if (isset($target['account']) && is_string($target['account'])) {
 			$lines[] = Translator::t('Account: %s', [PlanText::inline($target['account'])]);
 		}
+		if (isset($draft['inReplyTo']) && is_string($draft['inReplyTo'])) {
+			$lines[] = Translator::t('Reply to message: %s', [PlanText::inline($draft['inReplyTo'], 998)]);
+		}
 		foreach (['to', 'cc', 'bcc'] as $field) {
 			$addresses = array_values(array_filter((array)($draft[$field] ?? []), 'is_string'));
 			if ($addresses === []) {

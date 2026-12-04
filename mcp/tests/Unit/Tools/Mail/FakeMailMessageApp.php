@@ -397,6 +397,13 @@ final class FakeMailMessageApp extends FakeMailApp {
 		return (object)['account' => $account, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'subject' => $subject, 'body' => $body, 'attachments' => [], 'html' => $html];
 	}
 
+	public function saveReplyDraft(string $userId, object $data, object $drafts, string $inReplyTo): array {
+		$this->assertOn();
+		$saved = $this->transmission($userId)->saveDraft($data, null);
+		$this->drafts[array_key_last($this->drafts)]['inReplyTo'] = $inReplyTo;
+		return $saved;
+	}
+
 	/**
 	 * The class name of the Mail delete event, as MailServices gives it.
 	 *

@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 
 /**
  * The draft a call asks for, what the request of the issue names ("create a draft in the user's Drafts folder"): the
- * recipients (To, Cc, Bcc), the subject and a body: plain text by default or sanitized HTML. No attachment, reply or other sender.
+ * recipients (To, Cc, Bcc), the subject and a body: plain text by default or sanitized HTML. No attachment or other sender.
  *
  * Recipients are plain addresses only, so the list the Mail app parses (OCA\Mail\AddressList::parse()) is exactly the one
  * the plan shows: no display name, comma or group syntax can turn one entry into several or none. The subject is one line;
@@ -48,6 +48,7 @@ final class MailDraftRequest {
 		public readonly string $body,
 		public readonly bool $html = false,
 		public readonly array $htmlDetails = [],
+		public readonly ?string $inReplyTo = null,
 	) {
 	}
 
@@ -85,7 +86,18 @@ final class MailDraftRequest {
 		if (mb_strlen($body) > self::MAX_BODY) {
 			throw new ArgumentValidationException('Invalid argument: body', 'body', MailDraftMessages::htmlTooLong());
 		}
-		return new self($recipients, $subject, $body, $arguments['html'] ?? false);
+		$reply = $arguments['in_reply_to'] ?? null;
+		if ($reply !== null) {
+			$atom = '[A-Za-z0-9!#$%&\'*+\-\/=?^_`{|}~]+';
+			$dotAtom = $atom . '(?:\.' . $atom . ')*';
+			if (!is_string($reply) || strlen($reply) > 900
+				|| preg_match('/\A<?(' . $dotAtom . '@(?:' . $dotAtom . '|\[[\x21-\x5a\x5e-\x7e]+\]))>?\z/D', $reply, $matches) !== 1
+				|| (str_starts_with($reply, '<') !== str_ends_with($reply, '>'))) {
+				throw new ArgumentValidationException('Invalid argument: in_reply_to', 'in_reply_to', MailDraftMessages::invalidReplyId());
+			}
+			$reply = '<' . $matches[1] . '>';
+		}
+		return new self($recipients, $subject, $body, $arguments['html'] ?? false, [], $reply);
 	}
 
 	/**
@@ -101,7 +113,7 @@ final class MailDraftRequest {
 		}
 		$result = $sanitizer->sanitize($this->body);
 		return new self($this->recipients, $this->subject, $result['body'], true,
-			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result));
+			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->inReplyTo);
 	}
 
 	/**
