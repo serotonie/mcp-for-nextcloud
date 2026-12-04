@@ -63,7 +63,8 @@ class MailDraftPlan {
 		return [
 			'action' => self::TOOL,
 			'target' => $target,
-			'draft' => $draft->recipients + ['subject' => $draft->subject, 'body' => $draft->body, 'html' => $draft->html] + $draft->htmlDetails,
+			'draft' => $draft->recipients + ['subject' => $draft->subject, 'body' => $draft->body, 'html' => $draft->html]
+				+ ($draft->inReplyTo !== null ? ['inReplyTo' => $draft->inReplyTo] : []) + $draft->htmlDetails,
 			'message' => CommonMessages::planNothingChanged(),
 			'notes' => [MailDraftMessages::notSent(), MailDraftMessages::eachConfirmCreates(),
 				...($draft->html ? [MailDraftMessages::htmlAlternative(), MailDraftMessages::htmlSignature()] : [])],
@@ -89,6 +90,6 @@ class MailDraftPlan {
 			'subject' => $draft->subject,
 			'body' => hash('sha256', $draft->body),
 			'html' => $draft->html,
-		]);
+		] + ($draft->inReplyTo !== null ? ['inReplyTo' => $draft->inReplyTo] : []));
 	}
 }

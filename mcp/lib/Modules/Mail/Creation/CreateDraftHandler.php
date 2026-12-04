@@ -31,7 +31,7 @@ use OCP\App\IAppManager;
  * one) and its Drafts folder again ({@see MailDraftFolder}), requires the `plan_state` of the plan and answers with the
  * new plan when the account, the folder or the arguments are not the approved ones ({@see PlanChanged}). A draft with
  * Bcc is refused, before the plan and before the save, on a Mail release that saves drafts without it
- * ({@see MailDraftBcc}). Then the Mail app's own draft save writes it ({@see MailDraftStore}). The draft joins the Mail cache at the Mail app's next
+ * ({@see MailDraftBcc}). Then the draft store writes it ({@see MailDraftStore}). The draft joins the Mail cache at the Mail app's next
  * synchronization of the folder. Each confirmed call creates one more draft; after an uncertain answer the draft may
  * exist, so the answer says to look in Drafts and not to repeat. The tool adds no retry of its own; the Mail app's and
  * Horde's own fallbacks inside the save stay as they are ({@see MailDraftStore}).
@@ -85,7 +85,7 @@ final class CreateDraftHandler {
 		if (!PlanState::matches($this->plans->state($userId, $account, $drafts, $draft), $arguments)) {
 			throw new PlanChanged($this->plans->plan($userId, $account, $drafts, $draft, true));
 		}
-		$uid = $this->store->create($userId, $account, $draft);
+		$uid = $this->store->create($userId, $account, $drafts, $draft);
 		return ToolResult::json([
 			'created' => true,
 			'accountId' => (int)$account->getId(),

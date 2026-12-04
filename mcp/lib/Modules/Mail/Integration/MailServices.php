@@ -17,8 +17,8 @@ use Psr\Container\ContainerInterface;
  * (one owned message, its folder, its thread and its body), the IMAP client factory of the Mail app (its own login,
  * cache and rate limit), its IMAP message mapper (one attachment, on a client already checked) and its body-search
  * provider, plus the search query and flag value objects, and the names of its flag and delete events. Resolving a
- * service opens no IMAP connection; only the body read, the attachment read, the flag change, the move and the body
- * search do, through these Mail classes.
+ * service opens no IMAP connection; body and attachment reads, flag changes, moves, body searches and reply draft
+ * saves do, through these Mail classes.
  */
 class MailServices {
 	use MailDelegationServices;
@@ -202,6 +202,46 @@ class MailServices {
 	 */
 	public function newMessageData(string $userId, object $account, string $to, string $cc, string $bcc, string $subject, string $body, bool $html = false): object {
 		return MailNativeMessages::newMessageData($this->isEnabledFor($userId), $account, $to, $cc, $bcc, $subject, $body, $html);
+	}
+
+	/** Append a reply draft with the same MIME construction and events as Mail's draft save. */
+	public function saveReplyDraft(string $userId, object $data, object $drafts, string $inReplyTo): array {
+		$account = $data->getAccount();
+		$events = \OCP\Server::get(\OCP\EventDispatcher\IEventDispatcher::class);
+		$events->dispatch(\OCA\Mail\Events\SaveDraftEvent::class, new \OCA\Mail\Events\SaveDraftEvent($account, $data, null));
+		$from = \OCA\Mail\Address::fromRaw($account->getName(), $account->getEMailAddress());
+		$headers = new \Horde_Mime_Headers();
+		$headers->addHeaderOb(\Horde_Mime_Headers_Date::create());
+		$headers->addHeaderOb(\Horde_Mime_Headers_MessageId::create());
+		$headers->addHeaderOb(new \Horde_Mime_Headers_Addresses('From', $from->toHorde()));
+		$headers->addHeaderOb(new \Horde_Mime_Headers_Addresses('To', $data->getTo()->toHorde()));
+		foreach (['Cc' => $data->getCc(), 'Bcc' => $data->getBcc()] as $name => $addresses) {
+			if (count($addresses) > 0) {
+				$headers->addHeaderOb(new \Horde_Mime_Headers_Addresses($name, $addresses->toHorde()));
+			}
+		}
+		$headers->addHeader('Subject', $data->getSubject());
+		$headers->addHeader('In-Reply-To', $inReplyTo);
+		$headers->addHeader('References', $inReplyTo);
+		$mail = new \Horde_Mime_Mail();
+		if ($data->isHtml()) {
+			$mail->setHtmlBody($data->getBody());
+		} else {
+			$mail->setBody($data->getBody());
+		}
+		$mail->send(new \Horde_Mail_Transport_Null(), false, false);
+		$client = $this->clientFactory($userId)->getClient($account);
+		try {
+			$uid = $this->imapMessageMapper($userId)->save($client, $drafts, $mail->getBasePart()->toString([
+				'encode' => \Horde_Mime_Part::ENCODE_7BIT | \Horde_Mime_Part::ENCODE_8BIT | \Horde_Mime_Part::ENCODE_BINARY,
+				'headers' => $headers,
+				'stream' => false,
+			]), [\Horde_Imap_Client::FLAG_DRAFT]);
+		} finally {
+			$client->logout();
+		}
+		$events->dispatch(\OCA\Mail\Events\DraftSavedEvent::class, new \OCA\Mail\Events\DraftSavedEvent($account, $data, null));
+		return [$account, $drafts, $uid];
 	}
 
 	/**

@@ -124,6 +124,57 @@ final class McpMailDraftTest extends IntegrationTestCase {
 		$imap->close();
 	}
 
+	public function testReplyDraftPreservesThreadHeadersInImap(): void {
+		$policy = Server::get(GrantPolicy::class);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'draft', true);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		$own = $this->account(MailActor::ALICE);
+		$original = $this->messageIds($this->mailbox($own, 'INBOX'))[0];
+		$source = $this->decoded($this->call(['mail_read_message', ['message_id' => $original]]));
+		$originalId = $source['message']['messageId'];
+		$args = ['account_id' => $own, 'to' => ['bob@example.com'], 'bcc' => ['copy@example.com'],
+			'subject' => 'Re: Original', 'body' => '<p>Thank you.</p>', 'html' => true, 'in_reply_to' => $originalId];
+		$imap = $this->imap();
+		try {
+			$before = $imap->state();
+			$outbox = $this->select('mail_local_messages', 'account_id', $own, 'id');
+			$plan = $this->call([self::TOOL, $args]);
+			$expectedId = '<' . trim($originalId, '<>') . '>';
+			$this->assertSame($expectedId, $plan['structuredContent']['draft']['inReplyTo']);
+			$this->assertSame($before, $imap->state());
+			$done = $this->decoded($this->confirm($plan, $args));
+			$this->assertFalse($done['sent']);
+			$after = $imap->state();
+			$this->assertSame($before['Drafts']['exists'] + 1, $after['Drafts']['exists']);
+			$this->assertContains('\\Draft', $after['Drafts']['flags'][$done['uid']]);
+			$raw = $imap->raw('Drafts', $done['uid']);
+			foreach (['/^In-Reply-To: ' . preg_quote($expectedId, '/') . '\r?$/mi', '/^References: ' . preg_quote($expectedId, '/') . '\r?$/mi',
+				'/^To: bob@example\.com/mi', '/^Bcc: copy@example\.com/mi', '/^Subject: Re: Original/mi'] as $pattern) {
+				$this->assertMatchesRegularExpression($pattern, $raw);
+			}
+			$mime = \Horde_Mime_Part::parseMessage($raw, ['forcemime' => true]);
+			$this->assertSame('multipart/alternative', $mime->getType());
+			$parts = [];
+			foreach ($mime->getParts() as $part) {
+				$parts[$part->getType()] = (string)$part->getContents();
+			}
+			$this->assertSame($plan['structuredContent']['draft']['body'], $parts['text/html']);
+			$this->assertArrayHasKey('text/plain', $parts);
+			$this->assertSame($outbox, $this->select('mail_local_messages', 'account_id', $own, 'id'));
+			$this->assertSame(array_diff_key($before, ['Drafts' => 0]), array_diff_key($after, ['Drafts' => 0]));
+			$plain = ['body' => 'Plain reply', 'html' => false] + $args;
+			$plainPlan = $this->call([self::TOOL, $plain]);
+			$plainDone = $this->decoded($this->confirm($plainPlan, $plain));
+			$plainRaw = $imap->raw('Drafts', $plainDone['uid']);
+			$this->assertMatchesRegularExpression('/^In-Reply-To: ' . preg_quote($expectedId, '/') . '\r?$/mi', $plainRaw);
+			$this->assertMatchesRegularExpression('/^References: ' . preg_quote($expectedId, '/') . '\r?$/mi', $plainRaw);
+			$this->assertStringContainsString('Plain reply', $plainRaw);
+			$this->assertSame($after['Drafts']['exists'] + 1, $imap->state()['Drafts']['exists']);
+		} finally {
+			$imap->close();
+		}
+	}
+
 	/**
 	 * One call as alice through the real registry.
 	 *

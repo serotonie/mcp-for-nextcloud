@@ -15,15 +15,16 @@ use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /**
- * Saves one new draft through the Mail app's own draft save, IMailTransmission::saveDraft(), with no previous draft.
+ * Saves one new draft, using Mail's draft save for new messages and a separate IMAP append for reply headers.
  *
- * That is the save behind the Mail app's AccountsController::draft(), the same in every supported release: it builds the
+ * The ordinary save is behind the Mail app's AccountsController::draft(): it builds the
  * message with Horde_Mail_Transport_Null (no SMTP), appends it with \Draft to the account's Drafts folder on one IMAP client
  * of its own and dispatches DraftSavedEvent, whose listener deletes a previous draft only when one is given (never here).
- * It writes no LocalMessage, so nothing reaches the Mail app's Outbox, its send queue or SMTP. The other draft path,
+ * The reply path mirrors the MIME append and events, adding the reply headers that saveDraft() cannot accept.
+ * Neither path writes a LocalMessage, so nothing reaches the Mail app's Outbox, its send queue or SMTP. The other draft path,
  * DraftsService::saveMessage(), stores a LocalMessage that a background job moves later and is not used.
  *
- * A ClientException is the Mail app's refusal before anything is written (no Drafts folder configured): no draft. Any
+ * On the ordinary path a ClientException is the Mail app's refusal before anything is written (no Drafts folder configured). Any
  * other failure may come after the append (the answer lost, the event failing), so it is reported as uncertain. This class
  * calls the save once and adds no retry; the fallbacks inside the Mail app and Horde stay as they are (Horde's append,
  * for one, logs in again and appends once more after a disconnection while BINARY was in use), so one confirmation is
@@ -51,16 +52,17 @@ class MailDraftStore {
 	 *
 	 * @param string $userId authenticated user UID
 	 * @param object $account OCA\Mail\Account the user owns
+	 * @param object $drafts the authorized Drafts mailbox
 	 * @param MailDraftRequest $draft the draft asked for
 	 * @return int|null the UID of the new draft in the Drafts folder, or null when the save gives none, or none that is
 	 *     a positive integer
 	 * @throws ToolFailure when no draft was created, or the save has no known outcome
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function create(string $userId, object $account, MailDraftRequest $draft): ?int {
-		$transmission = $this->services->transmission($userId);
+	public function create(string $userId, object $account, object $drafts, MailDraftRequest $draft): ?int {
 		try {
 			$data = $this->services->newMessageData($userId, $account, $draft->joined('to'), $draft->joined('cc'), $draft->joined('bcc'), $draft->subject, $draft->body, $draft->html);
+			$transmission = $draft->inReplyTo === null ? $this->services->transmission($userId) : null;
 		} catch (MailUnavailableException $e) {
 			throw $e;
 		} catch (\Throwable $e) {
@@ -69,10 +71,12 @@ class MailDraftStore {
 		}
 		$refusal = MailServices::CLIENT_EXCEPTION_CLASS;
 		try {
-			$saved = $transmission->saveDraft($data, null);
+			$saved = $draft->inReplyTo === null
+				? $transmission->saveDraft($data, null)
+				: $this->services->saveReplyDraft($userId, $data, $drafts, $draft->inReplyTo);
 		} catch (\Throwable $e) {
 			// Never the exception's message, which can carry mailbox data.
-			throw new ToolFailure($e instanceof $refusal ? MailDraftMessages::notCreated() : MailDraftMessages::uncertain(), 0, $e);
+			throw new ToolFailure($draft->inReplyTo === null && $e instanceof $refusal ? MailDraftMessages::notCreated() : MailDraftMessages::uncertain(), 0, $e);
 		}
 		$uid = is_array($saved) ? ($saved[2] ?? null) : null;
 		return is_int($uid) && $uid > 0 ? $uid : null;
