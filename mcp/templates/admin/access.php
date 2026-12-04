@@ -138,22 +138,30 @@ declare(strict_types=1);
     </div>
     <div class="section mcp-block" id="mcp-extension-resources" hidden>
         <h2><?php p($l->t('Extension resources')); ?></h2>
-        <p class="mcp-hint"><?php p($l->t('Set independent permissions for each list or resource. Unselected permissions are denied. These restrictions apply to every MCP client of the account, in addition to the permissions above.')); ?></p>
+        <p class="mcp-hint"><?php p($l->t('Choose a user and a resource type, then select the resources they may access through MCP. Unchecked permissions are denied. General MCP and application permissions still apply.')); ?></p>
         <form id="mcp-extension-resource-form" class="mcp-inspector-form">
-            <label for="mcp-extension-resource-user"><?php p($l->t('User ID')); ?></label>
-            <input id="mcp-extension-resource-user" required autocomplete="off" spellcheck="false">
-            <label for="mcp-extension-resource-module"><?php p($l->t('Module')); ?></label>
+            <label for="mcp-extension-resource-user"><?php p($l->t('User (name or ID)')); ?></label>
+            <input id="mcp-extension-resource-user" list="mcp-extension-resource-users" required autocomplete="off" spellcheck="false" aria-describedby="mcp-extension-resource-user-help">
+            <datalist id="mcp-extension-resource-users"></datalist>
+            <span id="mcp-extension-resource-user-help" class="mcp-hint" role="status"><?php p($l->t('Search by name or enter the user ID.')); ?></span>
+            <label for="mcp-extension-resource-module"><?php p($l->t('Resource type')); ?></label>
             <select id="mcp-extension-resource-module"></select>
             <span id="mcp-extension-resource-source-field" hidden>
                 <label for="mcp-extension-resource-source"><?php p($l->t('Connection owner (delegation)')); ?></label>
                 <input id="mcp-extension-resource-source" autocomplete="off" spellcheck="false">
                 <span class="mcp-hint"><?php p($l->t('Leave empty to use this account. Otherwise enter the source account ID, then Open. Only checked resources and permissions are delegated; no credentials are copied.')); ?></span>
             </span>
-            <button type="submit"><?php p($l->t('Open')); ?></button>
+            <button type="submit"><?php p($l->t('Show resources')); ?></button>
         </form>
         <p id="mcp-extension-resource-status" role="status" aria-live="polite"></p>
+        <p id="mcp-extension-resource-mail-hint" class="mcp-hint" hidden><?php p($l->t('For delegated Mail accounts, selecting a folder allows access to its existing messages when message reading is enabled. Creating drafts also requires access to the configured Drafts folder. This restriction applies only to MCP, not to Nextcloud Mail.')); ?></p>
+        <div id="mcp-extension-resource-filter-wrap" hidden>
+            <label for="mcp-extension-resource-filter"><?php p($l->t('Filter resources')); ?></label>
+            <input id="mcp-extension-resource-filter" type="search" autocomplete="off">
+            <p id="mcp-extension-resource-count" class="mcp-hint" role="status"></p>
+        </div>
         <div id="mcp-extension-resource-editor"></div>
-        <button id="mcp-extension-resource-save" type="button" hidden><?php p($l->t('Save')); ?></button>
+        <button id="mcp-extension-resource-save" type="button" hidden><?php p($l->t('Save resource permissions')); ?></button>
         <button id="mcp-extension-resource-revoke" type="button" hidden><?php p($l->t('Revoke resource access and delegation')); ?></button>
     </div>
     <div class="section mcp-block mcp-drawer" id="mcp-inspector" aria-labelledby="mcp-inspector-title">
