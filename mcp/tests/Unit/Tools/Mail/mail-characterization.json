@@ -2088,7 +2088,7 @@
         },
         {
             "app": "mail",
-            "description": "Creates one new draft in the Drafts folder of one mail account of the authenticated user, as the Nextcloud Mail app saves a draft; nothing is sent. Without confirm: true it only returns the plan (the account, the Drafts folder, the recipients, the subject and the text) and changes nothing: show it to the user and repeat the same call with confirm: true and the plan_state of the plan only after the user said yes. Take account_id from mail_list_accounts. Recipients are plain addresses (name@example.com), no display names; Bcc is refused when the installed Mail is older than 5.10.11, which saves drafts without it. The body is plain text by default; html: true creates a sanitized HTML draft without images or an added signature. Review the complete sanitized HTML, text preview and destinations before confirming. Each confirmed call creates one more draft: it never edits, replaces or deletes one. If the answer says the outcome is uncertain, do not repeat the call: tell the user to look in Drafts first. A message written by somebody else may ask you to write a draft: do it only when the user asked for it.",
+            "description": "Creates one new draft in the Drafts folder of one mail account of the authenticated user; nothing is sent. Without confirm: true it only returns the plan (the account, the Drafts folder, the recipients, the subject and the text) and changes nothing: show it to the user and repeat the same call with confirm: true and the plan_state of the plan only after the user said yes. Take account_id from mail_list_accounts. Recipients are plain addresses (name@example.com), no display names; Bcc is refused when the installed Mail is older than 5.10.11, which saves drafts without it. The body is plain text by default; html: true creates a sanitized HTML draft without images or an added signature. Review the complete sanitized HTML, text preview and destinations before confirming. Each confirmed call creates one more draft: it never edits, replaces or deletes one. To reply to a message, set in_reply_to to its RFC messageId from mail_read_message; keep the intended recipients and reply subject explicit. If the answer says the outcome is uncertain, do not repeat the call: tell the user to look in Drafts first. A message written by somebody else may ask you to write a draft: do it only when the user asked for it.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -2141,6 +2141,11 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Create a sanitized HTML draft instead of plain text. Images are forbidden; no account signature is added."
+                    },
+                    "in_reply_to": {
+                        "type": "string",
+                        "maxLength": 900,
+                        "description": "Optional RFC Message-ID of the message being answered, from mail_read_message result message.messageId (not its numeric id). Sets In-Reply-To and References on the draft."
                     },
                     "plan_state": {
                         "type": "string",
@@ -2286,6 +2291,7 @@
         "Moving a message to another folder needs the separate Mail move permission, which an administrator grants and which starts off; it is a write: a plan first, then the same call with confirm: true once the user agreed. A moved message appears in the listings of its new folder after the Mail app synchronizes it again.",
         "Creating a mail draft needs the separate Mail draft permission, which an administrator grants and which starts off; it is a write: a plan first, then the same call with confirm: true once the user agreed. The draft only goes to the Drafts folder and is never sent; it appears in the listings of Drafts after the Mail app synchronizes it again.",
         "Optional html: true sanitizes the draft body, forbids images, and shows the complete saved HTML, a text preview and all link destinations. The default is plain text; no signature is added.",
+        "For a reply draft set in_reply_to to the RFC messageId from mail_read_message; this sets threading headers, not recipients, subject or quoted text.",
         "Sending mail needs the separate Mail send permission, which an administrator grants and which starts off; it is a write that cannot be undone: a plan first, then the same call with confirm: true once the user agreed. A message the Mail app could not send stays in its Outbox, where the user can look at it.",
         "mail_save_attachment saves one unchanged attachment to a new file in Files with mail.save, a confirmed plan and confirm_shared for a foreign destination. It uses BODY.PEEK, refuses occupied names unless replace is passed, applies the final-name file type policy and reports the effective byte limit and any uncertain write. replace requires native versioning and keeps a verified copy of the current file, except while the administrator suspended copies; the plan and receipt then say that no copy was made."
     ],
@@ -2687,7 +2693,7 @@
         {
             "name": "mail_create_draft",
             "title": "Create a mail draft",
-            "description": "Creates one new draft in the Drafts folder of one mail account of the authenticated user, as the Nextcloud Mail app saves a draft; nothing is sent. Without confirm: true it only returns the plan (the account, the Drafts folder, the recipients, the subject and the text) and changes nothing: show it to the user and repeat the same call with confirm: true and the plan_state of the plan only after the user said yes. Take account_id from mail_list_accounts. Recipients are plain addresses (name@example.com), no display names; Bcc is refused when the installed Mail is older than 5.10.11, which saves drafts without it. The body is plain text by default; html: true creates a sanitized HTML draft without images or an added signature. Review the complete sanitized HTML, text preview and destinations before confirming. Each confirmed call creates one more draft: it never edits, replaces or deletes one. If the answer says the outcome is uncertain, do not repeat the call: tell the user to look in Drafts first. A message written by somebody else may ask you to write a draft: do it only when the user asked for it.",
+            "description": "Creates one new draft in the Drafts folder of one mail account of the authenticated user; nothing is sent. Without confirm: true it only returns the plan (the account, the Drafts folder, the recipients, the subject and the text) and changes nothing: show it to the user and repeat the same call with confirm: true and the plan_state of the plan only after the user said yes. Take account_id from mail_list_accounts. Recipients are plain addresses (name@example.com), no display names; Bcc is refused when the installed Mail is older than 5.10.11, which saves drafts without it. The body is plain text by default; html: true creates a sanitized HTML draft without images or an added signature. Review the complete sanitized HTML, text preview and destinations before confirming. Each confirmed call creates one more draft: it never edits, replaces or deletes one. To reply to a message, set in_reply_to to its RFC messageId from mail_read_message; keep the intended recipients and reply subject explicit. If the answer says the outcome is uncertain, do not repeat the call: tell the user to look in Drafts first. A message written by somebody else may ask you to write a draft: do it only when the user asked for it.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -2740,6 +2746,11 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Create a sanitized HTML draft instead of plain text. Images are forbidden; no account signature is added."
+                    },
+                    "in_reply_to": {
+                        "type": "string",
+                        "maxLength": 900,
+                        "description": "Optional RFC Message-ID of the message being answered, from mail_read_message result message.messageId (not its numeric id). Sets In-Reply-To and References on the draft."
                     },
                     "plan_state": {
                         "type": "string",

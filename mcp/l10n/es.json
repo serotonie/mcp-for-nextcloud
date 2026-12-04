@@ -1791,6 +1791,8 @@
     "Each recipient in %s must be one plain e-mail address, such as name@example.com, without a display name." : "Cada destinatario en %s debe ser una sola dirección de correo simple, como nombre@example.com, sin nombre visible.",
     "The subject must be one line, without control characters." : "El asunto debe ser una sola línea, sin caracteres de control.",
     "The Mail app installed here would save this draft without its Bcc recipients (that needs Mail %s or later); nothing was saved. Leave Bcc empty or ask an administrator to update Mail." : "La aplicación Mail instalada aquí guardaría este borrador sin sus destinatarios en CCO (eso requiere Mail %s o posterior); no se guardó nada. Deja CCO vacío o pide a un administrador que actualice Mail.",
+    "The reply target must be one valid Message-ID without whitespace or control characters." : "El destino de la respuesta debe ser un Message-ID válido sin espacios ni caracteres de control.",
+    "Reply to message: %s" : "Responder al mensaje: %s",
     "The text must not contain NUL characters." : "El texto no puede contener caracteres NUL.",
     "The draft is only saved in the Drafts folder; nothing is sent." : "El borrador solo se guarda en la carpeta de Borradores; no se envía nada.",
     "Each confirmation creates one more draft; confirming this plan again creates a second one." : "Cada confirmación crea un borrador más; confirmar este plan otra vez crea un segundo.",
