@@ -69,6 +69,8 @@ A user or group with an earlier Tables/Collectives Full that lacks the new opera
 
 ## Calendar reminders
 
+For a single recurring occurrence, take its `recurrenceId` from `calendar_list_events` and pass it to `calendar_update_event` with the event UID. The ID is the original occurrence date or instant, even after it has moved; do not substitute its current start. Text, timing and reminders can be changed for that occurrence. Changing attendees or sending invitations for a single occurrence is not supported. Excluded, cancelled or missing occurrences, range overrides and unsupported recurrence rules (including RDATE) are refused. Without `recurrenceId`, updates retain their existing series behavior. Review and confirm the plan with its ETag as for other calendar writes.
+
 The fork also offers `calendar_update_events_batch` under the existing `calendar.edit` grant. It previews up to five existing events, each identified by calendar, UID and current ETag. Review every item and confirm the same updates with the returned `nonce`, `expires_at` and `plan_state` within 30 minutes; another owner's calendar also needs `confirm_shared`. The normal ACL, resource scope, recurrence and CalDAV checks remain. Guest-list changes and sending invitations are not supported by this batch tool.
 
 Unlike a single MCP operation, the batch refreshes its policy snapshot before each item and rechecks connection, edit grant and resource scope. A revocation racing with an individual write may still arrive after its check; app and user caches retain the normal Nextcloud limitations.
@@ -87,7 +89,7 @@ unaffected.
 
 `calendar_create_event` and `calendar_update_event` accept optional `alarms`, a list of 0–5 objects with integer `minutesBefore` from 0 to 40320 and optional `description` of at most 65536 characters. Omitted or empty descriptions use the final event title, or "Event reminder" when that title is empty. Duplicate reminders are retained. Without `alarms`, behavior remains unchanged: create adds none and update preserves existing VALARM components.
 
-When present on update, the list replaces only valid DISPLAY alarms relative to the master event's start; `[]` removes that subset. Absolute, end-relative, AUDIO/EMAIL and unrecognized alarms remain. Overrides keep their own alarms; this does not update every recurrence. The plan shows replaced and preserved alarms. The receipt reports server observation, not notification delivery on a device. Existing confirmation, shared-calendar checks and DAV ETag rules apply. L01 adds no `plan_state` or approval token: on update, omitting the event ETag leaves changes between preview and confirmation unprotected. There is no new alarm grant, automatic retry or rollback.
+When present on update, the list replaces only valid DISPLAY alarms relative to the selected event's start; `[]` removes that subset. Without `recurrenceId` this is the master event; with it this is the selected occurrence. Absolute, end-relative, AUDIO/EMAIL and unrecognized alarms remain. Other overrides keep their own alarms; this does not update every recurrence. The plan shows replaced and preserved alarms. The receipt reports server observation, not notification delivery on a device. Existing confirmation, shared-calendar checks and DAV ETag rules apply. L01 adds no `plan_state` or approval token: on update, omitting the event ETag leaves changes between preview and confirmation unprotected. There is no new alarm grant, automatic retry or rollback.
 
 ## Forms structure writes
 

@@ -79,7 +79,7 @@ final class PlanWarnings {
 	 */
 	public function forWrite(string $tool, PreparedCalendarWrite $prepared, array $arguments, string $userId): array {
 		$none = ['warnings' => [], 'sharedCalendars' => [], 'suggestedCalendar' => null];
-		$master = $prepared->after?->VEVENT ?? null;
+		$master = $prepared->afterOccurrence ?? $prepared->after?->VEVENT;
 		if (!$master instanceof VEvent) {
 			return $none;
 		}
@@ -93,7 +93,8 @@ final class PlanWarnings {
 		$calendar = $prepared->target ?? $prepared->source;
 		// The days of an all-day event belong to the zone of the account: collision and free/busy both look at them there.
 		$timing = $this->inZone($timing, $zone);
-		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone);
+		$identity = $prepared->beforeOccurrence === null ? null : \OCA\Mcp\Modules\Calendar\Locating\Occurrence::id($prepared->beforeOccurrence);
+		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone, $identity);
 		$shared = [];
 		$suggested = null;
 		if ($guests !== null && $guests !== []) {
@@ -145,7 +146,7 @@ final class PlanWarnings {
 	 * @return bool whether the start, end, all-day flag or guest list differ from the stored event
 	 */
 	private function changed(PreparedCalendarWrite $prepared, array $timing, VEvent $master): bool {
-		$before = $prepared->before?->master();
+		$before = $prepared->beforeOccurrence ?? $prepared->before?->master();
 		if ($before === null) {
 			return true;
 		}
@@ -194,9 +195,9 @@ final class PlanWarnings {
 	 * @param DateTimeZone $zone zone the times are written in
 	 * @return list<array{type:string, message:string}> one warning per overlap, plus the remainder
 	 */
-	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone): array {
+	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone, ?string $excludeOccurrenceId = null): array {
 		try {
-			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri);
+			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri, 5, $excludeOccurrenceId);
 		} catch (Throwable $e) {
 			$this->failed($e);
 			return [];
@@ -226,7 +227,7 @@ final class PlanWarnings {
 	 * @return array{start: DateTimeImmutable, end: DateTimeImmutable, guests: list<string>}|null current slot and guest addresses (lower case, no `mailto:`), null when the event is new
 	 */
 	private function ownSlot(PreparedCalendarWrite $prepared, DateTimeZone $zone): ?array {
-		$before = $prepared->before?->master();
+		$before = $prepared->beforeOccurrence ?? $prepared->before?->master();
 		if ($before === null) {
 			return null;
 		}

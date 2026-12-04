@@ -8,6 +8,7 @@ namespace OCA\Mcp\Modules\Calendar\Approval;
 
 use Closure;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Platform\Dav\Calendar;
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 
@@ -26,6 +27,8 @@ final class PreparedCalendarWrite {
 		public readonly ?StoredEvent $before,
 		public readonly ?VCalendar $after,
 		private Closure $write,
+		public readonly ?VEvent $beforeOccurrence = null,
+		public readonly ?VEvent $afterOccurrence = null,
 	) {}
 
 	/**

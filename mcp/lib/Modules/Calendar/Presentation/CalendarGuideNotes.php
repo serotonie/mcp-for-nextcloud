@@ -37,7 +37,9 @@ final class CalendarGuideNotes {
 				. 'has (their copy of the invitation would otherwise make them busy); the collision check always leaves '
 				. 'the event itself out. An appointment of a guest sitting entirely inside the old slot is not reported.',
 			'Dates and times arrive as they will be stored, and are read back in the timezone of the account; a '
-				. 'recurring event is expanded into its occurrences before it reaches the user.',
+				. 'recurring event is expanded into its occurrences before it reaches the user. To update just one, '
+				. 'pass its recurrenceId from the listing, not its current start; the ID remains the original date '
+				. 'or instant after moving it. Occurrence attendee changes and sending invitations are not supported.',
 			EventAlarmListing::note(),
 			'send_invitations hands the invitation to the CalDAV scheduling of the server. The plan and the result '
 				. 'say whether the server has e-mail invitations switched on (imipEnabled); when it is off, say so to '

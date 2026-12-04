@@ -60,6 +60,7 @@ final class CollisionCheck {
 		bool $allDay,
 		?string $excludeUri = null,
 		int $limit = 5,
+		?string $excludeOccurrenceId = null,
 	): array {
 		[$searchStart, $searchEnd] = $this->window($start, $end, $allDay);
 		// An all-day event has no zone: its days, as the expander reads them, are UTC midnights. Whatever the new event
@@ -71,7 +72,7 @@ final class CollisionCheck {
 		$queryEnd = max($searchEnd, $civil[1]);
 
 		$uris = $this->store->eventUrisInRange($calendar->id, $queryStart, $queryEnd);
-		if ($excludeUri !== null) {
+		if ($excludeUri !== null && $excludeOccurrenceId === null) {
 			$uris = array_values(array_filter($uris, static fn (string $uri) => $uri !== $excludeUri));
 		}
 
@@ -83,7 +84,7 @@ final class CollisionCheck {
 		$rows = $this->store->objects($calendar->id, array_values(array_unique($uris)));
 
 		foreach ($rows as $row) {
-			if ($excludeUri !== null && $row['uri'] === $excludeUri) {
+			if ($excludeUri !== null && $excludeOccurrenceId === null && $row['uri'] === $excludeUri) {
 				continue;
 			}
 
@@ -98,6 +99,10 @@ final class CollisionCheck {
 
 			foreach ($this->expander->occurrences($vcalendar, $queryStart, $queryEnd) as $occurrence) {
 				$event = $occurrence['event'];
+				if ($excludeOccurrenceId !== null && $row['uri'] === $excludeUri
+					&& \OCA\Mcp\Modules\Calendar\Locating\Occurrence::id($event) === $excludeOccurrenceId) {
+					continue;
+				}
 				[$from, $to] = $this->isAllDay($event) ? $civil : [$searchStart, $searchEnd];
 				if ($occurrence['start'] >= $to || $occurrence['end'] <= $from) {
 					continue;

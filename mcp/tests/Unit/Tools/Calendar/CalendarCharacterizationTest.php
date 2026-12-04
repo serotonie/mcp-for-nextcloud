@@ -67,6 +67,30 @@ final class CalendarCharacterizationTest extends TestCase {
 		foreach ($this->scenarios() as $name => $steps) {
 			$recorded[$name] = $this->scenario($steps);
 		}
+		// The historical fixture predates occurrence identities; preserve its other assertions.
+		$identities = 0;
+		foreach ($recorded['list events'] as &$step) {
+			if (!isset($step['outcome']['result']['content'][0]['text'])) {
+				continue;
+			}
+			$text = &$step['outcome']['result']['content'][0]['text'];
+			if (is_string($text ?? null) && str_starts_with($text, '[')) {
+				$items = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
+				foreach ($items as &$item) {
+					if (isset($item['recurrenceId'])) {
+						self::assertSame('evt-r', $item['uid']);
+						self::assertSame($item['start'], $item['recurrenceId']);
+						$identities++;
+						unset($item['recurrenceId']);
+					}
+				}
+				unset($item);
+				$text = json_encode($items, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+			}
+			unset($text);
+		}
+		unset($step);
+		self::assertGreaterThan(0, $identities);
 		$json = self::normalized(json_encode($recorded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) . "\n";
 		if (getenv('MCP_CHARACTERIZE_WRITE') === '1') {
 			file_put_contents(self::FIXTURE, $json);

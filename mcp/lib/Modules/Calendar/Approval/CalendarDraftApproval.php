@@ -109,8 +109,8 @@ final class CalendarDraftApproval {
 	 * @throws CalendarException when event data has no master VEVENT
 	 */
 	private function plan(string $name, PreparedCalendarWrite $prepared, array $arguments): array {
-		$before = $this->event($prepared->before?->vcalendar);
-		$after = $this->event($prepared->after);
+		$before = $this->event($prepared->before?->vcalendar, $prepared->beforeOccurrence);
+		$after = $this->event($prepared->after, $prepared->afterOccurrence);
 		$old = $before['attendees'] ?? [];
 		$new = $after['attendees'] ?? [];
 		$notify = ($arguments['send_invitations'] ?? false) === true;
@@ -125,6 +125,7 @@ final class CalendarDraftApproval {
 			'scheduling' => ['requested' => $notify, 'imipEnabled' => $this->scheduling->imipEnabled(), 'participantsNotified' => false,
 				'message' => $moving ? CalendarMessages::participantsNotNotified() : ($notify ? ($deleting ? CalendarMessages::previewCancel() : CalendarMessages::previewInvitations()) : CalendarMessages::previewSuppressed()),
 				'proofScope' => CalendarMessages::previewInvitationProof()]]
+			+ ($prepared->beforeOccurrence === null ? [] : ['scope' => 'occurrence', 'recurrenceId' => \OCA\Mcp\Modules\Calendar\Locating\Occurrence::id($prepared->beforeOccurrence)])
 			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, $prepared, $arguments);
 	}
 
@@ -157,15 +158,15 @@ final class CalendarDraftApproval {
 	 * @return array{summary:string, location:string, description:string, start:string, end:string, allDay:bool, timeZone:string|null, attendees:list<string>, organizer:string|null, recurring:bool}|null event details for the review payload
 	 * @throws CalendarException when a calendar has no master VEVENT
 	 */
-	private function event(?VCalendar $calendar): ?array {
+	private function event(?VCalendar $calendar, ?VEvent $occurrence = null): ?array {
 		if ($calendar === null) { return null; }
 		$stored = new StoredEvent(0, '', '', $calendar);
-		$master = $stored->master();
+		$master = $occurrence ?? $stored->master();
 		if ($master === null) { throw CalendarException::notFound(); }
 		$timing = $this->builder->timing($master);
 		$attendees = [];
 		// The series preview includes guests on overrides, not just the master.
-		foreach ($calendar->select('VEVENT') as $event) {
+		foreach ($occurrence === null ? $calendar->select('VEVENT') : [$occurrence] as $event) {
 			foreach ($event->select('ATTENDEE') as $attendee) { $attendees[] = strtolower((string)$attendee); }
 		}
 		$attendees = array_values(array_unique($attendees)); sort($attendees);

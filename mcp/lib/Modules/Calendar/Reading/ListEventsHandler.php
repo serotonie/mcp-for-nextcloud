@@ -15,6 +15,8 @@ use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
+use OCA\Mcp\Modules\Calendar\Locating\Occurrence;
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
@@ -72,6 +74,7 @@ final class ListEventsHandler implements CalendarEventListing {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
 					continue;
 				}
+				$recurring = (new StoredEvent(0, '', '', $vcalendar))->recurring();
 				foreach ($this->expander->occurrences($vcalendar, $from, $to) as $occurrence) {
 					// The CLASS belongs to the component the occurrence comes from: a private override of a public series
 					// is hidden alone, and an override with no CLASS takes the one of its master.
@@ -84,6 +87,9 @@ final class ListEventsHandler implements CalendarEventListing {
 					}
 					$item = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility)
 						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId);
+					if ($recurring && $visibility === Classification::FULL) {
+						$item['recurrenceId'] = Occurrence::id($occurrence['event']);
+					}
 					if ($arguments['include_description'] ?? false) {
 						$item['description'] = $visibility === Classification::FULL ? (string)($occurrence['event']->DESCRIPTION ?? '') : '';
 					}

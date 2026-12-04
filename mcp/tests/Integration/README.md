@@ -61,6 +61,23 @@ Nextcloud and database logs, `observations.txt` and `provision.log`) land in
 A cell takes about 1.5 to 3 minutes once the images are pulled and the engine (a Linux VM with 4 CPUs and 8 GiB) uses
 up to roughly 2 to 3 GiB of host memory while it runs.
 
+## Running a focused cell on Linux or in the integration devcontainer
+
+On Linux, `ci/run-local.sh` uses the existing Docker daemon and never starts or stops it. It needs Docker, Git, PHP,
+Composer and curl. Alternatively, open the repository with the **MCP for Cloud - integration** devcontainer
+configuration; it supplies these tools and forwards the host Docker socket. This configuration is opt-in: access to
+that socket grants control over the host Docker daemon and must only be given to trusted code.
+
+The daemon must be able to bind-mount the checkout at the same absolute path used inside the devcontainer; the
+configuration arranges this for a local Linux/macOS Docker daemon. Remote Docker daemons and Windows paths need an
+equivalent shared filesystem mapping. Run only a filtered diagnostic, for example:
+
+    MCP_IT_PHPUNIT_ARGS='--filter testRecurringOccurrenceRoundtripThroughCalDav' sh mcp/tests/Integration/ci/run-local.sh 35 sqlite fresh
+
+The runner downloads the pinned CI images and official app archives when needed. It removes only the resources of
+its own run and leaves the daemon and cached images running. Its queue coordinates processes sharing the same lock
+directory and PID namespace; separate devcontainers need external resource coordination.
+
 What the suite gives later tests:
 
 - `IntegrationTestCase::openIndependentConnection()`: a second real session to the instance's database (the same
