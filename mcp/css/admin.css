@@ -298,6 +298,16 @@
 	cursor: help;
 }
 
+#mcp-extension-resources .mcp-matrix {
+	width: 100%;
+	white-space: normal;
+}
+
+#mcp-extension-resources .mcp-matrix tbody th {
+	text-align: start;
+	overflow-wrap: break-word;
+}
+
 /* Modules alternate between two neutral bands so their columns read as groups; the theme colour is not a band. */
 #mcp-admin .mcp-matrix thead th.mcp-band-1 {
 	background-color: var(--color-background-darker, var(--color-background-dark));
