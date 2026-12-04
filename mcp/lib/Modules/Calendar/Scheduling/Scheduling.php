@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use OCP\IAppConfig;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 
 /**
@@ -43,9 +44,9 @@ final class Scheduling {
 	 * @param string $note sentence appended to the result, from CalendarMessages
 	 * @return array<string, mixed> the scheduling block of the tool result
 	 */
-	public function report(bool $requested, ?VCalendar $vcalendar, string $note = ''): array {
+	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $event = null): array {
 		$block = ['requested' => $requested, 'imipEnabled' => $this->imipEnabled(), 'message' => $this->message($requested, $note)];
-		$participants = $this->participants($vcalendar, $requested);
+		$participants = $this->participants($vcalendar, $requested, $event);
 		if ($participants !== []) {
 			$block['participants'] = $participants;
 		}
@@ -73,11 +74,11 @@ final class Scheduling {
 	 * @param bool $requested false suppresses historical scheduler status in this result
 	 * @return list<array{email:string, scheduleStatus:string|null, meaning:string}> one entry per guest
 	 */
-	private function participants(?VCalendar $vcalendar, bool $requested): array {
+	private function participants(?VCalendar $vcalendar, bool $requested, ?VEvent $event): array {
 		if ($vcalendar === null) {
 			return [];
 		}
-		$event = $vcalendar->VEVENT;
+		$event ??= $vcalendar->VEVENT;
 		if ($event === null || !isset($event->ATTENDEE)) {
 			return [];
 		}

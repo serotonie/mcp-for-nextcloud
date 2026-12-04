@@ -103,6 +103,134 @@ final class UpdateEventTest extends CalendarTestCase {
 		$this->assertSame('Nova', self::json($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'summary' => 'Nova']))['summary']);
 	}
 
+	public function testOneOccurrenceHasAnAccuratePlanAndLeavesTheSeriesAndOtherOccurrencesUntouched(): void {
+		$original = self::ics("UID:r\nSUMMARY:Series\nDTSTART;TZID=Europe/Zurich:20260322T090000\nDTEND;TZID=Europe/Zurich:20260322T100000\nRRULE:FREQ=WEEKLY;COUNT=3",
+			"BEGIN:VEVENT\nUID:r\nRECURRENCE-ID;TZID=Europe/Zurich:20260405T090000\nSUMMARY:Other override\nDTSTART;TZID=Europe/Zurich:20260405T110000\nDTEND;TZID=Europe/Zurich:20260405T120000\nEND:VEVENT");
+		$this->store->addObject(1, 'r.ics', $original);
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-29T07:00:00Z',
+			'summary' => 'Only this', 'start' => '2026-03-29T08:30:00Z', 'end' => '2026-03-29T09:30:00Z'];
+		$plan = self::json($this->registry->call('calendar_update_event', $args, 'alice'));
+		self::assertSame('occurrence', $plan['scope']);
+		self::assertSame('2026-03-29T07:00:00.000Z', $plan['recurrenceId']);
+		self::assertSame('2026-03-29T07:00:00+00:00', $plan['before']['start']);
+		self::assertSame('2026-03-29T08:30:00+00:00', $plan['after']['start']);
+		$this->assertNoWrites();
+		$result = self::json($this->registry->call('calendar_update_event', $args + ['confirm' => true, 'etag' => $plan['etag']], 'alice'));
+		self::assertSame(['Only this', '2026-03-29T08:30:00.000Z', '2026-03-29T07:00:00.000Z', 'Europe/Zurich'], [
+			$result['summary'], $result['start'], $result['recurrenceId'], $result['timeZone'],
+		]);
+		$after = Reader::read($this->store->objects[1]['r.ics']['data']);
+		$before = Reader::read($original);
+		self::assertSame($before->select('VEVENT')[0]->serialize(), $after->select('VEVENT')[0]->serialize());
+		self::assertSame($before->select('VEVENT')[1]->serialize(), $after->select('VEVENT')[1]->serialize());
+		self::assertCount(3, $after->select('VEVENT'));
+	}
+
+	public function testMovedOccurrenceIsEditedByOriginalIdentityWithoutCreatingAnotherOverride(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nSUMMARY:Series\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3",
+			"BEGIN:VEVENT\nUID:r\nRECURRENCE-ID:20260311T100000Z\nSUMMARY:Moved\nDTSTART:20260313T150000Z\nDTEND:20260313T160000Z\nEND:VEVENT"));
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z', 'summary' => 'Revised'];
+		$plan = self::json($this->registry->call('calendar_update_event', $args, 'alice'));
+		self::assertSame('2026-03-13T15:00:00+00:00', $plan['before']['start']);
+		$result = self::json($this->registry->call('calendar_update_event', $args + ['confirm' => true], 'alice'));
+		self::assertSame(['Revised', '2026-03-13T15:00:00.000Z', '2026-03-11T10:00:00.000Z'], [$result['summary'], $result['start'], $result['recurrenceId']]);
+		self::assertCount(2, Reader::read($this->store->objects[1]['r.ics']['data'])->select('VEVENT'));
+	}
+
+	public function testExcludedCancelledAndNonexistentOccurrencesCannotBeChanged(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=4\nEXDATE:20260311T100000Z",
+			"BEGIN:VEVENT\nUID:r\nRECURRENCE-ID:20260312T100000Z\nSTATUS:CANCELLED\nDTSTART:20260312T100000Z\nDTEND:20260312T110000Z\nEND:VEVENT"));
+		foreach (['2026-03-11T10:00:00Z', '2026-03-12T10:00:00Z', '2026-03-20T10:00:00Z'] as $id) {
+			$result = $this->registry->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => $id, 'summary' => 'No', 'confirm' => true], 'alice');
+			self::assertTrue($result['isError'] ?? false);
+		}
+		$this->assertNoWrites();
+	}
+
+	public function testAllDayOccurrenceKeepsCivilIdentityAndOtherDays(): void {
+		$this->store->addObject(1, 'days.ics', self::ics("UID:days\nSUMMARY:Series\nDTSTART;VALUE=DATE:20260310\nDTEND;VALUE=DATE:20260311\nRRULE:FREQ=DAILY;COUNT=3"));
+		$result = self::json($this->registry->call('calendar_update_event', [
+			'calendar' => self::PERSONAL, 'uid' => 'days', 'recurrenceId' => '2026-03-11', 'start' => '2026-03-14', 'end' => '2026-03-15', 'confirm' => true,
+		], 'alice'));
+		self::assertSame(['2026-03-11', '2026-03-14', true], [$result['recurrenceId'], $result['start'], $result['allDay']]);
+		$override = Reader::read($this->store->objects[1]['days.ics']['data'])->select('VEVENT')[1];
+		self::assertSame('DATE', (string)$override->{'RECURRENCE-ID'}['VALUE']);
+	}
+
+	public function testOccurrenceReminderChangeIsScopedAndVerified(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nSUMMARY:Series\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=2\n" . self::ALARM));
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z', 'alarms' => [['minutesBefore' => 30]]];
+		$plan = self::json($this->registry->call('calendar_update_event', $args, 'alice'));
+		self::assertSame('occurrence', $plan['alarmChange']['scope']);
+		self::assertSame(-900, $plan['alarmChange']['before'][0]['offsetSeconds']);
+		$result = self::json($this->registry->call('calendar_update_event', $args + ['confirm' => true], 'alice'));
+		self::assertSame(['occurrence', 'applied', -1800, true], [
+			$result['alarmReceipt']['scope'], $result['alarmReceipt']['status'],
+			$result['alarmReceipt']['observed'][0]['offsetSeconds'], $result['alarmReceipt']['overridesUnchanged'],
+		]);
+		$events = Reader::read($this->store->objects[1]['r.ics']['data'])->select('VEVENT');
+		self::assertSame('-PT15M', (string)$events[0]->VALARM->TRIGGER);
+	}
+
+	public function testOccurrenceCollisionPreviewIncludesOtherDaysOfTheSeries(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nSUMMARY:Series\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3\nORGANIZER:mailto:alice@example.invalid\nATTENDEE;CN=Bob;PARTSTAT=ACCEPTED:mailto:bob@example.invalid"));
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z',
+			'start' => '2026-03-12T10:00:00Z', 'end' => '2026-03-12T11:00:00Z'];
+		$plan = self::json($this->registry->call('calendar_update_event', $args, 'alice'));
+		self::assertContains('collision', array_column($plan['warnings'], 'type'));
+		$this->assertNoWrites();
+	}
+
+	public function testOccurrenceAttendeeChangesAndInvitationsAreRefusedWithoutWrites(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3"));
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z', 'summary' => 'New', 'confirm' => true];
+		foreach ([['attendees' => []], ['attendees' => ['carla']], ['send_invitations' => true]] as $change) {
+			$result = $this->registry->call('calendar_update_event', $args + $change, 'alice');
+			self::assertTrue($result['isError'] ?? false);
+		}
+		$this->assertNoWrites();
+	}
+
+	public function testOccurrencePlanEtagStillRefusesConcurrentEdits(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=2"));
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z', 'summary' => 'New'];
+		$plan = self::json($this->registry->call('calendar_update_event', $args, 'alice'));
+		$this->store->objects[1]['r.ics']['etag'] = '"concurrent"';
+		self::assertToolError($this->registry->call('calendar_update_event', $args + ['confirm' => true, 'etag' => $plan['etag']], 'alice'), 'etag');
+		$this->assertNoWrites();
+	}
+
+	public function testRangeOverridesAndMismatchedDateTypesAreRefused(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=2",
+			"BEGIN:VEVENT\nUID:r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20260311T100000Z\nDTSTART:20260311T120000Z\nDTEND:20260311T130000Z\nEND:VEVENT"));
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'summary' => 'No', 'confirm' => true];
+		self::assertTrue($this->registry->call('calendar_update_event', $args + ['recurrenceId' => '2026-03-11T10:00:00Z'], 'alice')['isError']);
+		try {
+			$this->registry->call('calendar_update_event', $args + ['recurrenceId' => '2026-03-11'], 'alice');
+			self::fail('Expected a date-type error');
+		} catch (CalendarArgumentException) {
+			$this->assertNoWrites();
+		}
+	}
+
+	public function testUnsupportedAndDuplicateRecurrenceDefinitionsAreRefused(): void {
+		$base = "UID:r\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3";
+		$override = "BEGIN:VEVENT\nUID:r\nRECURRENCE-ID:20260312T100000Z\nDTSTART:20260312T100000Z\nDTEND:20260312T110000Z\nEND:VEVENT";
+		foreach ([
+			self::ics($base . "\nRDATE:20260315T100000Z"),
+			self::ics($base . "\nRRULE:FREQ=WEEKLY;COUNT=2"),
+			self::ics($base, $override . "\n" . $override),
+		] as $ical) {
+			$this->store->addObject(1, 'r.ics', $ical);
+			$result = $this->registry->call('calendar_update_event', [
+				'calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z',
+				'summary' => 'No', 'confirm' => true,
+			], 'alice');
+			self::assertTrue($result['isError'] ?? false);
+		}
+		$this->assertNoWrites();
+	}
+
 	public function testAclAndClassificationRefusals(): void {
 		$this->store->addObject(4, 'e.ics', self::ics("UID:ro\nDTSTART:20260312T090000Z\nDTEND:20260312T100000Z"));
 		$this->store->addObject(3, 'p.ics', self::ics("UID:p\nCLASS:PRIVATE\nDTSTART:20260312T090000Z\nDTEND:20260312T100000Z"));

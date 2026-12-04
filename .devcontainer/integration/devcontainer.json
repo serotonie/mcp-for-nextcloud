@@ -1,0 +1,18 @@
+{
+  "name": "MCP for Cloud - integration",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": false
+    }
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  "workspaceFolder": "${localWorkspaceFolder}",
+  "remoteUser": "www-data",
+  "updateRemoteUserUID": true,
+  "overrideCommand": true,
+  "postCreateCommand": "composer install --working-dir=mcp --no-interaction --no-progress"
+}

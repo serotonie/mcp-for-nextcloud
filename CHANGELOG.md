@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.4.1-fork.5 — 2026-12-04
+
+- Calendar listings expose the original `recurrenceId` for visible recurring occurrences. `calendar_update_event` can use it to change one occurrence's text, timing or reminders, with the existing confirmation, ACL and ETag checks. Changes to attendees or sending invitations for one occurrence are not supported. Unsupported recurrence rules and range overrides are refused.
+- An opt-in integration devcontainer and Linux runner support reproduce focused CI integration tests against disposable Nextcloud instances.
+
 ## 1.4.0 — 2026-11-13
 
 Minor release on top of 1.3.5. It adds routine reads and writes around the calendar, Talk, notifications, absence, user status, file tags and comments, mail attachments and Deck labels, plus two write routines that combine apps after one confirmation and a read-only meeting preparation. Every new permission is denied by default: an upgrade grants no new access, saved policies, groups and levels keep their effective grants, and a permission missing from a saved policy counts as denied. No database migration; updating from 1.3.5 needs no extra step.

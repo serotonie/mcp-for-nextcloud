@@ -43,6 +43,7 @@ final class UpdateEvent implements WriteTool {
 			[
 				'calendar' => CalendarSchema::calendar(),
 				'uid' => CalendarSchema::uid(),
+				'recurrenceId' => CalendarSchema::date('Original occurrence identity from calendar_list_events. Include it to update only that occurrence; never use its moved start as the identity.'),
 				'summary' => CalendarSchema::text(CalendarMessages::propertyDescription('updated-summary'), 1, 255),
 				'start' => CalendarSchema::date(CalendarMessages::propertyDescription('updated-start')),
 				'end' => CalendarSchema::date(CalendarMessages::propertyDescription('updated-end')),
