@@ -26,12 +26,12 @@ final class AlarmPlan {
 		if (!in_array($name, ['calendar_create_event', 'calendar_update_event'], true) || !array_key_exists('alarms', $arguments)) {
 			return [];
 		}
-		$before = EventAlarms::inspect($prepared->before?->vcalendar);
-		$after = EventAlarms::inspect($prepared->after);
+		$before = $prepared->beforeOccurrence === null ? EventAlarms::inspect($prepared->before?->vcalendar) : EventAlarms::inspectEvent($prepared->beforeOccurrence);
+		$after = $prepared->afterOccurrence === null ? EventAlarms::inspect($prepared->after) : EventAlarms::inspectEvent($prepared->afterOccurrence);
 		return ['alarmChange' => [
-			'scope' => 'master', 'operation' => 'replace-display-start',
+			'scope' => $prepared->beforeOccurrence === null ? 'master' : 'occurrence', 'operation' => 'replace-display-start',
 			'before' => $before['managed'], 'after' => $after['managed'], 'preserved' => $before['preserved'],
-			'overrideCount' => count(EventAlarms::overrides($prepared->before?->vcalendar)),
+			'overrideCount' => $prepared->beforeOccurrence === null ? count(EventAlarms::overrides($prepared->before?->vcalendar)) : 0,
 		]];
 	}
 

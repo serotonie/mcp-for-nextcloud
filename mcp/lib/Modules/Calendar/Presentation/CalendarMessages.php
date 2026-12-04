@@ -29,9 +29,9 @@ final class CalendarMessages {
 
 	// ---- Tool descriptions shown in tools/list (fixed English) ----
 	public const TOOL_LIST_CALENDARS = 'Lists calendars visible to the user.';
-	public const TOOL_LIST_EVENTS = 'Lists events in a time range (default: next 7 days).';
+	public const TOOL_LIST_EVENTS = 'Lists events in a time range (default: next 7 days). Recurring occurrences include recurrenceId, their original identity even when moved.';
 	public const TOOL_CREATE_EVENT = 'Creates a simple event (no recurrence) in a writable calendar. Attendees are Nextcloud account IDs; call users_search first if you are not sure of someone\'s ID.';
-	public const TOOL_UPDATE_EVENT = 'Updates title, location, description, dates, or attendees (account IDs; call users_search first if unsure) of an event. Recurrent series dates cannot be changed.';
+	public const TOOL_UPDATE_EVENT = 'Updates title, location, description, dates, or attendees (account IDs; call users_search first if unsure) of an event. To change only one recurring occurrence, use its recurrenceId from calendar_list_events. Attendee changes and sending invitations are not supported for occurrences. Without recurrenceId, text changes affect the series and recurring series dates cannot be changed.';
 	public const TOOL_DELETE_EVENT = 'Deletes an event (the entire series), moving it to the calendar trash bin. Requires confirm: true.';
 	public const TOOL_MOVE_EVENT = 'Moves an event to another calendar of the same owner, without overwriting.';
 	public const TOOL_TRANSFER_EVENT = 'Transfers an event to a calendar owned by another user and shared with write permission. Requires confirm: true. Events with attendees are rejected: you remain the organizer and Nextcloud does not notify anyone in this operation.';

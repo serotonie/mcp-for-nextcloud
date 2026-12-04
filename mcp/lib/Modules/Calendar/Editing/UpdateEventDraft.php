@@ -13,12 +13,14 @@ use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Writing\CalendarDav;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Composing\DateInput;
 use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
+use OCA\Mcp\Modules\Calendar\Locating\Occurrence;
 use OCA\Mcp\Modules\Calendar\Composing\EventTiming;
 use OCA\Mcp\Modules\Calendar\Scheduling\Scheduling;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
@@ -98,8 +100,21 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
 		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
 		$master = $stored->master() ?? throw CalendarException::notFound();
+		$identity = $arguments['recurrenceId'] ?? null;
+		$beforeOccurrence = null;
+		if ($identity !== null) {
+			if ($guestChanges || ($arguments['send_invitations'] ?? false)) {
+				throw CalendarException::blocked(Translator::t('Changing attendees or sending invitations for a single occurrence is not supported.'));
+			}
+			$selected = Occurrence::find($stored->vcalendar, $identity);
+			$master = $selected['event'];
+			$beforeOccurrence = clone $master;
+			if (!$selected['existing']) {
+				$stored->vcalendar->add($master);
+			}
+		}
 		if ($timingChanges !== []) {
-			if ($stored->recurring()) {
+			if ($identity === null && $stored->recurring()) {
 				throw CalendarException::conflict(CalendarMessages::recurringTiming());
 			}
 			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges));
@@ -113,17 +128,23 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		// If-Match always carries the ETag just read, even when the client sent none, so a change
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
-		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before): array {
-			$map = function ($written, $row) use ($calendar, $notify): array {
-				$timing = $this->builder->timing($written->VEVENT);
-				return $this->mapper->toItem($written->VEVENT, $timing['start'], $timing['end'], $calendar, Classification::FULL)
-					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)];
+		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $identity): array {
+			$map = function ($written, $row) use ($calendar, $notify, $identity): array {
+				$selected = $identity === null ? null : Occurrence::find($written, $identity);
+				if ($selected !== null && !$selected['existing']) {
+					throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
+				}
+				$event = $selected['event'] ?? $written->VEVENT;
+				$timing = $this->builder->timing($event);
+				return $this->mapper->toItem($event, $timing['start'], $timing['end'], $calendar, Classification::FULL)
+					+ ($identity === null ? [] : ['recurrenceId' => Occurrence::id($event)])
+					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written, '', $event)];
 			};
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($stored->vcalendar, $before->vcalendar, $this->events,
 					fn () => $this->dav->update($userId, $calendar->uri, $stored->uri, $stored->etag, $stored->vcalendar->serialize(), $notify),
 					fn () => $this->store->object($calendar->id, $stored->uri),
-					$map,
+					$map, $identity,
 				);
 			}
 			$this->dav->update($userId, $calendar->uri, $stored->uri, $stored->etag, $stored->vcalendar->serialize(), $notify);
@@ -131,7 +152,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 				?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			$written = $this->events->parse($row['data']) ?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			return SchemaBuilder::result($map($written, $row));
-		});
+		}, $beforeOccurrence, $identity === null ? null : $master);
 	}
 
 	/**

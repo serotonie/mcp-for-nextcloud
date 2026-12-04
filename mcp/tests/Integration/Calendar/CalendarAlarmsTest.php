@@ -112,6 +112,64 @@ final class CalendarAlarmsTest extends IntegrationTestCase {
 		self::assertSame($kept, EventAlarms::fingerprints($cleared, false));
 	}
 
+	/** Checks one occurrence through MCP and an independent CalDAV readback on a disposable account. */
+	public function testRecurringOccurrenceRoundtripThroughCalDav(): void {
+		if (!AppEnablement::forAnyone(Server::get(IAppManager::class), 'calendar')) {
+			self::markTestSkipped('Calendar is not enabled; see the cell provisioning evidence.');
+		}
+		$uid = 'mcp-it-occurrence-' . bin2hex(random_bytes(4));
+		$this->actor = Server::get(IUserManager::class)->createUser($uid, bin2hex(random_bytes(24))) ?: null;
+		self::assertNotNull($this->actor);
+		$this->actor->setSystemEMailAddress($uid . '@example.invalid');
+		Server::get(IEventDispatcher::class)->dispatchTyped(new UserFirstTimeLoggedInEvent($this->actor));
+		$this->service = Server::get(IConfig::class)->getAppValue('mcp', GrantPolicy::SERVICE_KEY, '');
+		$policy = Server::get(GrantPolicy::class);
+		$policy->setGlobalEnabled(true);
+		$policy->setEligible($uid, true);
+		$policy->setConnected($uid, true);
+		foreach (['read', 'edit'] as $operation) {
+			$policy->setGrant($uid, 'calendar', $operation, true);
+		}
+		$credential = LoginFactory::basic($uid);
+		$client = new McpClient($credential);
+		$calendar = '/remote.php/dav/calendars/' . $uid . '/personal/';
+		$path = $calendar . 'occurrence-proof.ics';
+		$ical = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP test//EN\r\n"
+			. "BEGIN:VEVENT\r\nUID:occurrence-proof\r\nDTSTAMP:20270101T000000Z\r\n"
+			. "SUMMARY:Series\r\nDTSTART:20270601T100000Z\r\nDTEND:20270601T110000Z\r\n"
+			. "RRULE:FREQ=DAILY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		$put = Http::request('PUT', Http::BASE . $path, [
+			'Authorization: ' . $credential->authorization(), 'Content-Type: text/calendar', 'If-None-Match: *',
+		], $ical);
+		self::assertSame(201, $put['status']);
+		$before = $this->readDav($path, $credential);
+		$list = $client->tool('calendar_list_events', [
+			'calendar' => $calendar, 'from' => '2027-06-01T00:00:00Z', 'to' => '2027-06-04T00:00:00Z',
+		]);
+		self::assertTrue($list->ok(), $list->describe());
+		$items = array_values(array_filter($list->json(), static fn (array $item): bool => $item['uid'] === 'occurrence-proof'));
+		self::assertCount(3, $items);
+		self::assertSame('2027-06-02T10:00:00.000Z', $items[1]['recurrenceId']);
+		$args = ['calendar' => $calendar, 'uid' => 'occurrence-proof', 'recurrenceId' => $items[1]['recurrenceId'],
+			'summary' => 'One occurrence', 'start' => '2027-06-02T12:00:00Z', 'end' => '2027-06-02T13:00:00Z',
+			'alarms' => [['minutesBefore' => 30]]];
+		$plan = $client->tool('calendar_update_event', $args);
+		self::assertTrue($plan->ok(), $plan->describe());
+		self::assertSame('occurrence', $plan->structured()['scope']);
+		self::assertSame($before->serialize(), $this->readDav($path, $credential)->serialize());
+		$updated = $client->tool('calendar_update_event', $args + ['confirm' => true, 'etag' => $plan->structured()['etag']]);
+		self::assertTrue($updated->ok(), $updated->describe());
+		self::assertSame('applied', $updated->json()['alarmReceipt']['status']);
+		$after = $this->readDav($path, $credential);
+		$events = array_values($after->select('VEVENT'));
+		self::assertCount(2, $events);
+		self::assertSame($before->VEVENT->serialize(), $events[0]->serialize());
+		self::assertSame('20270602T100000Z', (string)$events[1]->{'RECURRENCE-ID'});
+		self::assertSame('20270602T120000Z', (string)$events[1]->DTSTART);
+		self::assertSame('One occurrence', (string)$events[1]->SUMMARY);
+		self::assertSame(-1800, EventAlarms::inspectEvent($events[1])['managed'][0]['offsetSeconds']);
+	}
+
 	/**
 	 * @param string $path known event URI returned by the create flow
 	 * @param Credential $credential authenticated disposable actor

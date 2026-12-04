@@ -128,6 +128,13 @@ final class CalendarPlanRenderer implements RendersPlans {
 		$summary = $this->summary($after !== [] ? $after : $before);
 		$header = Translator::t('Update event in *%s*: **%s**', [$calendarName, $summary]);
 		$lines = [$header, ...AlarmPlan::lines($plan)];
+		if (($plan['scope'] ?? null) === 'occurrence') {
+			$when = $this->formatTiming($before['start'] ?? null, $before['end'] ?? null, (bool)($before['allDay'] ?? false), $before['timeZone'] ?? null, $this->accountZone($plan));
+			if ($when === null) {
+				return null;
+			}
+			$lines[] = Translator::t('- Only this occurrence: %s', [$when]);
+		}
 
 		// 1. Title change
 		$beforeSummary = $this->text($before['summary'] ?? null);

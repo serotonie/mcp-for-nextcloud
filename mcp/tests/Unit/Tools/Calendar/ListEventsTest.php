@@ -78,6 +78,17 @@ final class ListEventsTest extends CalendarTestCase {
 			[['2026-03-01T10:00:00.000Z', 'Daily'], ['2026-03-03T15:00:00.000Z', 'Moved'], ['2026-03-05T10:00:00.000Z', 'Daily']],
 			array_map(static fn (array $i) => [$i['start'], $i['summary']], $items),
 		);
+		$this->assertSame(['2026-03-01T10:00:00.000Z', '2026-03-03T10:00:00.000Z', '2026-03-05T10:00:00.000Z'], array_column($items, 'recurrenceId'));
+	}
+
+	public function testAllDayRecurrenceUsesOriginalCivilDate(): void {
+		$this->store->addObject(1, 'days.ics', self::ics(
+			"UID:days\nDTSTART;VALUE=DATE:20260310\nDTEND;VALUE=DATE:20260311\nRRULE:FREQ=DAILY;COUNT=2",
+			"BEGIN:VEVENT\nUID:days\nRECURRENCE-ID;VALUE=DATE:20260311\nDTSTART;VALUE=DATE:20260314\nDTEND;VALUE=DATE:20260315\nEND:VEVENT"
+		));
+		$items = $this->list(['from' => '2026-03-10', 'to' => '2026-03-16']);
+		self::assertSame(['2026-03-10', '2026-03-11'], array_column($items, 'recurrenceId'));
+		self::assertSame(['2026-03-10', '2026-03-14'], array_column($items, 'start'));
 	}
 
 	public function testOldDailySeriesIsExpandedInsideTheWindowOnly(): void {

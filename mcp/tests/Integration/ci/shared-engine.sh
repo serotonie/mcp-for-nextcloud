@@ -4,6 +4,10 @@
 
 # shared_engine_take: serialize startup through the existing queue without scheduling an engine stop.
 shared_engine_take() {
+	if [ "$(uname -s)" = Linux ]; then
+		docker info >/dev/null
+		return
+	fi
 	engine_lock || exit 3
 	if ! colima status >/dev/null 2>&1; then
 		log "starting shared Colima (4 CPUs, 8 GiB)"
@@ -16,7 +20,7 @@ shared_engine_take() {
 shared_engine_release() {
 	drop_dead_queue_marks
 	leave_slot
-	log "Shared Colima profile left running"
+	log "Shared container engine left running"
 }
 
 # drop_dead_queue_marks: clean only dead legacy waiters and holder marks in this queue, never engine resources.

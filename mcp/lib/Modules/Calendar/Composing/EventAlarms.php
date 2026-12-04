@@ -99,8 +99,13 @@ final class EventAlarms {
 	 * @return array{managed:list<array<string, mixed>>, preserved:list<array<string, mixed>>} safe projection
 	 */
 	public static function inspect(?VCalendar $calendar): array {
-		$out = ['managed' => [], 'preserved' => []];
 		$master = $calendar === null ? null : (new StoredEvent(0, '', '', $calendar))->master();
+		return self::inspectEvent($master);
+	}
+
+	/** @return array{managed:list<array<string, mixed>>, preserved:list<array<string, mixed>>} */
+	public static function inspectEvent(?VEvent $master): array {
+		$out = ['managed' => [], 'preserved' => []];
 		// Sabre's remove() keeps the old keys; the position is what a fresh parse of the same object reports.
 		foreach (array_values($master?->select('VALARM') ?? []) as $index => $alarm) {
 			$offset = self::offset($alarm);
@@ -121,10 +126,13 @@ final class EventAlarms {
 	 * @param VCalendar|null $calendar full object
 	 * @return list<string> recurrence identities and their canonical reminders only
 	 */
-	public static function overrides(?VCalendar $calendar): array {
+	public static function overrides(?VCalendar $calendar, ?string $except = null): array {
 		$out = [];
 		foreach ($calendar?->select('VEVENT') ?? [] as $event) {
 			if (isset($event->{'RECURRENCE-ID'})) {
+				if ($except !== null && \OCA\Mcp\Modules\Calendar\Locating\Occurrence::id($event) === $except) {
+					continue;
+				}
 				$out[] = json_encode([$event->{'RECURRENCE-ID'}->jsonSerialize(), self::eventFingerprints($event, null)], JSON_THROW_ON_ERROR);
 			}
 		}
@@ -147,7 +155,7 @@ final class EventAlarms {
 	 * @param bool|null $managed partition, or null for all reminders
 	 * @return list<string> sorted property fingerprints preserving multiplicity
 	 */
-	private static function eventFingerprints(?VEvent $event, ?bool $managed): array {
+	public static function eventFingerprints(?VEvent $event, ?bool $managed): array {
 		$out = [];
 		foreach ($event?->select('VALARM') ?? [] as $alarm) {
 			if ($managed === null || self::replaceable($alarm) === $managed) {

@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Runs ONE cell of the integration matrix on a Mac, in disposable containers on Colima, through the same harness.sh the
-# GitHub workflow runs. The container engine is started when needed. On success,
+# Runs ONE cell of the integration matrix in disposable containers through the same harness.sh the
+# GitHub workflow runs. On macOS Colima is started when needed; Linux uses the existing Docker daemon. On success,
 # error and INT/TERM: only this run's test containers, network and volumes are removed.
 # The shared Colima profile is always left running.
 #
@@ -77,7 +77,7 @@ if [ -z "$NC_IMAGE" ] || { [ "$CELL_DB" != sqlite ] && [ -z "$DB_IMAGE" ]; }; th
 fi
 
 # One name per run: two runs on the same engine (another agent, another terminal) never see each other's containers.
-RUN_ID="$STAMP-$$"
+RUN_ID="$STAMP-$$-$(php -r 'echo bin2hex(random_bytes(4));')"
 NET_NAME="mcp-it-$RUN_ID"
 NC_NAME="mcp-it-nextcloud-$RUN_ID"
 DB_NAME="mcp-it-db-$RUN_ID"
@@ -100,7 +100,9 @@ sample_resources() {
     while :; do
         {
             echo "t=$(date +%s)"
-            ps -axo rss=,command= | awk 'tolower($0) ~ /limactl|colima|virtualization|qemu/ { sum += $1 } END { printf "vm_rss_kb=%d\n", sum }'
+            if command -v ps >/dev/null 2>&1; then
+                ps -axo rss=,command= | awk 'tolower($0) ~ /limactl|colima|virtualization|qemu/ { sum += $1 } END { printf "vm_rss_kb=%d\n", sum }'
+            fi
             docker stats --no-stream --format 'container={{.Name}} mem={{.MemUsage}} cpu={{.CPUPerc}}' 2>/dev/null || true
         } >> "$LOCAL_DIR/resources.log"
         sleep 10
@@ -145,7 +147,8 @@ cleanup() {
         git -C "$REPO_ROOT" worktree prune
     fi
     # The downloads and packages of this run are rebuilt every time; only the logs and artifacts stay.
-    rm -rf "$WORK/tools" "$WORK/branch-pkg" "$WORK/baseline-pkg" "$WORK/package-src" "$WORK/pglog" "$WORK"/*.tar.gz
+    rm -rf "$WORK/tools" "$WORK/branch-pkg" "$WORK/baseline-pkg" "$WORK/package-src" "$WORK/pglog"
+    rm -f "$WORK/mcp-branch.tar.gz" "$WORK/mcp-baseline.tar.gz"
     [ "$HAVE_LOCK" = 1 ] && shared_engine_release
     summary
     release_lock
@@ -162,9 +165,14 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-for tool in colima docker git php composer curl; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "$tool is required (brew install colima docker)" >&2; exit 2; }
+for tool in docker git php composer curl; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "$tool is required" >&2; exit 2; }
 done
+case "$(uname -s)" in
+    Darwin) command -v colima >/dev/null 2>&1 || { echo "colima is required on macOS" >&2; exit 2; } ;;
+    Linux) ;;
+    *) echo "Only macOS and Linux are supported" >&2; exit 2 ;;
+esac
 
 acquire_lock
 shared_engine_take

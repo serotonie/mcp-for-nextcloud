@@ -96,6 +96,41 @@ final class AlarmReceiptTest extends CalendarTestCase {
 		}
 	}
 
+	public function testOccurrenceReceiptDetectsPartialAndUncertainReadback(): void {
+		$before = new VCalendar();
+		$master = $before->add('VEVENT', ['UID' => 'known-uid', 'DTSTART' => '20261201T120000Z', 'DTEND' => '20261201T130000Z', 'RRULE' => 'FREQ=DAILY;COUNT=3']);
+		$master->add('VALARM', ['ACTION' => 'DISPLAY', 'TRIGGER' => '-PT5M', 'DESCRIPTION' => 'Series']);
+		$proposed = clone $before;
+		$occurrence = \OCA\Mcp\Modules\Calendar\Locating\Occurrence::find($proposed, '2026-12-02T12:00:00Z')['event'];
+		$proposed->add($occurrence);
+		EventAlarms::apply($occurrence, ['alarms' => [['minutesBefore' => 30]]]);
+		foreach (['target' => 'partial', 'master' => 'partial', 'missing' => 'uncertain', 'timeout' => 'uncertain'] as $mode => $status) {
+			$written = clone $proposed;
+			if ($mode === 'target') {
+				$written->select('VEVENT')[1]->VALARM->DESCRIPTION = 'Changed by server';
+			} elseif ($mode === 'master') {
+				$written->VEVENT->VALARM->DESCRIPTION = 'Changed series';
+			}
+			$writes = 0;
+			$result = AlarmReceipt::dispatch($proposed, $before, new EventRepository(new FakeCalendarStore(), new Classification()),
+				static function () use (&$writes, $mode): void {
+					$writes++;
+					if ($mode === 'timeout') {
+						throw new \RuntimeException('timeout after possible write');
+					}
+				},
+				static fn (): ?array => $mode === 'missing' ? null : ['etag' => 'fresh', 'data' => $written->serialize()],
+				static fn ($calendar, $row): array => ['etag' => $row['etag']],
+				'2026-12-02T12:00:00Z',
+			);
+			$receipt = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR)['alarmReceipt'];
+			self::assertSame(1, $writes);
+			self::assertSame(['occurrence', $status], [$receipt['scope'], $receipt['status']]);
+			self::assertSame($status === 'uncertain', $result['isError'] ?? false);
+			self::assertFalse($receipt['notificationDeliveryVerified']);
+		}
+	}
+
 	/** @return void failed create readback includes generated identity through the actual draft */
 	public function testCreateMissingReadbackHasUidAndNoRetry(): void {
 		$this->dav->statusFor['put'] = 201;
