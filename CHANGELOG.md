@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.4.1-fork.8 — 2026-12-05
+
+- Personal Mail settings can opt in to automatic flag changes, moves and draft creation for selected accounts and folders, including subfolders. Moves require both folders to be allowed; sending still requires confirmation. Existing grants remain in force.
+- The integration devcontainer prepares the pinned Nextcloud and IMAP images and caches verified Mail and PHPUnit downloads.
+
 ## 1.4.1-fork.7 — 2026-12-04
 
 - `mail_create_draft` can add reply headers using the original RFC Message-ID. Plans show the target and require confirmation. Reply drafts preserve only the immediate reference; no message is sent.

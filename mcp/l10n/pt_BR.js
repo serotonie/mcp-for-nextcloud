@@ -2341,6 +2341,22 @@ OC.L10N.register(
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. Check the file and the backup named in this receipt before trying again." : "Não foi possível verificar a substituição. O arquivo pode ter conteúdo parcial; nada foi restaurado nem excluído. Confira o arquivo e a cópia indicada neste recibo antes de tentar novamente.",
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. No MCP pre-write copy was made (see the backup note in this receipt): check the file and its native versions before trying again." : "Não foi possível verificar a substituição. O arquivo pode ter conteúdo parcial; nada foi restaurado nem excluído. Nenhuma cópia prévia do MCP foi feita (veja a nota sobre a cópia neste recibo): confira o arquivo e as versões nativas dele antes de tentar novamente.",
     "Replaces the existing file: %1$s bytes, ETag %2$s." : "Substitui o arquivo existente: %1$s bytes, ETag %2$s.",
-    "A verified copy of the current file is kept in %s before the write." : "Uma cópia verificada do arquivo atual é mantida em %s antes da gravação."
+    "A verified copy of the current file is kept in %s before the write." : "Uma cópia verificada do arquivo atual é mantida em %s antes da gravação.",
+    "Mail actions without confirmation" : "Ações de e-mail sem confirmação",
+    "Choose actions for each folder and its subfolders. Nothing is enabled by default; existing Mail permissions and delegation restrictions still apply. Moving a message requires permission on both source and destination. Sending always requires confirmation." : "Escolha as ações para cada pasta e suas subpastas. Nada é ativado por padrão; as permissões de e-mail e as restrições de delegação existentes continuam valendo. Mover uma mensagem exige permissão na origem e no destino. O envio sempre exige confirmação.",
+    "An MCP client can perform the selected actions without asking again, including when influenced by untrusted messages. Moving to Trash can cause permanent deletion. Creating a draft can expose its content to anyone with access to Drafts. Enable only what you trust." : "Um cliente MCP pode executar as ações selecionadas sem perguntar novamente, inclusive quando influenciado por mensagens não confiáveis. Mover para a Lixeira pode causar exclusão permanente. Criar um rascunho pode expor seu conteúdo a quem tiver acesso aos Rascunhos. Ative apenas o que você confia.",
+    "Save Mail permissions" : "Salvar permissões de e-mail",
+    "Remove all Mail automatic permissions" : "Remover todas as permissões automáticas de e-mail",
+    "Mark read or unread" : "Marcar como lida ou não lida",
+    "Set or remove the flag" : "Definir ou remover a sinalização",
+    "Move messages" : "Mover mensagens",
+    "Create drafts" : "Criar rascunhos",
+    "Some saved folders are missing or changed. Their rules are inactive and will be removed when you save." : "Algumas pastas salvas estão ausentes ou foram alteradas. Suas regras estão inativas e serão removidas ao salvar.",
+    "No accessible Mail folders." : "Nenhuma pasta de e-mail acessível.",
+    "Mail settings cannot be loaded. No changes were made." : "Não foi possível carregar as configurações de e-mail. Nenhuma alteração foi feita.",
+    "Mail permissions saved." : "Permissões de e-mail salvas.",
+    "Mail permissions saved, but the settings could not be reloaded." : "Permissões de e-mail salvas, mas não foi possível recarregar as configurações.",
+    "Mail permissions could not be saved. Reload the page to check their current state." : "Não foi possível salvar as permissões de e-mail. Recarregue a página para verificar o estado atual.",
+    "Remove all Mail automatic permissions?" : "Remover todas as permissões automáticas de e-mail?"
     },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

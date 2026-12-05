@@ -14,5 +14,8 @@
   "remoteUser": "www-data",
   "updateRemoteUserUID": true,
   "overrideCommand": true,
-  "postCreateCommand": "composer install --working-dir=mcp --no-interaction --no-progress"
+  "remoteEnv": {
+    "MCP_IT_DOWNLOAD_CACHE": "${containerWorkspaceFolder}/.devcontainer/integration/cache"
+  },
+  "postCreateCommand": "sh .devcontainer/integration/prepare.sh"
 }

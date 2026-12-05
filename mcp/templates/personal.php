@@ -81,6 +81,17 @@ $canConnect = $_['connected'] || ($_['eligible'] === true && $_['global']);
         <p id="mcp-my-scope-status" role="status" aria-live="polite"></p>
         <ul id="mcp-my-scope-list" class="mcp-scope-list"></ul>
     </div>
+    <div class="section mcp-block" id="mcp-mail-automatic">
+        <h2><?= $l->t('Mail actions without confirmation') ?></h2>
+        <p><?= $l->t('Choose actions for each folder and its subfolders. Nothing is enabled by default; existing Mail permissions and delegation restrictions still apply. Moving a message requires permission on both source and destination. Sending always requires confirmation.') ?></p>
+        <p class="settings-hint"><?= $l->t('An MCP client can perform the selected actions without asking again, including when influenced by untrusted messages. Moving to Trash can cause permanent deletion. Creating a draft can expose its content to anyone with access to Drafts. Enable only what you trust.') ?></p>
+        <form id="mcp-mail-automatic-form">
+            <div id="mcp-mail-automatic-list"></div>
+            <p id="mcp-mail-automatic-status" role="status" aria-live="polite"></p>
+            <button type="submit" id="mcp-mail-automatic-save" disabled><?= $l->t('Save Mail permissions') ?></button>
+            <button type="button" id="mcp-mail-automatic-clear"><?= $l->t('Remove all Mail automatic permissions') ?></button>
+        </form>
+    </div>
     <div class="section mcp-block" id="mcp-personal-app-password">
         <h2><?= $l->t('App password') ?></h2>
         <p class="settings-hint mcp-hint"><?= $l->t('Create an individual app password in Nextcloud Settings → Security, then use it with your Nextcloud user ID in a client that supports HTTP Basic authentication and Streamable HTTP MCP 2025-06-18. This app never asks for your Nextcloud password.') ?></p>

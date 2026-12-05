@@ -7,11 +7,12 @@
 # Nextcloud major, and one Mail account for each of two fixture users, configured through the Mail app's own occ
 # commands and synchronized once. A cell without MCP_IT_WITH_MAIL never pulls the image nor installs Mail.
 #
-# Usage: mail-cell.sh <provision|test-env|collect|cleanup>
+# Usage: mail-cell.sh <provision|test-env|collect|cleanup|cache>
 #   provision  starts and seeds the IMAP server, installs and enables Mail, creates and synchronizes the accounts
 #   test-env   prints the `-e NAME=value` arguments the integration tests need (one per line)
 #   collect    copies the IMAP server log into the artifacts
 #   cleanup    removes the IMAP container and its volume, proves the removal, and with PRUNE_IMAGES=1 the image too
+#   cache      downloads and verifies the selected Mail release into MCP_IT_DOWNLOAD_CACHE
 # Environment: the harness variables (MCP_IT_NC, MCP_IT_NET, MCP_IT_NC_NAME, RUNNER_TEMP) and MCP_IT_IMAP_NAME, the name
 # run-local.sh gives this run's IMAP container.
 set -eu
@@ -102,12 +103,28 @@ start_imap() {
 	echo "IMAP server $IMAP_IMAGE -> $(docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes' "$IMAP_IMAGE")"
 }
 
+# Download or reuse a verified archive; an optional cache is shared by the devcontainer and test runs.
+download_mail() {
+	download_path=$1
+	if [ ! -f "$download_path" ]; then
+		curl -fsSL -o "$download_path.part.$$" "https://github.com/nextcloud-releases/mail/releases/download/$MAIL_TAG/mail-$MAIL_TAG.tar.gz"
+		echo "$MAIL_SHA  $download_path.part.$$" | sha256_check
+		mv "$download_path.part.$$" "$download_path"
+	fi
+	echo "$MAIL_SHA  $download_path" | sha256_check
+}
+
 # install_mail: the pinned Mail release, checked against its checksum, unpacked into custom_apps and enabled.
 install_mail() {
 	mkdir -p "$TOOLS_DIR"
 	archive="$TOOLS_DIR/mail.tar.gz"
-	curl -fsSL -o "$archive" "https://github.com/nextcloud-releases/mail/releases/download/$MAIL_TAG/mail-$MAIL_TAG.tar.gz"
-	echo "$MAIL_SHA  $archive" | sha256_check
+	if [ -n "${MCP_IT_DOWNLOAD_CACHE:-}" ]; then
+		mkdir -p "$MCP_IT_DOWNLOAD_CACHE"
+		download_mail "$MCP_IT_DOWNLOAD_CACHE/mail-$MAIL_TAG.tar.gz"
+		cp "$MCP_IT_DOWNLOAD_CACHE/mail-$MAIL_TAG.tar.gz" "$archive"
+	else
+		download_mail "$archive"
+	fi
 	docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/mail.tar.gz -C /var/www/html/custom_apps
 	occ app:enable mail
 	actual=$(occ config:app:get mail installed_version)
@@ -179,8 +196,13 @@ case "${1:-}" in
 	test-env) cmd_test_env ;;
 	collect) cmd_collect ;;
 	cleanup) cmd_cleanup ;;
+	cache)
+		: "${MCP_IT_DOWNLOAD_CACHE:?MCP_IT_DOWNLOAD_CACHE is required}"
+		mkdir -p "$MCP_IT_DOWNLOAD_CACHE"
+		download_mail "$MCP_IT_DOWNLOAD_CACHE/mail-$MAIL_TAG.tar.gz"
+		;;
 	*)
-		echo "Usage: $0 <provision|test-env|collect|cleanup>" >&2
+		echo "Usage: $0 <provision|test-env|collect|cleanup|cache>" >&2
 		exit 1
 		;;
 esac

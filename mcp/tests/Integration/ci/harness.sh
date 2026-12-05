@@ -124,7 +124,19 @@ build_package() {
 
 # PHPUnit runs inside the Nextcloud container as a PHAR, so none of its dependencies shadow the server's own.
 cmd_tools() {
-    curl -fsSL -o "$TOOLS_DIR/phpunit.phar" "https://phar.phpunit.de/phpunit-$PHPUNIT_VERSION.phar"
+    if [ -n "${MCP_IT_DOWNLOAD_CACHE:-}" ]; then
+        mkdir -p "$MCP_IT_DOWNLOAD_CACHE"
+        cached="$MCP_IT_DOWNLOAD_CACHE/phpunit-$PHPUNIT_VERSION.phar"
+        if [ ! -f "$cached" ]; then
+            curl -fsSL -o "$cached.part.$$" "https://phar.phpunit.de/phpunit-$PHPUNIT_VERSION.phar"
+            echo "$PHPUNIT_SHA256  $cached.part.$$" | sha256_check
+            mv "$cached.part.$$" "$cached"
+        fi
+        echo "$PHPUNIT_SHA256  $cached" | sha256_check
+        cp "$cached" "$TOOLS_DIR/phpunit.phar"
+    else
+        curl -fsSL -o "$TOOLS_DIR/phpunit.phar" "https://phar.phpunit.de/phpunit-$PHPUNIT_VERSION.phar"
+    fi
     echo "$PHPUNIT_SHA256  $TOOLS_DIR/phpunit.phar" | sha256_check
 }
 

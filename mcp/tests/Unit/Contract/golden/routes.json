@@ -250,6 +250,18 @@
             "resolves": "MyScopeController::index"
         },
         {
+            "name": "my_mail_automatic#index",
+            "url": "/api/my/mail-automatic",
+            "verb": "GET",
+            "resolves": "MyMailAutomaticController::index"
+        },
+        {
+            "name": "my_mail_automatic#update",
+            "url": "/api/my/mail-automatic",
+            "verb": "PUT",
+            "resolves": "MyMailAutomaticController::update"
+        },
+        {
             "name": "my_connections#destroy",
             "url": "/api/my/connections/{id}",
             "verb": "DELETE",

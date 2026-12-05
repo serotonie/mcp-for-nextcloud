@@ -56,6 +56,8 @@ return ['routes' => [
 	['name' => 'connections#destroy', 'url' => '/api/connections/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
 	['name' => 'my_connections#index', 'url' => '/api/my/connections', 'verb' => 'GET'],
 	['name' => 'my_scope#index', 'url' => '/api/my/scope', 'verb' => 'GET'],
+	['name' => 'my_mail_automatic#index', 'url' => '/api/my/mail-automatic', 'verb' => 'GET'],
+	['name' => 'my_mail_automatic#update', 'url' => '/api/my/mail-automatic', 'verb' => 'PUT'],
 	['name' => 'my_connections#destroy', 'url' => '/api/my/connections/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
 	['name' => 'backup_settings#show', 'url' => '/api/backup-settings', 'verb' => 'GET'],
 	['name' => 'backup_settings#update', 'url' => '/api/backup-settings', 'verb' => 'PUT'],

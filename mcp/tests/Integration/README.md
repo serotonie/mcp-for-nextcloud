@@ -67,6 +67,8 @@ On Linux, `ci/run-local.sh` uses the existing Docker daemon and never starts or 
 Composer and curl. Alternatively, open the repository with the **MCP for Cloud - integration** devcontainer
 configuration; it supplies these tools and forwards the host Docker socket. This configuration is opt-in: access to
 that socket grants control over the host Docker daemon and must only be given to trusted code.
+On creation it also pulls the pinned NC35 SQLite and IMAP images and caches the checksum-verified default Mail
+release and PHPUnit under `.devcontainer/integration/cache/`; cells reuse this cache and verify it again.
 
 The daemon must be able to bind-mount the checkout at the same absolute path used inside the devcontainer; the
 configuration arranges this for a local Linux/macOS Docker daemon. Remote Docker daemons and Windows paths need an

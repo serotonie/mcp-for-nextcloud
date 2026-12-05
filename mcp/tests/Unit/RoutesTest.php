@@ -147,6 +147,7 @@ final class RoutesTest extends TestCase {
 			'settings#personal' => ['NoAdminRequired'],
 			'my_connections#index' => ['NoAdminRequired'], 'my_connections#destroy' => ['NoAdminRequired'],
 			'my_scope#index' => ['NoAdminRequired'],
+			'my_mail_automatic#index' => ['NoAdminRequired'], 'my_mail_automatic#update' => ['NoAdminRequired'],
 			// No attribute at all is what makes a Nextcloud route admin-only.
 			'extension_resources#index' => [], 'extension_resources#show' => [], 'extension_resources#update' => [],
 			'grants#index' => [], 'grants#bulk' => [], 'grants#commands' => [], 'grants#undo' => [], 'grants#update' => [], 'grants#service' => [],

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Confirmation;
 
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Mcp\Tools\AutomaticWrites;
 use OCA\Mcp\Mcp\Tools\PreviewsWrites;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
@@ -16,17 +17,15 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
  * The one place where "this tool changes something" is decided.
  *
  * A definition whose operation is not `read` is a write, whatever the module says: the registry adds
- * the `confirm` property to the published schema and refuses to run the call without it. The refusal is
- * a normal result carrying the plan, not an error, because the model is expected to read it, show it
- * to the user and ask.
+ * the `confirm` property to the published schema and normally refuses to run without it. An explicit
+ * module policy can authorize a server-generated plan; otherwise the result carries a plan to approve.
  *
- * `confirm` is deliberately never required and never `const: true`: a call without it is the preview,
- * which is the state every write starts from. A module may implement {@see PreviewsWrites} to answer
+ * `confirm` is deliberately never required and never `const: true`. A module may implement {@see PreviewsWrites} to answer
  * with a plan of its own; without it the caller gets the generic plan, which still says what the tool
  * is and which arguments it was called with.
  */
 final class WriteGate {
-	/** Argument every writing tool accepts, and the only thing that lets it run. */
+	/** Argument every writing tool accepts for explicit confirmation. */
 	public const CONFIRM = 'confirm';
 	/** The one operation that does not change anything. */
 	private const READ_OPERATION = 'read';
@@ -65,6 +64,9 @@ final class WriteGate {
 		$properties = (array)($schema['properties'] ?? []);
 		// The property is set, never merged: one wording for every module is what tells the model the rule once.
 		$properties[self::CONFIRM] = self::confirmProperty();
+		if (in_array($definition['name'], ['mail_set_flags', 'mail_move_message', 'mail_create_draft'], true)) {
+			$properties[self::CONFIRM]['description'] = 'Omit to let the server execute only if the user has enabled this action for the relevant Mail folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval.';
+		}
 		$schema['properties'] = $properties === [] ? new \stdClass() : $properties;
 		if (isset($schema['required'])) {
 			$required = array_values(array_diff((array)$schema['required'], [self::CONFIRM]));
@@ -84,6 +86,17 @@ final class WriteGate {
 	 */
 	public static function confirmed(array $arguments): bool {
 		return ($arguments[self::CONFIRM] ?? false) === true;
+	}
+
+	/** Attach the server-generated state only when the module authorizes automatic execution. */
+	public static function authorizeAutomatic(ToolModule $module, string $name, array &$arguments, string $userId, array $plan): bool {
+		$state = $plan[PlanState::ARGUMENT] ?? null;
+		if (array_key_exists(self::CONFIRM, $arguments) || !$module instanceof AutomaticWrites || !is_string($state)
+			|| !$module->permitsAutomaticWrite($name, $arguments, $userId, $plan)) {
+			return false;
+		}
+		$arguments[PlanState::ARGUMENT] = $state;
+		return true;
 	}
 
 	/**
