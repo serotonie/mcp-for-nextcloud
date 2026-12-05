@@ -2340,6 +2340,22 @@
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. Check the file and the backup named in this receipt before trying again." : "Das Ersetzen konnte nicht überprüft werden. Die Datei kann teilweise Inhalte enthalten; nichts wurde wiederhergestellt oder gelöscht. Vor einem erneuten Versuch die Datei und die in diesem Beleg genannte Kopie prüfen.",
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. No MCP pre-write copy was made (see the backup note in this receipt): check the file and its native versions before trying again." : "Das Ersetzen konnte nicht überprüft werden. Die Datei kann teilweise Inhalte enthalten; nichts wurde wiederhergestellt oder gelöscht. Es wurde keine MCP-Kopie vor dem Schreiben erstellt (siehe den Hinweis zur Kopie in diesem Beleg): Vor einem erneuten Versuch die Datei und ihre nativen Versionen prüfen.",
     "Replaces the existing file: %1$s bytes, ETag %2$s." : "Ersetzt die vorhandene Datei: %1$s Bytes, ETag %2$s.",
-    "A verified copy of the current file is kept in %s before the write." : "Vor dem Schreiben wird eine geprüfte Kopie der aktuellen Datei in %s aufbewahrt."
+    "A verified copy of the current file is kept in %s before the write." : "Vor dem Schreiben wird eine geprüfte Kopie der aktuellen Datei in %s aufbewahrt.",
+    "Mail actions without confirmation" : "Mail-Aktionen ohne Bestätigung",
+    "Choose actions for each folder and its subfolders. Nothing is enabled by default; existing Mail permissions and delegation restrictions still apply. Moving a message requires permission on both source and destination. Sending always requires confirmation." : "Wählen Sie Aktionen für jeden Ordner und seine Unterordner. Standardmäßig ist nichts aktiviert; bestehende Mail-Berechtigungen und Delegierungsbeschränkungen gelten weiterhin. Zum Verschieben einer Nachricht ist eine Berechtigung für Quelle und Ziel erforderlich. Senden erfordert immer eine Bestätigung.",
+    "An MCP client can perform the selected actions without asking again, including when influenced by untrusted messages. Moving to Trash can cause permanent deletion. Creating a draft can expose its content to anyone with access to Drafts. Enable only what you trust." : "Ein MCP-Client kann die ausgewählten Aktionen ohne erneute Nachfrage ausführen, auch wenn er von nicht vertrauenswürdigen Nachrichten beeinflusst wird. Verschieben in den Papierkorb kann zur endgültigen Löschung führen. Ein Entwurf kann seinen Inhalt allen mit Zugriff auf Entwürfe offenlegen. Aktivieren Sie nur, was Sie für vertrauenswürdig halten.",
+    "Save Mail permissions" : "Mail-Berechtigungen speichern",
+    "Remove all Mail automatic permissions" : "Alle automatischen Mail-Berechtigungen entfernen",
+    "Mark read or unread" : "Als gelesen oder ungelesen markieren",
+    "Set or remove the flag" : "Markierung setzen oder entfernen",
+    "Move messages" : "Nachrichten verschieben",
+    "Create drafts" : "Entwürfe erstellen",
+    "Some saved folders are missing or changed. Their rules are inactive and will be removed when you save." : "Einige gespeicherte Ordner fehlen oder wurden geändert. Ihre Regeln sind inaktiv und werden beim Speichern entfernt.",
+    "No accessible Mail folders." : "Keine zugänglichen Mail-Ordner.",
+    "Mail settings cannot be loaded. No changes were made." : "Mail-Einstellungen können nicht geladen werden. Es wurde nichts geändert.",
+    "Mail permissions saved." : "Mail-Berechtigungen gespeichert.",
+    "Mail permissions saved, but the settings could not be reloaded." : "Mail-Berechtigungen gespeichert, aber die Einstellungen konnten nicht neu geladen werden.",
+    "Mail permissions could not be saved. Reload the page to check their current state." : "Mail-Berechtigungen konnten nicht gespeichert werden. Laden Sie die Seite neu, um den aktuellen Stand zu prüfen.",
+    "Remove all Mail automatic permissions?" : "Alle automatischen Mail-Berechtigungen entfernen?"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

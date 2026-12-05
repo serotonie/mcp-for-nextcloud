@@ -2340,6 +2340,22 @@
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. Check the file and the backup named in this receipt before trying again." : "No se pudo verificar el reemplazo. El archivo puede contener datos parciales; no se restauró ni eliminó nada. Revise el archivo y la copia indicada en este recibo antes de reintentarlo.",
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. No MCP pre-write copy was made (see the backup note in this receipt): check the file and its native versions before trying again." : "No se pudo verificar el reemplazo. El archivo puede contener datos parciales; no se restauró ni eliminó nada. No se hizo ninguna copia previa de MCP (vea la nota sobre la copia en este recibo): revise el archivo y sus versiones nativas antes de reintentarlo.",
     "Replaces the existing file: %1$s bytes, ETag %2$s." : "Reemplaza el archivo existente: %1$s bytes, ETag %2$s.",
-    "A verified copy of the current file is kept in %s before the write." : "Se conserva una copia verificada del archivo actual en %s antes de escribir."
+    "A verified copy of the current file is kept in %s before the write." : "Se conserva una copia verificada del archivo actual en %s antes de escribir.",
+    "Mail actions without confirmation" : "Acciones de correo sin confirmación",
+    "Choose actions for each folder and its subfolders. Nothing is enabled by default; existing Mail permissions and delegation restrictions still apply. Moving a message requires permission on both source and destination. Sending always requires confirmation." : "Elija las acciones para cada carpeta y sus subcarpetas. Nada está activado por defecto; los permisos de correo y las restricciones de delegación existentes siguen aplicándose. Mover un mensaje requiere permiso en el origen y en el destino. El envío siempre requiere confirmación.",
+    "An MCP client can perform the selected actions without asking again, including when influenced by untrusted messages. Moving to Trash can cause permanent deletion. Creating a draft can expose its content to anyone with access to Drafts. Enable only what you trust." : "Un cliente MCP puede ejecutar las acciones seleccionadas sin volver a preguntar, incluso cuando lo influyan mensajes no fiables. Mover a la Papelera puede provocar una eliminación permanente. Crear un borrador puede exponer su contenido a cualquiera con acceso a Borradores. Active solo lo que considere de confianza.",
+    "Save Mail permissions" : "Guardar permisos de correo",
+    "Remove all Mail automatic permissions" : "Quitar todos los permisos automáticos de correo",
+    "Mark read or unread" : "Marcar como leído o no leído",
+    "Set or remove the flag" : "Poner o quitar la marca",
+    "Move messages" : "Mover mensajes",
+    "Create drafts" : "Crear borradores",
+    "Some saved folders are missing or changed. Their rules are inactive and will be removed when you save." : "Algunas carpetas guardadas faltan o han cambiado. Sus reglas están inactivas y se eliminarán al guardar.",
+    "No accessible Mail folders." : "No hay carpetas de correo accesibles.",
+    "Mail settings cannot be loaded. No changes were made." : "No se pueden cargar los ajustes de correo. No se ha cambiado nada.",
+    "Mail permissions saved." : "Permisos de correo guardados.",
+    "Mail permissions saved, but the settings could not be reloaded." : "Permisos de correo guardados, pero no se pudieron recargar los ajustes.",
+    "Mail permissions could not be saved. Reload the page to check their current state." : "No se pudieron guardar los permisos de correo. Recargue la página para comprobar su estado actual.",
+    "Remove all Mail automatic permissions?" : "¿Quitar todos los permisos automáticos de correo?"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }
