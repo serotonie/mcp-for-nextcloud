@@ -108,6 +108,7 @@ class MailFlagPlan {
 		return $this->states->of(self::TOOL, $userId, [
 			'message' => (int)$message->getId(),
 			'mailbox' => (int)$found['mailbox']->getId(),
+			'mailboxPath' => (string)$found['mailbox']->getName(),
 			'account' => (int)$found['account']->getId(),
 			'uid' => (int)$message->getUid(),
 			'generation' => MailCacheGeneration::of($found['mailbox']),

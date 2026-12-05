@@ -31,8 +31,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 
 /**
  * Single policy point for tools/list and tools/call: grant and app availability are re-read on every
- * request, and no tool that changes something runs without `confirm: true`.
- *
+ * request. Writes need confirmation unless a module explicitly permits the server-generated plan.
  * The two decisions are here and not in the modules on purpose. A module that forgets the check cannot
  * write anything by accident, and a new module is gated by writing `operation: 'create'` and nothing else.
  */
@@ -72,7 +71,6 @@ class ToolRegistry {
 	 *
 	 * A writing tool is published with the `confirm` argument {@see WriteGate} adds, so the model reads the
 	 * rule in the schema of every write it may call; a read tool is published exactly as the module wrote it.
-	 *
 	 * The guide is the first tool of the list: it is how the model finds out about the others, so a client
 	 * that only shows the beginning of the list still shows it.
 	 *
@@ -187,7 +185,9 @@ class ToolRegistry {
 				try {
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
 						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
-						return ToolResult::structured(PlanRenderer::render($module, $name, $plan), $plan);
+						if (!WriteGate::authorizeAutomatic($module, $name, $arguments, $userId, $plan)) {
+							return ToolResult::structured(PlanRenderer::render($module, $name, $plan), $plan);
+						}
 					}
 					$result = $module->call($name, $arguments, $userId);
 				} catch (InvalidArgumentException $e) {

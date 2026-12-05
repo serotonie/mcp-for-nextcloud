@@ -30,6 +30,7 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
 final class FakeMailMessageApp extends FakeMailApp {
 	/** @var array<int, array<string, mixed>> folders by id */
 	public array $folders = [];
+	public bool $folderMetadataAvailable = false;
 
 	/** @var array<int, array<string, mixed>> messages by id */
 	public array $messages = [];
@@ -608,7 +609,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * @return object the double
 	 */
 	private function folder(array $row): object {
-		return new RecordingDouble('Mailbox', [
+		$methods = [
 			'getId' => static fn (): int => $row['id'],
 			'getName' => static fn (): string => $row['name'],
 			'getAccountId' => static fn (): int => $row['accountId'],
@@ -619,7 +620,15 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getSyncNewToken' => static fn (): ?string => $row['newToken'],
 			'getSyncChangedToken' => static fn (): ?string => $row['changedToken'],
 			'getSyncVanishedToken' => static fn (): ?string => $row['vanishedToken'],
-		], $this->journal);
+		];
+		if ($this->folderMetadataAvailable) {
+			$methods += [
+				'getDelimiter' => static fn (): ?string => array_key_exists('delimiter', $row) ? $row['delimiter'] : '/',
+				'getUnseen' => static fn (): ?int => null,
+				'getMessages' => static fn (): ?int => null,
+			];
+		}
+		return new RecordingDouble('Mailbox', $methods, $this->journal);
 	}
 
 	/**

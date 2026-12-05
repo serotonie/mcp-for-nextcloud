@@ -265,7 +265,7 @@ final class ToolGuide {
 	private function gates(array $definition): array {
 		$gates = [];
 		if ($definition['operation'] !== 'read') {
-			$gates[] = ['name' => 'confirm', 'summary' => 'boolean, must be true'];
+			$gates[] = ['name' => 'confirm', 'summary' => in_array($definition['name'], ['mail_set_flags', 'mail_move_message', 'mail_create_draft'], true) ? 'boolean, required unless the user enabled an applicable Mail folder rule' : 'boolean, must be true'];
 		}
 		$properties = $definition['inputSchema']['properties'] ?? [];
 		$properties = $properties instanceof \stdClass ? (array)$properties : (array)$properties;

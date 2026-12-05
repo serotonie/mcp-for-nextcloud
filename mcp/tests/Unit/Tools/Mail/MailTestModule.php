@@ -6,7 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
-use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Integration, Extraction, Tools, MailModule, MailLinks};
+use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Integration, Extraction, Tools, MailModule, MailLinks, MailAutomaticPolicy};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -19,7 +19,7 @@ use Psr\Log\NullLogger;
 
 /** Adapts the existing Mail fixtures to the real catalog with their original collaborators. */
 final class MailTestModule {
-	public static function build(Integration\MailServices $services, UserTimezone $timezones, MailLinks $links, PlanState $states, GrantPolicy $grants, IAppManager $apps, ITempManager $temp, IEventDispatcher $events): MailModule {
+	public static function build(Integration\MailServices $services, UserTimezone $timezones, MailLinks $links, PlanState $states, GrantPolicy $grants, IAppManager $apps, ITempManager $temp, IEventDispatcher $events, ?MailAutomaticPolicy $automatic = null): MailModule {
 		$accounts = new Integration\MailGateway($services);
 		$messages = new Integration\MailMessageGateway($services);
 		$locator = new \OCA\Mcp\Modules\Mail\Locating\MailMessageLocator($accounts, $messages);
@@ -32,10 +32,16 @@ final class MailTestModule {
 		$sendAccount = new Sending\MailSendAccount($accounts, $messages);
 		$sendPlan = new Sending\MailSendPlan($states, $grants, $apps);
 		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
+		if ($automatic === null) {
+			$config = $stub(\OCP\IConfig::class);
+			$config->method('getUserValue')->willReturn('[]');
+			$automatic = new MailAutomaticPolicy($config, $accounts);
+		}
 		$save = new \OCA\Mcp\Modules\Mail\Writing\MailSaveContext($grants, $services, $apps, $locator,
 			new Integration\MailSaveReader($services, new \OCA\Mcp\Modules\Mail\Writing\MailSavePreflight()),
 			new \OCA\Mcp\Modules\Mail\Writing\MailSaveBudget($stub(\OCP\IConfig::class)), new MailSaveDestinationFixture(), new MailReplacementFixture());
 		$tools = [
+			MailAutomaticPolicy::class => $automatic,
 			Tools\SaveAttachment::class => new Tools\SaveAttachment(new \OCA\Mcp\Modules\Mail\Writing\SaveAttachmentHandler($save), new \OCA\Mcp\Modules\Mail\Writing\SaveAttachmentPreview($save)),
 			Tools\ListAccounts::class => new Tools\ListAccounts(new Reading\ListAccountsHandler($accounts)),
 			Tools\ListMailboxes::class => new Tools\ListMailboxes(new Reading\ListMailboxesHandler($accounts, $links)),

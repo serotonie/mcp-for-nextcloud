@@ -88,7 +88,7 @@ test('MCP_PACKAGE names a readable package archive', { skip }, () => {
 
 test('the packaged personal bundle is the manifest joined as the builder joins it', { skip }, () => {
 	const fragments = loadManifest(path.join(app, 'src/settings.manifest'))
-	assert.deepEqual(fragments, ['shared/connections.js', 'settings/my-scope.js'])
+	assert.deepEqual(fragments, ['shared/connections.js', 'settings/my-scope.js', 'settings/mail-automatic.js'])
 	const expected = fragments.map((fragment) => '/* ' + fragment + ' */\n' + fs.readFileSync(path.join(app, 'src', fragment), 'utf8')).join(';\n')
 	assert.equal(extractMember(archive, 'mcp/js/mcp-personal.js'), expected)
 })

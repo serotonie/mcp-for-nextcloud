@@ -54,7 +54,7 @@ final class MailMessageToolsRegistryTest extends TestCase {
 	 * @param GrantPolicy|null $policy grants the flag plan reads; a fresh in-memory policy when null
 	 * @return MailModule the module
 	 */
-	public static function module(TestCase $test, FakeMailMessageApp $app, string $mailVersion = '5.12.5', ?GrantPolicy $policy = null): MailModule {
+	public static function module(TestCase $test, FakeMailMessageApp $app, string $mailVersion = '5.12.5', ?GrantPolicy $policy = null, ?\OCA\Mcp\Modules\Mail\MailAutomaticPolicy $automatic = null): MailModule {
 		$stub = \Closure::bind(static fn (string $type): object => TestCase::createStub($type), null, TestCase::class);
 		$config = $stub(IConfig::class);
 		$config->method('getUserValue')->willReturn('UTC');
@@ -63,7 +63,7 @@ final class MailMessageToolsRegistryTest extends TestCase {
 		$apps->method('getAppVersion')->willReturn($mailVersion);
 		$links = FakeMailLinks::create($test);
 		$policy ??= InMemoryConfig::policy((new InMemoryConfig())->mock($test), new InMemoryOAuthStore());
-		return MailTestModule::build($app, new UserTimezone($config), $links, new PlanState($config), $policy, $apps, $stub(ITempManager::class), $stub(IEventDispatcher::class));
+		return MailTestModule::build($app, new UserTimezone($config), $links, new PlanState($config), $policy, $apps, $stub(ITempManager::class), $stub(IEventDispatcher::class), $automatic);
 	}
 
 	/**
