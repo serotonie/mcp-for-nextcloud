@@ -174,11 +174,22 @@ final class CreateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
-	 * @return void a timed series without timeZone is written in UTC and the plan warns that its local time moves
+	 * @return void a timed series without timeZone uses Zurich and does not receive the UTC warning
 	 */
-	public function testUtcSeriesWarnsAboutDaylightSaving(): void {
+	public function testDefaultSeriesUsesZurichWithoutUtcWarning(): void {
 		$this->calendarGrants = ['read', 'create', 'edit', 'delete'];
-		$plan = $this->module->preview('calendar_create_event', array_diff_key(self::WEEKLY, ['timeZone' => true]), 'alice');
+		$args = array_diff_key(self::WEEKLY, ['timeZone' => true]);
+		$plan = $this->module->preview('calendar_create_event', $args, 'alice');
+		self::assertFalse($plan['recurrence']['storedInUtc']);
+		self::assertNotContains(RecurrenceMessages::utcSeries(), array_column($plan['warnings'], 'message'));
+		$this->call('calendar_create_event', $args);
+		self::assertSame('Europe/Zurich', (string)$this->written()->DTSTART['TZID']);
+	}
+
+	/** @return void Explicit UTC still reports the daylight-saving warning. */
+	public function testExplicitUtcSeriesWarnsAboutDaylightSaving(): void {
+		$this->calendarGrants = ['read', 'create', 'edit', 'delete'];
+		$plan = $this->module->preview('calendar_create_event', array_replace(self::WEEKLY, ['timeZone' => 'UTC']), 'alice');
 		self::assertTrue($plan['recurrence']['storedInUtc']);
 		self::assertContains(RecurrenceMessages::utcSeries(), array_column($plan['warnings'], 'message'));
 	}

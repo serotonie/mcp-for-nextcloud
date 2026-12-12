@@ -93,7 +93,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		}
 		$defaultZone = $this->config->getUserValue($userId, 'mcp', 'calendar_create_timezone', '');
 		$timing = $this->dates->timing($arguments['start'], $arguments['end'], (bool)($arguments['allDay'] ?? false),
-			$arguments['timeZone'] ?? ($defaultZone !== '' ? $defaultZone : null));
+			$arguments['timeZone'] ?? ($defaultZone !== '' ? $defaultZone : 'Europe/Zurich'));
 		$uid = \OCA\Mcp\Modules\Calendar\Composing\EventUid::random();
 		$uri = $uid . '.ics';
 		$this->events->assertFree($calendar, $uid, $uri);
