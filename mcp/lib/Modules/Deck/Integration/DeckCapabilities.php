@@ -11,15 +11,19 @@ use Closure;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\CardMapper;
 use OCA\Deck\Service\CardService;
+use OCA\Deck\Service\CommentService;
 use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCP\App\IAppManager;
+use OCP\Comments\ICommentsManager;
 use OCP\Util;
 
 /** Fail-closed, lazy native API detection; no Deck service is instantiated for catalogue discovery. */
 final class DeckCapabilities implements CapabilityProbe {
 	/** Exact releases proved in containers; newer patches still require the matching line and native shape. */
 	public const PROVEN = [34 => '1.18.5', 35 => '1.19.0'];
+	/** Exclusive upper bound per server major. Review the comment plan warning before changing these bounds. */
+	private const EXCLUSIVE_MAXIMUM = [34 => '1.19.0', 35 => '1.20.0'];
 
 	private ?Closure $nativeProbe;
 
@@ -35,33 +39,35 @@ final class DeckCapabilities implements CapabilityProbe {
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies'];
+		return ['deck.dependencies', 'deck.comments'];
 	}
 
 	/**
 	 * {@inheritDoc}
 	 *
-	 * An unknown key is false. The dependency key calls {@see self::dependencies()} and does not catch what it throws.
+	 * An unknown key is false. The registry handles exceptions and closes discovery.
 	 */
 	public function supports(string $key): bool {
-		if ($key !== 'deck.dependencies') {
+		return match ($key) {
+			'deck.dependencies' => $this->dependencies(),
+			'deck.comments' => $this->comments(),
+			default => false,
+		};
+	}
+
+	/** @return bool Whether the supported Deck line and server expose each required comment operation. */
+	private function comments(): bool {
+		if (!$this->supportsVersion()) {
 			return false;
 		}
-
-		return $this->dependencies();
+		$probe = $this->nativeProbe ?? method_exists(...);
+		return $probe(CommentService::class, 'create') && $probe(CommentService::class, 'getFormatted')
+			&& $probe(ICommentsManager::class, 'getCommentsWithVerbForObjectSinceComment');
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */
 	public function dependencies(): bool {
-		$version = (string)$this->apps->getAppVersion('deck');
-		if ($version === '') {
-			return false;
-		}
-		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
-		$minimum = self::PROVEN[$major] ?? null;
-		$maximum = [34 => '1.19.0', 35 => '1.20.0'][$major] ?? null;
-		if ($minimum === null || version_compare($version, $minimum, '<')
-			|| version_compare($version, $maximum, '>=') || !AppEnablement::forAnyone($this->apps, 'deck')) {
+		if (!$this->supportsVersion()) {
 			return false;
 		}
 		$probe = $this->nativeProbe ?? static fn (string $class, string $member): bool =>
@@ -73,5 +79,18 @@ final class DeckCapabilities implements CapabilityProbe {
 			}
 		}
 		return true;
+	}
+
+	/** @return bool Whether Deck is enabled and within the proven release line for this server. */
+	private function supportsVersion(): bool {
+		$version = (string)$this->apps->getAppVersion('deck');
+		if ($version === '') {
+			return false;
+		}
+		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
+		$minimum = self::PROVEN[$major] ?? null;
+		$maximum = self::EXCLUSIVE_MAXIMUM[$major] ?? null;
+		return $minimum !== null && $maximum !== null && version_compare($version, $minimum, '>=')
+			&& version_compare($version, $maximum, '<') && AppEnablement::forAnyone($this->apps, 'deck');
 	}
 }

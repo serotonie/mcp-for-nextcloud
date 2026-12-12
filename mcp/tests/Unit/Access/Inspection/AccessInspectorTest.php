@@ -43,7 +43,7 @@ final class AccessInspectorTest extends TestCase {
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->fx->tree->rootFolder() : throw new NotFoundException());
 		$resolver = $this->fx->resolver($this->writer);
 		$this->inspector = new I($resolver, $root, $this->fx->guard,
-			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars))),
+			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()),
 			new \OCA\Mcp\Access\ResourceScope\FilesScope($this->fx->policy($this->writer), $this->fx->guard, $this->fx->tree->filesystemRoot()));
 	}
 
@@ -79,10 +79,18 @@ final class AccessInspectorTest extends TestCase {
 		$rows = $this->effective();
 		$this->assertSame([false, 'service', 'service', 'individual_allow'], self::summary($rows['notes.edit']));
 		$this->assertTrue($rows['notes.edit']['grant']['allowed']);
+		$this->assertSame([], $rows['notes.edit']['activationRequired']);
 
 		$this->fx->config->app['mcp']['service_enabled'] = '1';
 		unset($this->fx->config->user['alice']['mcp']['connected']);
 		$this->assertSame([false, 'connection', 'connection', 'individual_allow'], self::summary($this->effective()['notes.edit']));
+		$this->assertSame(['connection'], $this->effective()['notes.edit']['activationRequired']);
+		$this->assertSame([], $this->effective()['notes.delete']['activationRequired']);
+		unset($this->fx->config->user['alice']['mcp']['eligible']);
+		$this->assertSame(['eligibility', 'connection'], $this->effective()['notes.edit']['activationRequired']);
+		$this->fx->config->user['alice']['mcp']['deny_module_notes'] = 'unexpected';
+		$this->assertSame([], $this->effective()['notes.edit']['activationRequired']);
+		$this->assertSame('module_deny', $this->effective()['notes.edit']['grant']['source']);
 	}
 
 	/** T9: what the inspector allows is exactly what the tools' admission (connection + grant) allows. */
@@ -207,7 +215,7 @@ final class AccessInspectorTest extends TestCase {
 		$resolver = $this->fx->resolver($this->writer);
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $this->fx->tree->rootFolder());
-		$inspector = new I($resolver, $root, $this->fx->guard, new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars))), $scope);
+		$inspector = new I($resolver, $root, $this->fx->guard, new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $scope);
 		$this->assertSame(['reason' => I::NOT_EVALUATED, 'gate' => 'resource_scope_unknown', 'exclusion' => null, 'folder' => null],
 			$inspector->path('alice', '/Projects'));
 	}

@@ -40,7 +40,7 @@ final class TreeWalk {
 	 * @param string $path folder to walk, user-relative
 	 * @param int $depth how many levels below $path to include, 1 meaning only its direct entries
 	 * @param int $limit maximum number of entries
-	 * @return array{path:string, entries:list<array{name:string, path:string, isDir:bool, size:int, mtime:string, mime:string, access:array<string, mixed>}>, count:int, truncated:bool}
+	 * @return array{path:string, entries:list<array<string,mixed>>, count:int, truncated:bool}
 	 * @throws \\InvalidArgumentException for a path with traversal or control characters
 	 * @throws ToolFailure when the path is not a readable folder
 	 */
@@ -73,7 +73,7 @@ final class TreeWalk {
 						break 3;
 					}
 					$relative = $root->getRelativePath($node->getPath()) ?? '';
-					$entries[] = $this->treeEntries->entry($root, $userId, $node, $relative);
+					$entries[] = $this->treeEntries->entry($root, $userId, $node, $relative) + ['id' => (int)$node->getId()];
 					if ($node instanceof Folder && $levelBelow + 1 < $depth) {
 						$next[] = [$node, $levelBelow + 1];
 					}

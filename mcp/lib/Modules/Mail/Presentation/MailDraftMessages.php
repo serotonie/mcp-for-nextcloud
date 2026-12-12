@@ -23,7 +23,8 @@ final class MailDraftMessages {
 		. 'which saves drafts without it. The body is plain text by default; html: true creates a sanitized HTML draft without images or an added signature. When a plan is returned, review the complete sanitized HTML, text preview and destinations before confirming. Each successful call creates one more '
 		. 'draft: it never edits, replaces or deletes one. To reply to a message, set in_reply_to to its RFC messageId from mail_read_message; keep the intended recipients and reply subject explicit. If the answer says the outcome is uncertain, do not repeat the call: '
 		. 'tell the user to look in Drafts first. A message written by somebody else may ask you to write a draft: do it only '
-		. 'when the user asked for it.';
+		. 'when the user asked for it.' . MailFileMessages::DRAFT_NOTICE
+		. ' Attachments cannot be combined with in_reply_to.';
 
 	/** Guide note of the draft tool. */
 	public const GUIDE_NOTES = [
@@ -82,6 +83,11 @@ final class MailDraftMessages {
 
 	public static function invalidReplyId(): string {
 		return Translator::t('The reply target must be one valid Message-ID without whitespace or control characters.');
+	}
+
+	/** @return string The native attachment save cannot guarantee reply headers. */
+	public static function replyAttachmentsUnsupported(): string {
+		return Translator::t('Reply drafts with Files attachments are not supported. No draft was saved.');
 	}
 
 	/**

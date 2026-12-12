@@ -15,6 +15,7 @@ use OCP\Files\Folder;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCP\Files\Node;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
+use OCA\Mcp\Modules\Files\Presentation\FilesBrowserResult;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 
 /** Runs the operation that lists directory entries and their access metadata inside the actor view. */
@@ -34,21 +35,26 @@ final class ListFilesHandler {
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments
 	 * @param string $userId authenticated caller
-	 * @return array<string,mixed> unchanged tool result
+	 * @return array<string,mixed> textual listing and structured browser page
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json($this->list($root, $userId, $arguments['path'])));
+		return $this->context->run($userId, fn (Folder $root): array => $this->list(
+			$root, $userId, PathGuard::normalize($arguments['path']), $arguments['limit'] ?? null, $arguments['offset'] ?? 0,
+		));
 	}
 
-	/** @return list<array{name:string, path:string, isDir:bool, size:int, mtime:string, contentType:string, access:array<string, mixed>}>
+	/**
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
-	 * @param string $path user-relative file path
+	 * @param string $path normalized user-relative folder path
+	 * @param int|null $limit requested page size; null keeps the complete legacy text
+	 * @param int $offset number of visible entries to skip when a limit is supplied
+	 * @return array<string,mixed> textual listing and structured browser page
 	 */
-	private function list(Folder $root, string $userId, string $path): array {
+	private function list(Folder $root, string $userId, string $path, ?int $limit, int $offset): array {
 		// With a Files scope that does not hold the root, "/" lists the selected folders at their real paths: the
 		// folders above them are never listed.
-		$listing = PathGuard::normalize($path) === '/' ? $this->visibilityGuard?->scopeRoots($root) : null;
+		$listing = $path === '/' ? $this->visibilityGuard?->scopeRoots($root) : null;
 		if ($listing === null) {
 			$folder = NodeAccess::get($root, $path, $this->visibilityGuard);
 			if (!$folder instanceof Folder) {
@@ -59,8 +65,38 @@ final class ListFilesHandler {
 		if ($this->visibilityGuard !== null) {
 			$listing = $this->visibilityGuard->filter($listing);
 		}
-		$entries = array_map(fn (Node $node) => $this->entries->describe($root, $userId, $node), $listing);
-		usort($entries, static fn (array $a, array $b) => [$b['isDir'], $a['name']] <=> [$a['isDir'], $b['name']]);
-		return $entries;
+		if ($limit === null) {
+			$entries = array_map(fn (Node $node) => $this->entries->describe($root, $userId, $node), $listing);
+			// Preserve the original textual order, including storage order for equal names.
+			usort($entries, static fn (array $a, array $b) => [$b['isDir'], $a['name']] <=> [$a['isDir'], $b['name']]);
+			return ToolResult::json($entries);
+		}
+		$order = [];
+		foreach ($listing as $key => $node) {
+			if ($node->isReadable()) {
+				$order[$key] = [!NodeAccess::isFolder($node), $node->getName(), (int)$node->getId(), $node->getPath()];
+			}
+		}
+		uasort($order, static fn (array $a, array $b): int => ($a[0] <=> $b[0])
+			?: strcmp($a[1], $b[1]) ?: ($a[2] <=> $b[2]) ?: strcmp($a[3], $b[3]));
+		$page = [];
+		foreach (array_slice($order, $offset, $limit, true) as $key => [, , $id]) {
+			$page[] = $this->entries->describe($root, $userId, $listing[$key]) + ['id' => $id];
+		}
+		$hasMore = count($order) - $offset > count($page);
+		$position = [
+			'path' => $path,
+			'offset' => $offset,
+			'limit' => $limit,
+		];
+		$continuation = [
+			'hasMore' => $hasMore,
+			'nextOffset' => $hasMore ? $offset + count($page) : null,
+		];
+		return FilesBrowserResult::render(
+			$position + ['entries' => FilesBrowserResult::textEntries($page)] + $continuation,
+			$page,
+			['kind' => 'folder'] + $position + $continuation,
+		);
 	}
 }

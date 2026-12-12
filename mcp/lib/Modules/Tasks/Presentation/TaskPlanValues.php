@@ -22,17 +22,18 @@ final class TaskPlanValues {
 
 	/**
 	 * @param ParentPlanText|null $parents parent titles from the plan currently being rendered
+	 * @param bool $portableDates allow date formatting without Intl when projecting a receipt
 	 */
-	public function __construct(private ?ParentPlanText $parents = null) {
+	public function __construct(private ?ParentPlanText $parents = null, private bool $portableDates = false) {
 	}
 
 	/**
 	 * @param mixed $value raw plan value of one field
 	 * @param string $field key of the field, which decides how its value is read
-	 * @param DateTimeZone $zone timezone the plan names, deciding the hour a date reads as
+	 * @param DateTimeZone|null $zone plan timezone, or null to preserve and label the receipt offset
 	 * @return string|null the value a person reads, or null when it is empty
 	 */
-	public function value(mixed $value, string $field, DateTimeZone $zone): ?string {
+	public function value(mixed $value, string $field, ?DateTimeZone $zone): ?string {
 		if ($field === 'percentComplete') {
 			return is_numeric($value) ? $this->text($value) . '%' : null;
 		}
@@ -54,13 +55,13 @@ final class TaskPlanValues {
 	}
 
 	/**
-	 * A date of the task in the timezone of the reader: a due date must fall on the day they see.
+	 * Format a task date in the plan timezone, or in its recorded offset when a receipt names no timezone.
 	 *
 	 * @param mixed $value raw plan value of a date field
-	 * @param DateTimeZone $zone timezone the reader is in
+	 * @param DateTimeZone|null $zone timezone to display, or null to label the offset carried by the date
 	 * @return string|null the formatted date, or null when the field carries none
 	 */
-	private function date(mixed $value, DateTimeZone $zone): ?string {
+	private function date(mixed $value, ?DateTimeZone $zone): ?string {
 		$text = $this->text($value);
 		if ($text === '') {
 			return null;
@@ -75,10 +76,21 @@ final class TaskPlanValues {
 			return $text;
 		}
 
-		// The person's own language decides the order of day and month: "02/10" is two different days in two countries.
-		$formatted = (new IntlDateFormatter(Translator::locale(), IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, $zone))->format($date);
+		$suffix = '';
+		if ($zone === null) {
+			$offset = $date->format('P');
+			$label = $offset === '+00:00' ? 'UTC' : $offset;
+			// Intl accepts a numeric offset or UTC, but some versions reject the ISO timezone name "Z".
+			$zone = new DateTimeZone($label);
+			$suffix = ' (' . $label . ')';
+		}
 
-		return is_string($formatted) ? $formatted : $date->setTimezone($zone)->format('Y-m-d H:i');
+		// The person's own language decides the order of day and month: "02/10" is two different days in two countries.
+		$formatted = $this->portableDates && !class_exists(IntlDateFormatter::class)
+			? false
+			: (new IntlDateFormatter(Translator::locale(), IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, $zone))->format($date);
+
+		return (is_string($formatted) ? $formatted : $date->setTimezone($zone)->format('Y-m-d H:i')) . $suffix;
 	}
 
 	/**

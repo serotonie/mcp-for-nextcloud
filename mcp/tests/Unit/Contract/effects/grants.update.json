@@ -79,7 +79,8 @@
                         "notifications": false,
                         "availability": false,
                         "status": false,
-                        "routines": true
+                        "routines": true,
+                        "news": false
                     },
                     "eligible": true,
                     "connected": true,
@@ -89,12 +90,16 @@
                             "edit": false,
                             "create": false,
                             "move": false,
+                            "move_across": false,
                             "restore": false,
+                            "delete": false,
                             "share": false,
                             "link": false,
-                            "delete": false,
                             "tags": false,
-                            "comments": false
+                            "comments": false,
+                            "favorites": false,
+                            "office_edit": false,
+                            "import_url": false
                         },
                         "notes": {
                             "read": true,
@@ -109,7 +114,9 @@
                             "edit": false,
                             "move": false,
                             "delete": false,
-                            "labels": false
+                            "labels": false,
+                            "comments.read": false,
+                            "comments.write": false
                         },
                         "contacts": {
                             "read": true,
@@ -130,7 +137,8 @@
                             "move": false,
                             "delete": false,
                             "transfer": false,
-                            "availability": false
+                            "availability": false,
+                            "external_guests": false
                         },
                         "people": {
                             "read": true
@@ -140,20 +148,21 @@
                             "reply": false,
                             "attach": false,
                             "quote": false,
-                            "create": false
+                            "create": false,
+                            "file.initialize": false
                         },
                         "logs": {
                             "read": false
                         },
                         "mail": {
-                            "read": true,
-                            "messages": false,
-                            "attachments": false,
+                            "read": false,
+                            "read_attachments": false,
+                            "save_attachments": false,
                             "flags": false,
                             "move": false,
                             "draft": false,
                             "send": false,
-                            "save": false
+                            "tags": false
                         },
                         "tables": {
                             "read": true,
@@ -192,7 +201,8 @@
                         },
                         "notifications": {
                             "read": false,
-                            "dismiss": false
+                            "dismiss": false,
+                            "send": false
                         },
                         "availability": {
                             "read": false,
@@ -201,6 +211,9 @@
                         "status": {
                             "read": false,
                             "edit": false
+                        },
+                        "news": {
+                            "read": false
                         },
                         "routines": {
                             "prepare": false,
@@ -231,7 +244,15 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
+                                "move_across": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
                                 "restore": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "delete": {
                                     "source": "default",
                                     "groupIds": []
                                 },
@@ -243,15 +264,23 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "delete": {
-                                    "source": "default",
-                                    "groupIds": []
-                                },
                                 "tags": {
                                     "source": "default",
                                     "groupIds": []
                                 },
                                 "comments": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "favorites": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "office_edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "import_url": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -300,6 +329,14 @@
                                     "groupIds": []
                                 },
                                 "labels": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "comments.read": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "comments.write": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -368,6 +405,10 @@
                                 "availability": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "external_guests": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "people": {
@@ -396,6 +437,10 @@
                                 "create": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "file.initialize": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "logs": {
@@ -409,11 +454,11 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "messages": {
+                                "read_attachments": {
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "attachments": {
+                                "save_attachments": {
                                     "source": "default",
                                     "groupIds": []
                                 },
@@ -433,7 +478,7 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "save": {
+                                "tags": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -556,6 +601,10 @@
                                 "dismiss": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "send": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "availability": {
@@ -574,6 +623,12 @@
                                     "groupIds": []
                                 },
                                 "edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                }
+                            },
+                            "news": {
+                                "read": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -604,6 +659,26 @@
                             "count": null
                         },
                         "tasks": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "deck": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "mail": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "tables": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "notes": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "talk": {
                             "mode": "unrestricted",
                             "count": null
                         }
@@ -725,7 +800,8 @@
                         "notifications": false,
                         "availability": false,
                         "status": false,
-                        "routines": true
+                        "routines": true,
+                        "news": false
                     },
                     "eligible": true,
                     "connected": true,
@@ -735,12 +811,16 @@
                             "edit": false,
                             "create": false,
                             "move": false,
+                            "move_across": false,
                             "restore": false,
+                            "delete": false,
                             "share": false,
                             "link": false,
-                            "delete": false,
                             "tags": false,
-                            "comments": false
+                            "comments": false,
+                            "favorites": false,
+                            "office_edit": false,
+                            "import_url": false
                         },
                         "notes": {
                             "read": true,
@@ -755,7 +835,9 @@
                             "edit": false,
                             "move": false,
                             "delete": false,
-                            "labels": false
+                            "labels": false,
+                            "comments.read": false,
+                            "comments.write": false
                         },
                         "contacts": {
                             "read": true,
@@ -776,7 +858,8 @@
                             "move": false,
                             "delete": false,
                             "transfer": false,
-                            "availability": false
+                            "availability": false,
+                            "external_guests": false
                         },
                         "people": {
                             "read": true
@@ -786,20 +869,21 @@
                             "reply": false,
                             "attach": false,
                             "quote": false,
-                            "create": false
+                            "create": false,
+                            "file.initialize": false
                         },
                         "logs": {
                             "read": false
                         },
                         "mail": {
-                            "read": true,
-                            "messages": false,
-                            "attachments": false,
+                            "read": false,
+                            "read_attachments": false,
+                            "save_attachments": false,
                             "flags": false,
                             "move": false,
                             "draft": false,
                             "send": false,
-                            "save": false
+                            "tags": false
                         },
                         "tables": {
                             "read": true,
@@ -838,7 +922,8 @@
                         },
                         "notifications": {
                             "read": false,
-                            "dismiss": false
+                            "dismiss": false,
+                            "send": false
                         },
                         "availability": {
                             "read": false,
@@ -847,6 +932,9 @@
                         "status": {
                             "read": false,
                             "edit": false
+                        },
+                        "news": {
+                            "read": false
                         },
                         "routines": {
                             "prepare": false,
@@ -877,7 +965,15 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
+                                "move_across": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
                                 "restore": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "delete": {
                                     "source": "default",
                                     "groupIds": []
                                 },
@@ -889,15 +985,23 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "delete": {
-                                    "source": "default",
-                                    "groupIds": []
-                                },
                                 "tags": {
                                     "source": "default",
                                     "groupIds": []
                                 },
                                 "comments": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "favorites": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "office_edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "import_url": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -946,6 +1050,14 @@
                                     "groupIds": []
                                 },
                                 "labels": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "comments.read": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "comments.write": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -1014,6 +1126,10 @@
                                 "availability": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "external_guests": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "people": {
@@ -1042,6 +1158,10 @@
                                 "create": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "file.initialize": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "logs": {
@@ -1055,11 +1175,11 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "messages": {
+                                "read_attachments": {
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "attachments": {
+                                "save_attachments": {
                                     "source": "default",
                                     "groupIds": []
                                 },
@@ -1079,7 +1199,7 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "save": {
+                                "tags": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -1202,6 +1322,10 @@
                                 "dismiss": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "send": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "availability": {
@@ -1220,6 +1344,12 @@
                                     "groupIds": []
                                 },
                                 "edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                }
+                            },
+                            "news": {
+                                "read": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -1250,6 +1380,26 @@
                             "count": null
                         },
                         "tasks": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "deck": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "mail": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "tables": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "notes": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "talk": {
                             "mode": "unrestricted",
                             "count": null
                         }
@@ -2074,7 +2224,8 @@
                                     "notifications": false,
                                     "availability": false,
                                     "status": false,
-                                    "routines": true
+                                    "routines": true,
+                                    "news": false
                                 },
                                 "eligible": true,
                                 "connected": true,
@@ -2084,12 +2235,16 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
-                                        "comments": false
+                                        "comments": false,
+                                        "favorites": false,
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -2104,7 +2259,9 @@
                                         "edit": false,
                                         "move": false,
                                         "delete": false,
-                                        "labels": false
+                                        "labels": false,
+                                        "comments.read": false,
+                                        "comments.write": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -2125,7 +2282,8 @@
                                         "move": false,
                                         "delete": false,
                                         "transfer": false,
-                                        "availability": false
+                                        "availability": false,
+                                        "external_guests": false
                                     },
                                     "people": {
                                         "read": true
@@ -2135,20 +2293,21 @@
                                         "reply": false,
                                         "attach": false,
                                         "quote": false,
-                                        "create": false
+                                        "create": false,
+                                        "file.initialize": false
                                     },
                                     "logs": {
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -2187,7 +2346,8 @@
                                     },
                                     "notifications": {
                                         "read": false,
-                                        "dismiss": false
+                                        "dismiss": false,
+                                        "send": false
                                     },
                                     "availability": {
                                         "read": false,
@@ -2196,6 +2356,9 @@
                                     "status": {
                                         "read": false,
                                         "edit": false
+                                    },
+                                    "news": {
+                                        "read": false
                                     },
                                     "routines": {
                                         "prepare": false,
@@ -2226,7 +2389,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2238,15 +2409,23 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
                                             "comments": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "favorites": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2295,6 +2474,14 @@
                                                 "groupIds": []
                                             },
                                             "labels": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.write": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2363,6 +2550,10 @@
                                             "availability": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "external_guests": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "people": {
@@ -2391,6 +2582,10 @@
                                             "create": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "file.initialize": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "logs": {
@@ -2404,11 +2599,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2428,7 +2623,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "save": {
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2551,6 +2746,10 @@
                                             "dismiss": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "send": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "availability": {
@@ -2569,6 +2768,12 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            }
+                                        },
+                                        "news": {
+                                            "read": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2599,6 +2804,26 @@
                                         "count": null
                                     },
                                     "tasks": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "deck": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "mail": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "tables": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "notes": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "talk": {
                                         "mode": "unrestricted",
                                         "count": null
                                     }
@@ -3022,7 +3247,8 @@
                         "notifications": false,
                         "availability": false,
                         "status": false,
-                        "routines": true
+                        "routines": true,
+                        "news": false
                     },
                     "eligible": false,
                     "connected": true,
@@ -3032,12 +3258,16 @@
                             "edit": false,
                             "create": false,
                             "move": false,
+                            "move_across": false,
                             "restore": false,
+                            "delete": false,
                             "share": false,
                             "link": false,
-                            "delete": false,
                             "tags": false,
-                            "comments": false
+                            "comments": false,
+                            "favorites": false,
+                            "office_edit": false,
+                            "import_url": false
                         },
                         "notes": {
                             "read": true,
@@ -3052,7 +3282,9 @@
                             "edit": false,
                             "move": false,
                             "delete": false,
-                            "labels": false
+                            "labels": false,
+                            "comments.read": false,
+                            "comments.write": false
                         },
                         "contacts": {
                             "read": true,
@@ -3073,7 +3305,8 @@
                             "move": false,
                             "delete": false,
                             "transfer": false,
-                            "availability": false
+                            "availability": false,
+                            "external_guests": false
                         },
                         "people": {
                             "read": true
@@ -3083,20 +3316,21 @@
                             "reply": false,
                             "attach": false,
                             "quote": false,
-                            "create": false
+                            "create": false,
+                            "file.initialize": false
                         },
                         "logs": {
                             "read": false
                         },
                         "mail": {
-                            "read": true,
-                            "messages": false,
-                            "attachments": false,
+                            "read": false,
+                            "read_attachments": false,
+                            "save_attachments": false,
                             "flags": false,
                             "move": false,
                             "draft": false,
                             "send": false,
-                            "save": false
+                            "tags": false
                         },
                         "tables": {
                             "read": true,
@@ -3135,7 +3369,8 @@
                         },
                         "notifications": {
                             "read": false,
-                            "dismiss": false
+                            "dismiss": false,
+                            "send": false
                         },
                         "availability": {
                             "read": false,
@@ -3144,6 +3379,9 @@
                         "status": {
                             "read": false,
                             "edit": false
+                        },
+                        "news": {
+                            "read": false
                         },
                         "routines": {
                             "prepare": false,
@@ -3174,7 +3412,15 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
+                                "move_across": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
                                 "restore": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "delete": {
                                     "source": "default",
                                     "groupIds": []
                                 },
@@ -3186,15 +3432,23 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "delete": {
-                                    "source": "default",
-                                    "groupIds": []
-                                },
                                 "tags": {
                                     "source": "default",
                                     "groupIds": []
                                 },
                                 "comments": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "favorites": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "office_edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "import_url": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -3243,6 +3497,14 @@
                                     "groupIds": []
                                 },
                                 "labels": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "comments.read": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "comments.write": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -3311,6 +3573,10 @@
                                 "availability": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "external_guests": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "people": {
@@ -3339,6 +3605,10 @@
                                 "create": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "file.initialize": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "logs": {
@@ -3352,11 +3622,11 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "messages": {
+                                "read_attachments": {
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "attachments": {
+                                "save_attachments": {
                                     "source": "default",
                                     "groupIds": []
                                 },
@@ -3376,7 +3646,7 @@
                                     "source": "default",
                                     "groupIds": []
                                 },
-                                "save": {
+                                "tags": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -3499,6 +3769,10 @@
                                 "dismiss": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "send": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "availability": {
@@ -3517,6 +3791,12 @@
                                     "groupIds": []
                                 },
                                 "edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                }
+                            },
+                            "news": {
+                                "read": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -3547,6 +3827,26 @@
                             "count": null
                         },
                         "tasks": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "deck": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "mail": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "tables": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "notes": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "talk": {
                             "mode": "unrestricted",
                             "count": null
                         }

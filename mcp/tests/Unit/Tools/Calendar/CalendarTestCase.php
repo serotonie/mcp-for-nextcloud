@@ -34,7 +34,7 @@ use OCA\Mcp\Modules\Calendar\Writing\TrashPolicy;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -60,6 +60,8 @@ abstract class CalendarTestCase extends TestCase {
 	protected const NOW = '2026-03-10T12:00:00Z';
 
 	protected FakeCalendarStore $store;
+	/** Complete current Calendar item policy for exclusion consumer tests; null is actual config absence. */
+	protected ?string $eventPolicyRaw = null;
 	/** The resource scope the tools read; unrestricted unless a test restricts a module. */
 	protected ScopeStub $scope;
 	protected FakeCalendarDav $dav;
@@ -86,10 +88,19 @@ abstract class CalendarTestCase extends TestCase {
 	protected array $accountTimezones = [];
 	/** @var list<string> e-mail addresses the availability API gives no verdict for */
 	protected array $unknownEmails = [];
+	/** @var list<string> Calendar grant operations the policy answers true for in the create draft; none by default. */
+	protected array $calendarGrants = ['read', 'create', 'edit', 'delete', 'move', 'transfer', 'availability'];
+	/** Whether reading the Calendar policy fails, as an unreadable policy does. */
+	protected bool $calendarGrantsUnreadable = false;
 	/** Whether the availability API throws. */
 	protected bool $availabilityFails = false;
 	/** E-mail addresses per account id, for the guest list. */
 	protected array $emails = ['alice' => 'alice@example.invalid', 'bob' => 'bob@example.invalid', 'carla' => 'carla@example.invalid', 'dave' => 'dave@example.invalid'];
+
+	/** Opt-in for external guest tests, denied for existing callers. */
+	protected bool $externalGuestsGranted = false;
+	/** @var list<string> Native sharing search hides these account IDs. */
+	protected array $hiddenGuestAccounts = [];
 
 	protected function setUp(): void {
 		$this->store = new FakeCalendarStore();
@@ -118,29 +129,50 @@ abstract class CalendarTestCase extends TestCase {
 		$this->scope = new ScopeStub();
 		$access = ScopeStub::access($this->store, $this->scope);
 		$classification = new Classification();
-		$repository = new EventRepository($this->store, $classification);
+		$repository = new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::fromRaw($this, fn () => $this->eventPolicyRaw));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$builder = new EventBuilder();
 		$relocator = new EventRelocator($access, $this->store, $this->dav, $repository);
 		$guard = new SharedGuard($this->users());
-		$attendees = new AttendeeResolver($this->users());
-		$scheduling = new Scheduling($appConfig);
 		$listCalendars = new ListCalendarsHandler($access);
 		$listEvents = new ListEventsHandler($access, $this->store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger);
-		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $config);
-		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
+		$grants = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class);
+		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && ($operation === 'external_guests' ? $this->externalGuestsGranted : in_array($operation, $this->calendarGrants, true)));
+		$search = $this->createMock(\OCP\Collaboration\Collaborators\ISearch::class);
+		$search->method('search')->willReturnCallback(function (string $term): array {
+			$matches = [];
+			foreach ($this->emails as $uid => $email) {
+				if (!in_array($uid, $this->hiddenGuestAccounts, true) && ($uid === $term || strcasecmp($email, $term) === 0)) {
+					$matches[] = ['value' => ['shareWith' => $uid]];
+				}
+			}
+			return [['exact' => ['users' => $matches]], false];
+		});
+		$accounts = new \OCA\Mcp\Modules\Calendar\Composing\InvitableGuestAccounts($search, $this->users());
+		$attendees = new AttendeeResolver($this->users());
+		$guestChanges = new \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange($attendees, new \OCA\Mcp\Modules\Calendar\Composing\ExternalGuestAdmission($grants, $accounts, $appConfig), $builder);
+		$disclosure = new \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure($grants, $accounts);
+		$scheduling = new Scheduling($appConfig, $disclosure);
+
+		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges, $config);
+		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit(), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $this->dav, $this->store, $repository, $attendees, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges), $guestChanges);
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);
 		$deleteEvent = new DeleteEventDraft($access, $guard, $this->dav, $this->store, $repository, new TrashPolicy($config), $scheduling);
 		$transferEvent = new TransferEventDraft($relocator);
+		$cancellation = \OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $this->dav, $this->store, $repository, $builder,
+			$attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
 		$this->writeHandlers = [
 			'calendar_create_event' => $createEvent,
 			'calendar_update_event' => $updateEvent,
 			'calendar_move_event' => $moveEvent,
 			'calendar_delete_event' => $deleteEvent,
 			'calendar_transfer_event' => $transferEvent,
+			'calendar_cancel_occurrence' => $cancellation,
 		];
-		$calendarManager = $this->createMock(IManager::class);
+		$calendarManager = $this->createMock(AvailabilitySource::class);
 		$calendarManager->method('checkAvailability')->willReturnCallback(function ($start, $end, $organizer, array $emails): array {
 			$this->availabilityAsked[] = [$start->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'), $end->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')];
 			if ($this->availabilityFails) {
@@ -182,14 +214,20 @@ abstract class CalendarTestCase extends TestCase {
 			$moveEvent,
 			$deleteEvent,
 			$transferEvent,
-			$this->approval = new \OCA\Mcp\Modules\Calendar\Approval\CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones),
+			$this->approval = new \OCA\Mcp\Modules\Calendar\Approval\CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones, $disclosure),
+			$cancellation,
 			CalendarAvailabilityFixture::handler($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->users(), $this->createMock(\Psr\Container\ContainerInterface::class), $calendarManager, array_keys($this->emails)),
 			CalendarAvailabilityFixture::suggestion($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->users(), $this->createMock(\Psr\Container\ContainerInterface::class), $calendarManager, array_keys($this->emails)),
 		);
 		$policy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class);
-		$policy->method('granted')->willReturn(true);
-		// The registry admits a tool through grantedAny (its operation, or its grantAnyOf alternatives).
-		$policy->method('grantedAny')->willReturn(true);
+		$policy->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool =>
+			$operation === 'external_guests' ? $this->externalGuestsGranted : in_array($operation, $this->calendarGrants, true));
+		$policy->method('grantedAny')->willReturnCallback(function (string $uid, string $module, array $operations): bool {
+			if ($this->calendarGrantsUnreadable) {
+				throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('unreadable');
+			}
+			return array_intersect($operations, $this->calendarGrants) !== [];
+		});
 		$apps = $this->createMock(\OCP\App\IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$this->registry = new \OCA\Mcp\Mcp\Tools\ToolRegistry(
@@ -225,7 +263,7 @@ abstract class CalendarTestCase extends TestCase {
 	 *
 	 * @return IUserManager double
 	 */
-	private function users(): IUserManager {
+	protected function users(): IUserManager {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(function ($uid): ?IUser {
 			$names = ['alice' => 'Alice Silva', 'bob' => 'Roberto Almeida', 'carla' => 'Carla Dias', 'dave' => 'Dave Lima'];

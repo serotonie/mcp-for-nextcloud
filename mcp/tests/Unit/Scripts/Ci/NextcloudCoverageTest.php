@@ -25,13 +25,24 @@ final class NextcloudCoverageTest extends TestCase {
 			self::assertMatchesRegularExpression('/^nextcloud:' . $cell[1] . '\.[0-9.]+-apache@sha256:[0-9a-f]{64}$/', $cell[3]);
 			self::assertTrue($cell[2] === 'sqlite' ? trim($cell[4]) === "''" : preg_match('/@sha256:[0-9a-f]{64}$/', trim($cell[4])) === 1);
 		}
-		foreach (['DECK', 'MAIL', 'TABLES', 'FORMS', 'POLLS', 'COLLECTIVES'] as $app) {
+		foreach (['DECK', 'MAIL', 'TABLES', 'FORMS', 'POLLS', 'COLLECTIVES', 'NEWS'] as $app) {
 			self::assertStringContainsString("MCP_IT_WITH_$app: '1'", $workflow);
 		}
 		$unit = (string)file_get_contents(dirname(__DIR__, 5) . '/.github/workflows/tests.yml');
 		foreach (['8.2', '8.3', '8.4', '8.5', 'oracle', 'recordings', 'dev', 'supported', 'legacy-libxml'] as $kept) {
 			self::assertStringContainsString($kept, $unit);
 		}
+	}
+
+	/** @return void The additional 1.5.0 upgrades use the same pinned images and run the native upgrade proof. */
+	public function testCalendarUpgradeUsesTheExistingPinsOnBothMajors(): void {
+		$workflow = (string)file_get_contents(dirname(__DIR__, 5) . '/.github/workflows/integration.yml');
+		preg_match_all("/- nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)/", $workflow, $main);
+		preg_match_all("/- mode: upgrade\s+baseline: v1\.5\.0\s+cell:\s+nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)\s+probe: calendar-fold/", $workflow, $added);
+		self::assertSame(TestedNextcloud::MAJORS, $added[1]);
+		self::assertSame(array_slice($main, 1), array_slice($added, 1));
+		self::assertStringContainsString("MCP_IT_BASELINE: v1.2.5", $workflow);
+		self::assertStringContainsString("'--filter ReleaseUpgradeTest'", $workflow);
 	}
 
 	/** @return void Default app selectors return the exact same approved pins for the remaining server majors. */

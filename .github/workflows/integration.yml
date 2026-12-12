@@ -4,12 +4,13 @@
 # Verification-only CI: installs the app into a disposable official Nextcloud container next to a disposable
 # database, through the server's own installer (fresh) or upgrade (from the released baseline), and runs the
 # integration suite in mcp/tests/Integration with two real database sessions and real core events. Deck, Mail, Tables,
-# Forms, Polls and Collectives opt-ins run alongside Groupfolders, external storage, Talk and Notes exclusion fixtures.
+# Forms, Polls, Collectives and News opt-ins run alongside Groupfolders, external storage, Talk and Notes exclusion fixtures.
 # Images, actions and the PHPUnit PHAR are pinned by digest, commit or checksum. It never publishes, releases or uploads anything but test logs.
 
 name: Integration
 
-# Eight verification jobs: NC34–35 on MariaDB, plus NC35 on PostgreSQL and SQLite, fresh and upgrade.
+# Ten verification jobs: NC34–35 on MariaDB, plus NC35 on PostgreSQL and SQLite, fresh and upgrade;
+# two additional MariaDB upgrade probes cover the v1.5.0 baseline.
 # Branches other than main run through a pull request or by hand.
 on:
   push:
@@ -28,9 +29,9 @@ concurrency:
 
 jobs:
   integration:
-    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}
+    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || '' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -53,6 +54,23 @@ jobs:
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: ''
             mail_version: '5.13.5'
+        include:
+          - mode: upgrade
+            baseline: v1.5.0
+            cell:
+              nc: '34'
+              db: mariadb
+              nc_image: nextcloud:34.0.4-apache@sha256:0e5688ba0988b9112cf03f9c6bab53eccb466d278435f6596f16c1f25acacf74
+              db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
+              probe: calendar-fold
+          - mode: upgrade
+            baseline: v1.5.0
+            cell:
+              nc: '35'
+              db: mariadb
+              nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
+              db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
+              probe: calendar-fold
     env:
       MCP_IT_NC: ${{ matrix.cell.nc }}
       MCP_IT_NC_IMAGE: ${{ matrix.cell.nc_image }}
@@ -69,6 +87,8 @@ jobs:
       MCP_IT_WITH_FORMS: '1'
       MCP_IT_WITH_POLLS: '1'
       MCP_IT_WITH_COLLECTIVES: '1'
+      MCP_IT_WITH_NEWS: '1'
+      MCP_IT_NEWS_RELEASE: ${{ matrix.cell.nc == '34' && matrix.mode == 'upgrade' && '29.0.0' || '' }}
       HARNESS: mcp/tests/Integration/ci/harness.sh
     steps:
       - name: Check out the repository with its tags
@@ -83,6 +103,8 @@ jobs:
           extensions: mbstring, intl, gd, zip, sqlite3
           coverage: none
       - name: Build the packages with the official script
+        env:
+          MCP_IT_BASELINE: ${{ matrix.baseline || env.MCP_IT_BASELINE }}
         run: sh "$HARNESS" packages
       - name: Fetch the pinned PHPUnit PHAR
         run: sh "$HARNESS" tools
@@ -98,11 +120,13 @@ jobs:
         run: sh "$HARNESS" install-app
       - name: Create fixture users and groups
         run: sh "$HARNESS" fixtures
-      - name: Provision native apps and all six optional app fixtures
+      - name: Provision native apps and optional app fixtures
         run: sh "$HARNESS" provision
       - name: Record the runtime
         run: sh "$HARNESS" report
       - name: Run the integration suite
+        env:
+          MCP_IT_PHPUNIT_ARGS: ${{ matrix.cell.probe == 'calendar-fold' && '--filter ReleaseUpgradeTest' || '' }}
         run: sh "$HARNESS" test
       - name: Collect logs
         if: always()
@@ -111,7 +135,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}
+          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || '' }}
           path: ${{ runner.temp }}/mcp-it/artifacts
           if-no-files-found: ignore
           retention-days: 14

@@ -21,6 +21,16 @@
                             "destructiveHint": false,
                             "idempotentHint": true,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/cloud-status-v1.html",
+                                "visibility": [
+                                    "model",
+                                    "app"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/cloud-status-v1.html"
                         }
                     },
                     {
@@ -34,7 +44,7 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 64,
-                                    "description": "Module to detail, as named in the list: files, notes, calendar, contacts, tasks, deck, talk, people, logs. Only the modules available to this user are accepted."
+                                    "description": "Module to detail, as named in the list: files, notes, calendar, contacts, tasks, deck, talk, people, logs, mail, tables, forms, polls, collectives, activity, notifications, availability, status, routines. Only the modules available to this user are accepted."
                                 },
                                 "tool": {
                                     "type": "string",
@@ -51,6 +61,13 @@
                             "destructiveHint": false,
                             "idempotentHint": true,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "visibility": [
+                                    "model"
+                                ]
+                            }
                         }
                     },
                     {
@@ -116,6 +133,15 @@
                             "destructiveHint": true,
                             "idempotentHint": false,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -160,6 +186,15 @@
                             "destructiveHint": true,
                             "idempotentHint": false,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     }
                 ]

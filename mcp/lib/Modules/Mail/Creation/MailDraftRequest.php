@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 
 /**
  * The draft a call asks for, what the request of the issue names ("create a draft in the user's Drafts folder"): the
- * recipients (To, Cc, Bcc), the subject and a body: plain text by default or sanitized HTML. No attachment or other sender.
+ * recipients (To, Cc, Bcc), the subject and a body: plain text by default or sanitized HTML, with optional Files attachments or reply headers. No other sender.
  *
  * Recipients are plain addresses only, so the list the Mail app parses (OCA\Mail\AddressList::parse()) is exactly the one
  * the plan shows: no display name, comma or group syntax can turn one entry into several or none. The subject is one line;
@@ -40,6 +40,9 @@ final class MailDraftRequest {
 	 * @param string $body plain text or sanitized HTML
 	 * @param bool $html whether the native draft is HTML
 	 * @param array<string,mixed> $htmlDetails HTML preview and removal report
+	 * @param string|null $inReplyTo normalized reply Message-ID
+	 * @param list<string> $attachmentPaths Requested Files paths
+	 * @param list<array<string,mixed>> $attachmentFiles Authorized metadata snapshots
 	 * @return void
 	 */
 	private function __construct(
@@ -49,6 +52,8 @@ final class MailDraftRequest {
 		public readonly bool $html = false,
 		public readonly array $htmlDetails = [],
 		public readonly ?string $inReplyTo = null,
+		public readonly array $attachmentPaths = [],
+		public readonly array $attachmentFiles = [],
 	) {
 	}
 
@@ -97,7 +102,11 @@ final class MailDraftRequest {
 			}
 			$reply = '<' . $matches[1] . '>';
 		}
-		return new self($recipients, $subject, $body, $arguments['html'] ?? false, [], $reply);
+		$paths = \OCA\Mcp\Modules\Mail\Attaching\MailFileArguments::paths($arguments);
+		if ($reply !== null && $paths !== []) {
+			throw new ArgumentValidationException('Invalid argument: attachments', 'attachments', MailDraftMessages::replyAttachmentsUnsupported());
+		}
+		return new self($recipients, $subject, $body, $arguments['html'] ?? false, [], $reply, $paths);
 	}
 
 	/**
@@ -113,7 +122,12 @@ final class MailDraftRequest {
 		}
 		$result = $sanitizer->sanitize($this->body);
 		return new self($this->recipients, $this->subject, $result['body'], true,
-			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->inReplyTo);
+			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->inReplyTo, $this->attachmentPaths, $this->attachmentFiles);
+	}
+
+	/** @param list<array<string,mixed>> $files Authorized attachment snapshots. @return self Draft with the exact files covered by confirmation. */
+	public function withFiles(array $files): self {
+		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->inReplyTo, $this->attachmentPaths, $files);
 	}
 
 	/**

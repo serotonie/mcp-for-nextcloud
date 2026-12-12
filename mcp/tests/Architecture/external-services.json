@@ -7,6 +7,7 @@
 	"OCP\\Files\\IRootFolder",
 	"OCP\\Config\\IUserConfig",
 	"OCP\\IDBConnection",
+	"OCP\\Defaults",
 	"OCP\\AppFramework\\Utility\\ITimeFactory",
 	"OCP\\IAppConfig",
 	"OCP\\IUserManager",
@@ -29,5 +30,9 @@
 	"OCP\\Security\\Bruteforce\\IThrottler",
 	"OCP\\Files\\Lock\\ILockManager",
 	"OCP\\L10N\\IFactory",
-	"OCP\\Notification\\IManager"
+	"OCP\\Notification\\IManager",
+	"OCP\\Security\\ICrypto",
+	"OCP\\ITagManager",
+	"OCP\\Comments\\ICommentsManager",
+	"OCP\\Http\\Client\\IClientService"
 ]

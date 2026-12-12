@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
+use UnexpectedValueException;
 
 /**
  * Read-only boundary to own accounts and native Mail delegations with at least one explicitly authorized folder.
@@ -87,6 +88,9 @@ class MailGateway {
 	public function mailboxes(string $userId, object $account): array {
 		$rows = [];
 		foreach ($this->services->mailboxMapper($userId)->findAll($account) as $mailbox) {
+			if ((int)$mailbox->getAccountId() !== (int)$account->getId()) {
+				throw new UnexpectedValueException('Inconsistent native Mail folder parent');
+			}
 			if ((string)$account->getUserId() !== $userId
 				&& !$this->services->delegatedFolders($userId)->allows($userId, $account, $mailbox)) {
 				continue;
@@ -106,6 +110,9 @@ class MailGateway {
 
 	private function hasDelegatedFolder(string $userId, object $account): bool {
 		foreach ($this->services->mailboxMapper($userId)->findAll($account) as $mailbox) {
+			if ((int)$mailbox->getAccountId() !== (int)$account->getId()) {
+				throw new UnexpectedValueException('Inconsistent native Mail folder parent');
+			}
 			if ($this->services->delegatedFolders($userId)->allows($userId, $account, $mailbox)) {
 				return true;
 			}

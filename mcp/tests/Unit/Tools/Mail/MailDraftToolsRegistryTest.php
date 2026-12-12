@@ -38,7 +38,7 @@ final class MailDraftToolsRegistryTest extends TestCase {
 		$this->assertContains('draft', GrantCatalog::CATALOG['mail']);
 		$this->assertFalse(GrantPolicy::defaultGranted('mail', 'draft'));
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'attachments', 'flags', 'move'] as $operation) {
+		foreach (['read', 'read_attachments', 'flags', 'move'] as $operation) {
 			$policy->setGrant('alice', 'mail', $operation, true);
 		}
 		$this->assertFalse($policy->granted('alice', 'mail', 'draft'));
@@ -51,8 +51,8 @@ final class MailDraftToolsRegistryTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheDraftGrantOpensOnlyTheDraftTool(): void {
-		$this->assertNotContains(self::TOOL, $this->listed(['messages' => true, 'attachments' => true, 'flags' => true, 'move' => true]));
-		$this->assertSame(['mail_list_accounts', 'mail_list_mailboxes', self::TOOL], $this->listed(['draft' => true]));
+		$this->assertNotContains(self::TOOL, $this->listed(['read' => true, 'read_attachments' => true, 'flags' => true, 'move' => true]));
+		$this->assertSame([self::TOOL], $this->listed(['draft' => true]));
 	}
 
 	/**
@@ -66,7 +66,7 @@ final class MailDraftToolsRegistryTest extends TestCase {
 		$this->assertFalse($tool['annotations']['readOnlyHint'] ?? false);
 		$this->assertArrayHasKey('confirm', (array)$tool['inputSchema']['properties']);
 		$this->assertArrayHasKey(PlanState::ARGUMENT, (array)$tool['inputSchema']['properties']);
-		$this->assertArrayNotHasKey('attachments', (array)$tool['inputSchema']['properties'], 'no attachment: not asked for');
+		$this->assertArrayHasKey('attachments', (array)$tool['inputSchema']['properties'], 'Files attachments require their separate grant');
 
 		[$denied] = $this->registry(['move' => true]);
 		$this->expectException(UnknownToolException::class);

@@ -14,6 +14,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
 use OCA\Mcp\Tests\Unit\Tools\FakeTree;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
@@ -112,6 +113,11 @@ abstract class FilesToolsTestCase extends TestCase {
 		return $root;
 	}
 
+	/** @return string Guide notes with all Files tools visible */
+	protected function filesGuideNotes(): string {
+		return implode("\n", ToolGuideNote::visible($this->module->guideNotes(), $this->module->definitions()));
+	}
+
 	protected function setUp(): void {
 		$this->tree = new FakeTree($this);
 		$this->tree->addFolder('/alice/files/Documentos');
@@ -198,11 +204,11 @@ abstract class FilesToolsTestCase extends TestCase {
 			$this->visibilityGuard,
 			...$this->sharing($urls),
 			creation: new FileCreation($access, new SharedWriteGuard($access), $checkout, $this->filenames,
-				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class))),
+				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), exclusive: $this->tree->exclusiveCreation($config)),
 			locks: $locks,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
-			editFile: new EditFileHandler($extractor, $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
-			replaceFile: new ReplaceFileHandler($extractor, $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
 			restoreVersion: new RestoreVersionHandler($access, $guard, $gate, $locks, $this->visibilityGuard),
 		);
 	}
@@ -242,7 +248,10 @@ abstract class FilesToolsTestCase extends TestCase {
 		$groups->method('getUserGroupIds')->willReturnCallback(fn (IUser $user): array => array_keys(array_filter(
 			$this->groups, fn (array $group): bool => in_array($user->getUID(), $group['members'], true))));
 		$manager = $this->shares->manager();
-		$access = new \OCA\Mcp\Modules\Files\Sharing\ShareAccess($manager, $this->sharePolicy, $this->visibilityGuard ?? $this->shares->guardShowingAll());
+		$talk = $this->createMock(\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class);
+		$talk->method('allows')->willReturn(true);
+		$roomShares = new \OCA\Mcp\Modules\Files\Sharing\RoomShareScope($talk);
+		$access = new \OCA\Mcp\Modules\Files\Sharing\ShareAccess($manager, $this->sharePolicy, $this->visibilityGuard ?? $this->shares->guardShowingAll(), $roomShares);
 		$recipients = new \OCA\Mcp\Modules\Files\Sharing\ShareRecipientResolver($accounts, $groups);
 		$formatter = new \OCA\Mcp\Modules\Files\Sharing\ShareFormatter($recipients, $urls);
 		$this->shareLogger = $this->createMock(\Psr\Log\LoggerInterface::class);
@@ -256,7 +265,7 @@ abstract class FilesToolsTestCase extends TestCase {
 				new \OCA\Mcp\Modules\Files\Sharing\RecipientShareChange($access, $rules, $expiry, $manager, $zones),
 				new \OCA\Mcp\Modules\Files\Sharing\LinkShareChange($access, $rules, $expiry, $manager, $zones),
 				new \OCA\Mcp\Modules\Files\Sharing\ShareCoreWrite($manager, $this->shareLogger)),
-			'shareRemover' => new \OCA\Mcp\Modules\Files\Sharing\ShareRemover($access, $recipients, $manager, $this->shareLogger, $states),
+			'shareRemover' => new \OCA\Mcp\Modules\Files\Sharing\ShareRemover($access, $recipients, $manager, $this->shareLogger, $states, $roomShares),
 		];
 	}
 

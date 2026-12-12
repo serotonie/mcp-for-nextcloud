@@ -1,0 +1,41 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>MCP connection status</title>
+	<style>
+<!-- mcp:styles -->
+		#mcp-status-check { justify-self: start; }
+		#mcp-status-check svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="MCP connection status">MCP connection status</h1>
+		</div>
+		<p class="mcp-muted" id="mcp-status-text" role="status">Checking the MCP connection…</p>
+		<button id="mcp-status-check" type="button" disabled>
+			<!-- MDI refresh by Pictogrammers (Apache-2.0), adapted with accessible markup. -->
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg>
+			<span data-i18n="Check again">Check again</span>
+		</button>
+	</main>
+	<template id="mcp-status-states">
+		<span data-state="pending" data-i18n="Checking the MCP connection…"></span>
+		<span data-state="available" data-i18n="MCP connection available"></span>
+		<span data-state="unavailable" data-i18n="Could not check the MCP connection."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

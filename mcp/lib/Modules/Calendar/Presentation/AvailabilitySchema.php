@@ -12,7 +12,7 @@ use OCA\Mcp\Mcp\Tools\ToolDefinition;
 /** The bounded single-window availability input, separate from event creation. */
 final class AvailabilitySchema {
 	/** Guide and tool description are fixed English text, as for the existing tool catalog. */
-	public const NOTE = 'Checks one 15–240 minute window for up to 20 exact local account IDs, with an explicit IANA timezone and ISO timestamps with offsets. Returns only free, busy or unknown, never appointment details. The authenticated user\'s own calendar is included only when their account ID is listed in participants. External, ambiguous, missing or uncheckable participants are unknown, never free. Collection-restricted Calendar access is refused because the native free/busy API cannot preserve that restriction. The explicit window has no search horizon; past or distant dates use the native result. No reservation, invitation or other write is made.';
+	public const NOTE = 'Checks one 15–240 minute window for up to 20 exact local account IDs, with an explicit IANA timezone and ISO timestamps with offsets. Use this to check a specific proposed slot. For availability across a day or period, call calendar_suggest_times once with the entire requested horizon and working interval, without splitting the request into separate checks. Returns only free, busy or unknown, never appointment details. The authenticated user\'s own calendar is included only when their account ID is listed in participants. External, ambiguous, missing or uncheckable participants are unknown, never free. Collection-restricted Calendar access is refused because the native free/busy API cannot preserve that restriction. The explicit window has no search horizon; past or distant dates use the native result. No reservation, invitation or other write is made.';
 
 	/** Static definitions only. */
 	private function __construct() {}
@@ -24,7 +24,7 @@ final class AvailabilitySchema {
 			'start' => CalendarSchema::date('Inclusive ISO timestamp with Z or an explicit offset.'),
 			'end' => CalendarSchema::date('Exclusive ISO timestamp with Z or an explicit offset, 15–240 minutes after start.'),
 			'timezone' => CalendarSchema::text('Explicit IANA timezone used to display the window; offsets define the instants, including daylight-saving overlaps.', 1, 64),
-		], ['participants', 'start', 'end', 'timezone'], grantAnyOf: ['availability']);
+		], ['participants', 'start', 'end', 'timezone'], grantAnyOf: ['availability'], ui: AvailabilityView::ui());
 	}
 
 	/** @return array<string, mixed> exact bounded account IDs shared by both availability reads */

@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\MailCardSourceSteps;
 use OCA\Mcp\Modules\Mail\Presentation\MailAttachmentMessages;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
@@ -43,7 +44,7 @@ final class MailCardSourceStepsTest extends TestCase {
 			'to' => [['Alice', 'alice@example.com'], ['Bruno', 'bruno@example.com']],
 			'attachmentList' => [['id' => '2', 'fileName' => 'pedido.pdf', 'mime' => 'application/pdf', 'size' => 590]]]);
 		$this->policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		$this->policy->setGrant('alice', 'mail', 'messages', true);
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('5.10.11');
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'mail' && $this->appEnabled);
@@ -51,7 +52,7 @@ final class MailCardSourceStepsTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$config = $this->createStub(IConfig::class);
 		$config->method('getUserValue')->willReturn('UTC');
-		$reading = new MailMessageReading($this->mail, new MailGateway($this->mail), new UserTimezone($config), FakeMailLinks::create($this));
+		$reading = new MailMessageReading($this->mail, new MailGateway($this->mail), new MailMessageGateway($this->mail), new UserTimezone($config), FakeMailLinks::create($this));
 		$this->source = new MailCardSourceSteps(new ToolAccess($this->policy, $apps, $users, null, MailTestModule::capabilities($apps)), $reading);
 	}
 
@@ -92,7 +93,7 @@ final class MailCardSourceStepsTest extends TestCase {
 	/** @return array<string, array{\Closure(self): void}> the registry gates of mail_read_message */
 	public static function refusedByTheRegistry(): array {
 		return [
-			'mail.messages not granted' => [static function (self $test): void { $test->policy->setGrant('alice', 'mail', 'messages', false); }],
+			'mail.read not granted' => [static function (self $test): void { $test->policy->setGrant('alice', 'mail', 'read', false); }],
 			'Mail app off for the actor' => [static function (self $test): void { $test->appEnabled = false; }],
 		];
 	}

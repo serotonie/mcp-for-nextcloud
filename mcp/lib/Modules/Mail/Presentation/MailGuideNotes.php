@@ -11,8 +11,17 @@ final class MailGuideNotes {
 	/** Static guide construction only. */
 	private function __construct() {}
 
-	/** @return list<string> the unchanged Mail behavior notes */
+	/** @return list<string> Mail behavior notes */
 	public static function notes(): array {
-		return [...MailMessages::GUIDE_NOTES, ...MailAttachmentMessages::GUIDE_NOTES, ...MailFlagMessages::GUIDE_NOTES, ...MailMoveMessages::GUIDE_NOTES, ...MailDraftMessages::GUIDE_NOTES, ...MailSendMessages::GUIDE_NOTES, ...MailSaveMessages::guideNotes()];
+		return ['When the administrator enables chat views and the client supports MCP Apps, the chat can display the Mail write plan and its receipt. Keep the readable text, including limits on what the send receipt proves. Ask for approval in chat.', ...MailMessages::SCOPE_GUIDE_NOTES, ...MailMessages::GUIDE_NOTES, ...MailAttachmentMessages::GUIDE_NOTES, ...MailFlagMessages::GUIDE_NOTES, ...MailMoveMessages::GUIDE_NOTES, ...MailDraftMessages::GUIDE_NOTES, ...MailSendMessages::GUIDE_NOTES, ...MailSaveMessages::guideNotes(), ...MailReplyMessages::GUIDE_NOTES, ...MailTagMessages::GUIDE_NOTES, ...self::draftDeliveryNotes()];
 	}
+	/** @return list<string> Native limits of sending and threading drafts. */
+	private static function draftDeliveryNotes(): array {
+		return [
+			'Mail permissions are mail.read for accounts, folders and messages, mail.read_attachments for attachment text, mail.save_attachments for saving attachments to Files, mail.flags, mail.move, mail.draft and mail.send. Mail tags remain a separate opt-in. Copying Files into drafts still requires files.read and Mail 5.12.5 or later.',
+			'Use mail_send_draft with the synchronized message ID from the account’s Drafts folder. It needs mail.send and mail.read and a confirmed plan. Mail stages the draft in the Outbox and attempts immediate delivery once. Check Sent and Outbox after an uncertain outcome. Use Mail for local, signed, encrypted, threaded or unsupported MIME drafts, drafts sent from an alias or with Reply-To or read-receipt headers, and drafts that exceed the message read limit.',
+			'Use mail_reply_message to send a threaded reply, or mail_create_draft with in_reply_to to save one without attachments. The pinned Mail versions drop threading headers from attachment-bearing local drafts, so reply references cannot be combined with Files attachments.',
+		];
+	}
+
 }

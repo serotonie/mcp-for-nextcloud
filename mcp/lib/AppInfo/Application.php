@@ -7,8 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\AppInfo;
 
+use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionExclusionStore, CollectionResources, NativeCollectionResources};
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Excluding\{ItemProtectionDirectory, ItemProtectionDirectoryFacade, ItemProtectionSnapshotReader};
+use OCA\Mcp\Access\Excluding\Personal\{PersonalMarks, PersonalMarksFacade};
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider;
+use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, CalendarOccurrenceProtectionProvider};
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, InstanceBranding};
+use OCA\Mcp\Mcp\Confirmation\WriteReceiptLinks;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
+use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Mcp\Resources\ResourceRegistry;
@@ -20,6 +29,7 @@ use OCA\Mcp\Modules\Talk\TalkModule;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Notes\NotesModule;
 use OCA\Mcp\Modules\Status\StatusModule;
+use OCA\Mcp\Modules\Theming\Integration\ThemingBranding;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ModuleRegistrations;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
@@ -28,7 +38,9 @@ use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\Defaults;
 use OCP\Files\IRootFolder;
+use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
@@ -59,6 +71,7 @@ class Application extends App implements IBootstrap {
 		\OCA\Mcp\Modules\Notifications\NotificationsModule::class,
 		\OCA\Mcp\Modules\Availability\AvailabilityModule::class,
 		StatusModule::class,
+		\OCA\Mcp\Modules\News\NewsModule::class,
 		\OCA\Mcp\Modules\Routines\RoutinesModule::class,
 	];
 
@@ -88,6 +101,15 @@ class Application extends App implements IBootstrap {
 		}
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\WriteVisibility::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\WriteVisibility => $c->get(VisibilityGuard::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ActorRoot::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Platform\FileAccess\ActorRoot($c->get(\OCP\Files\IRootFolder::class), $c->get(IUserSession::class)));
+		$context->registerService(CollectionExclusions::class, static fn (ContainerInterface $c): CollectionExclusions => $c->get(CollectionExclusionStore::class));
+		$context->registerService(CollectionResources::class, static fn (ContainerInterface $c): CollectionResources => $c->get(NativeCollectionResources::class));
+		$context->registerService(PersonalMarks::class, static fn (ContainerInterface $c): PersonalMarks => $c->get(PersonalMarksFacade::class));
+		$context->registerService(ItemProtectionDirectory::class, static fn (ContainerInterface $c): ItemProtectionDirectory => $c->get(ItemProtectionDirectoryFacade::class));
+
+		$context->registerService(ItemProtectionSnapshotReader::class, static fn (ContainerInterface $c): ItemProtectionSnapshotReader => new ItemProtectionSnapshotReader(
+			$c->get(PolicyWriter::class), [$c->get(CardProtectionReadProvider::class), $c->get(CalendarEventProtectionProvider::class), $c->get(CalendarOccurrenceProtectionProvider::class)],
+		));
+
 		// The tools read the resource scope from the policy snapshot of their operation.
 		$context->registerService(\OCA\Mcp\Access\ResourceScope\ScopeReader::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\ResourceScope\ScopeReader => $c->get(\OCA\Mcp\Access\Grants\GrantPolicy::class));
 		// The Files scope step of the structured-reference filter: the user's Files resource scope of the operation.
@@ -102,7 +124,10 @@ class Application extends App implements IBootstrap {
 			$c->get(LoggerInterface::class),
 			$c->get(GuestRestrictions::class),
 			$c->get(CapabilityRegistry::class),
+			$c->get(WriteReceiptLinks::class),
 		));
+		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
+			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));
 		$context->registerService(ResourceRegistry::class, static fn (ContainerInterface $c): ResourceRegistry => new ResourceRegistry(
 			$c->get(ToolRegistry::class),
 			$c->get(GrantPolicy::class),
@@ -116,15 +141,20 @@ class Application extends App implements IBootstrap {
 			// nc://files answers to the Files gate, the resource scope included; nc://notes keeps the plain guard (D4).
 			$c->get(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
 			$c->get(GuestRestrictions::class),
+			$c->get(ChatAppResources::class),
 		));
 		$context->registerService(McpProtocol::class, static fn (ContainerInterface $c): McpProtocol => new McpProtocol(
 			$c->get(ToolRegistry::class),
 			$c->get(PromptCatalog::class),
 			$c->get(GrantPolicy::class),
 			$c->get(LoggerInterface::class),
-			$c->get(IAppManager::class),
+			$c->get(ServerIdentity::class),
 			$c->get(ResourceRegistry::class),
+			$c->get(ChatAppsNegotiation::class),
 		));
+		foreach ([\OCP\App\Events\AppEnableEvent::class, \OCP\App\Events\AppDisableEvent::class, \OCP\App\Events\AppUpdateEvent::class] as $event) {
+			$context->registerEventListener($event, \OCA\Mcp\Settings\Integration\AppReadAvailabilityListener::class);
+		}
 	}
 
 	/** @param IBootContext $context unused; the app needs no boot-time work */

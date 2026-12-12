@@ -16,6 +16,7 @@ final class TasksGuideNotes {
 	/** @return list<string> task behavior and confirmation notes in published order */
 	public static function notes(): array {
 		return [
+			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the task write plan and its receipt with the visible field changes. Ask for approval in chat.',
 			'Task calendars support VTODO. These tools use core CalDAV and work even without the '
 				. 'Tasks app; list task calendars before addressing a task by UID.',
 			'Undated tasks are included. Completed tasks are hidden by default in listings. '
@@ -49,6 +50,9 @@ final class TasksGuideNotes {
 				. 'disabled.',
 			'Deletion uses the native calendar trash and is refused when calendar retention is '
 				. 'zero. The result confirms recovery through the calendar trash.',
+			'tasks_create_task and tasks_edit_task accept alarms relative to DUE or DTSTART, or at an absolute time. A relative alarm requires its anchor date. '
+				. 'Providing alarms replaces all reminders, [] removes them and omitting it preserves existing reminders. Without an alarm description, the task title is used; '
+				. 'an empty title falls back to "Task reminder".',
 		];
 	}
 }

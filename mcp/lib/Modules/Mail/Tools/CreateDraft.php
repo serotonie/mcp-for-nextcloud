@@ -33,6 +33,7 @@ final class CreateDraft implements WriteTool {
 			'html' => ['type' => 'boolean', 'default' => false, 'description' => 'Create a sanitized HTML draft instead of plain text. Images are forbidden; no account signature is added.'],
 			'in_reply_to' => ['type' => 'string', 'maxLength' => 900, 'description' => 'Optional RFC Message-ID of the message being answered, from mail_read_message result message.messageId (not its numeric id). Sets In-Reply-To and References on the draft.'],
 			'plan_state' => MailSchema::planState(),
+			'attachments' => MailSchema::attachmentPaths(),
 		], ['account_id'], null, [], false);
 	}
 

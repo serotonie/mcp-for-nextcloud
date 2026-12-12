@@ -36,12 +36,19 @@ class MailDraftPlan {
 	 *
 	 * @param PlanState $states the instance's plan states
 	 * @param GrantPolicy $grants who may read what, for the account address and the folder path
+	 * @param \OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles $files Protected attachment preparation
 	 * @return void
 	 */
 	public function __construct(
 		private PlanState $states,
 		private GrantPolicy $grants,
+		private \OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles $files,
 	) {
+	}
+
+	/** @param string $userId Actor. @param MailDraftRequest $draft Requested draft. @return MailDraftRequest Draft with currently admitted attachment metadata. */
+	public function withFiles(string $userId, MailDraftRequest $draft): MailDraftRequest {
+		return $draft->withFiles($this->files->preview($userId, $draft->attachmentPaths));
 	}
 
 	/**
@@ -64,7 +71,8 @@ class MailDraftPlan {
 			'action' => self::TOOL,
 			'target' => $target,
 			'draft' => $draft->recipients + ['subject' => $draft->subject, 'body' => $draft->body, 'html' => $draft->html]
-				+ ($draft->inReplyTo !== null ? ['inReplyTo' => $draft->inReplyTo] : []) + $draft->htmlDetails,
+				+ ($draft->inReplyTo !== null ? ['inReplyTo' => $draft->inReplyTo] : []) + $draft->htmlDetails
+				+ ($draft->attachmentFiles === [] ? [] : ['attachments' => $draft->attachmentFiles]),
 			'message' => CommonMessages::planNothingChanged(),
 			'notes' => [MailDraftMessages::notSent(), MailDraftMessages::eachConfirmCreates(),
 				...($draft->html ? [MailDraftMessages::htmlAlternative(), MailDraftMessages::htmlSignature()] : [])],
@@ -90,6 +98,7 @@ class MailDraftPlan {
 			'subject' => $draft->subject,
 			'body' => hash('sha256', $draft->body),
 			'html' => $draft->html,
+			...($draft->attachmentFiles === [] ? [] : ['attachments' => $draft->attachmentFiles]),
 		] + ($draft->inReplyTo !== null ? ['inReplyTo' => $draft->inReplyTo] : []));
 	}
 }

@@ -39,6 +39,16 @@ final class FilesToolCatalog {
 		Tools\ReadComments::class,
 		Tools\SetTag::class,
 		Tools\AddComment::class,
+		Tools\ListVisibleTags::class,
+		Tools\SearchByTag::class,
+		Tools\ListFavorites::class,
+		Tools\SetFavorite::class,
+		Tools\HashFile::class,
+		Tools\OfficeDocxReplace::class,
+		Tools\ReplacePptxText::class,
+		Tools\SetXlsxCells::class,
+		Tools\ImportAttachment::class,
+		Tools\ReplaceWithAttachment::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

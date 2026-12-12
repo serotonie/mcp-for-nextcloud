@@ -1,9 +1,9 @@
 {
   "upstream": "sintax-tech/mcp-for-nextcloud",
   "branch": "main",
-  "tag": "v1.4.0",
-  "commit": "b3220e96c4f0674d323f99c7c75eedd2fc47cdfa",
+  "tag": "v1.7.0",
+  "commit": "316fa87d47ba23dc21f87ad29d197f41ed2534a9",
   "extensionApi": 1,
-  "revision": 8,
+  "revision": 1,
   "publication": "unreleased"
 }

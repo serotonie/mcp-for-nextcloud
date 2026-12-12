@@ -36,15 +36,17 @@ final class CalendarPlanRenderer implements RendersPlans {
 	public function renderPlan(string $tool, array $plan): ?string {
 		try {
 			$action = (string)($plan['action'] ?? $tool);
-			return match ($action) {
+			$body = match ($action) {
 				'calendar_create_event' => $this->renderCreate($plan),
 				'calendar_update_event' => $this->renderUpdate($plan),
 				'calendar_update_events_batch' => $this->renderBatch($plan),
 				'calendar_move_event' => $this->renderMove($plan),
 				'calendar_transfer_event' => $this->renderTransfer($plan),
 				'calendar_delete_event' => $this->renderDelete($plan),
+				'calendar_cancel_occurrence' => CancellationPlan::render($plan, $this->timing, $this->forcedLocale ?? Translator::locale()),
 				default => null,
 			};
+			return $body === null ? null : $body . GuestDisclosure::text($plan);
 		} catch (Throwable) {
 			return null;
 		}
@@ -80,7 +82,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 		}
 		$summary = $this->summary($after);
 		$header = Translator::t('Create event in *%s*: **%s**', [$calendarName, $summary]);
-		$lines = [$header, ...AlarmPlan::lines($plan)];
+		$lines = [$header, ...AlarmPlan::lines($plan), ...EventAvailabilityPlan::lines($plan)];
 
 		$timing = $this->formatTiming(
 			$after['start'] ?? null,
@@ -93,6 +95,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 			return null;
 		}
 		$lines[] = Translator::t('- When: %s', [$timing]);
+		array_push($lines, ...RecurrencePlan::lines($plan));
 
 		$location = PlanText::inline($this->text($after['location'] ?? null));
 		if ($location !== '') {
@@ -119,6 +122,10 @@ final class CalendarPlanRenderer implements RendersPlans {
 	 * @return string|null the Markdown body, or null when the plan lacks what it needs
 	 */
 	private function renderUpdate(array $plan): ?string {
+		if (isset($plan['split'])) {
+			$split = SeriesSplitPlanText::render($plan, $this->timing, $this->forcedLocale ?? Translator::locale());
+			return $split === null ? null : implode("\n", [$split, ...AlarmPlan::lines($plan), ...EventAvailabilityPlan::lines($plan), ...$this->sharedLines($plan)]);
+		}
 		$calendarName = $this->calendarName($plan['calendar'] ?? null);
 		$before = $plan['before'] ?? null;
 		$after = $plan['after'] ?? null;
@@ -127,14 +134,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 		}
 		$summary = $this->summary($after !== [] ? $after : $before);
 		$header = Translator::t('Update event in *%s*: **%s**', [$calendarName, $summary]);
-		$lines = [$header, ...AlarmPlan::lines($plan)];
-		if (($plan['scope'] ?? null) === 'occurrence') {
-			$when = $this->formatTiming($before['start'] ?? null, $before['end'] ?? null, (bool)($before['allDay'] ?? false), $before['timeZone'] ?? null, $this->accountZone($plan));
-			if ($when === null) {
-				return null;
-			}
-			$lines[] = Translator::t('- Only this occurrence: %s', [$when]);
-		}
+		$lines = [$header, ...AlarmPlan::lines($plan), ...EventAvailabilityPlan::lines($plan)];
 
 		// 1. Title change
 		$beforeSummary = $this->text($before['summary'] ?? null);
@@ -197,11 +197,13 @@ final class CalendarPlanRenderer implements RendersPlans {
 		// 6. Scheduling message
 		$invitations = PlanText::inline($this->text($plan['scheduling']['message'] ?? null), self::LONG_TEXT);
 		if ($invitations !== '') {
-			$lines[] = Translator::t('- Invitations: %s', [$invitations]);
+			$lines[] = isset($plan['participationStatusChange']) ? Translator::t('- Participation reply: %s', [$invitations])
+				: Translator::t('- Invitations: %s', [$invitations]);
 		}
 		if (count($lines) === 1) {
 			$lines[] = Translator::t('- No changes');
 		}
+		array_push($lines, ...OccurrencePlan::lines($plan), ...RecurrencePlan::lines($plan));
 		array_push($lines, ...$this->sharedLines($plan));
 		return implode("\n", $lines);
 	}

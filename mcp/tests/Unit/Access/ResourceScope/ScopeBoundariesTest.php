@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeBoundarySources;
 
@@ -36,7 +37,7 @@ final class ScopeBoundariesTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('forUsers')->willReturnCallback(static fn (array $uids): array => array_fill_keys($uids, []));
 		return new GrantMatrix($policy, $this->createMock(IUserManager::class), $this->createMock(IGroupManager::class),
-			$this->createMock(IAppManager::class), $this->createMock(LogsAccess::class), $scopes);
+			$this->createMock(IAppManager::class), $this->createMock(LogsAccess::class), $scopes, $this->createStub(NewsAvailability::class));
 	}
 
 	public function testTheMatrixShowsModeAndCountWithoutIdsOrNames(): void {
@@ -50,6 +51,11 @@ final class ScopeBoundariesTest extends TestCase {
 			'files' => ['mode' => 'restricted', 'count' => 2],
 			'calendar' => ['mode' => 'unrestricted', 'count' => null],
 			'tasks' => ['mode' => 'restricted', 'count' => 0],
+			'deck' => ['mode' => 'unrestricted', 'count' => null],
+			'mail' => ['mode' => 'unrestricted', 'count' => null],
+			'tables' => ['mode' => 'unrestricted', 'count' => null],
+			'notes' => ['mode' => 'unrestricted', 'count' => null],
+			'talk' => ['mode' => 'unrestricted', 'count' => null],
 		], $rows[0]['scope']);
 		$this->assertSame(['unrestricted'], array_values(array_unique(array_column($rows[1]['scope'], 'mode'))));
 		$this->assertStringNotContainsString($this->fx->projects, (string)json_encode($rows));
@@ -97,7 +103,7 @@ final class ScopeBoundariesTest extends TestCase {
 
 	#[DataProvider('scopeValues')]
 	public function testOnlyTheCanonicalScopeFormIsAReceiptValue(?string $value, bool $valid): void {
-		$this->assertSame($valid, PolicyEventPayload::scopeItems($value) !== false);
+		$this->assertSame($valid, PolicyEventPayload::scopeItems($value, 'files') !== false);
 		$change = ['uid' => 'alice', 'key' => 'scope_files', 'before' => $value === '["5"]' ? null : '["5"]', 'after' => $value];
 		try {
 			PolicyEventPayload::receipt('root', PolicyEventPayload::ACTION_SCOPE, '1', '2', [$change]);
@@ -109,7 +115,9 @@ final class ScopeBoundariesTest extends TestCase {
 
 	public function testScopeKeysAreNoGrantCellsAndGrantCommandsCannotWriteThem(): void {
 		$this->assertSame('files', PolicyEventPayload::scopeModule('scope_files'));
-		$this->assertNull(PolicyEventPayload::scopeModule('scope_notes'));
+		$this->assertSame('notes', PolicyEventPayload::scopeModule('scope_notes'));
+		$this->assertNull(PolicyEventPayload::scopeModule('scope_unknown_family'));
+		$this->assertFalse(PolicyEventPayload::validUserKey('scope_notes'));
 		$this->assertFalse(PolicyEventPayload::validUserKey('scope_files'));
 		$this->expectException(\InvalidArgumentException::class);
 		$this->fx->writer()->applyCells($this->fx->revision(), 'root', PolicyEventPayload::ACTION_COMMANDS, [['uid' => 'alice', 'key' => 'scope_files', 'value' => null]]);
@@ -153,6 +161,7 @@ final class ScopeBoundariesTest extends TestCase {
 			'Access/ResourceScope/ScopeWriter.php',
 			'Access/ResourceScope/ScopeWriterContract.php',
 			'Access/ResourceScope/NativeResourceEnumerator.php',
+			'Access/ResourceScope/Groups/GroupScopeNavigation.php',
 		]);
 		$this->assertSame($expected, $users);
 	}
