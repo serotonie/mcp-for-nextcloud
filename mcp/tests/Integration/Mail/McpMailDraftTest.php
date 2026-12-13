@@ -128,7 +128,7 @@ final class McpMailDraftTest extends IntegrationTestCase {
 	public function testReplyDraftPreservesThreadHeadersInImap(): void {
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGrant(MailActor::ALICE, 'mail', 'draft', true);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$own = $this->account(MailActor::ALICE);
 		$original = $this->messageIds($this->mailbox($own, 'INBOX'))[0];
 		$source = $this->decoded($this->call(['mail_read_message', ['message_id' => $original]]));
