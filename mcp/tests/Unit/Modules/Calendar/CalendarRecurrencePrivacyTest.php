@@ -66,7 +66,7 @@ final class CalendarRecurrencePrivacyTest extends TestCase {
 		$raw = (new EventRuleDocument(EventRuleRegistry::calendar()))->encode([new EventExclusionRule(str_repeat('a', 32), $id, 1)], []);
 		$master = CalendarEventPolicy::projectSource($events[0], EventRuleSnapshot::fromRaw($raw), 'alice', 'owner', new DateTimeZone('UTC'));
 		$fields = OccurrenceIdentity::fields($events[1], $master);
-		self::assertTrue($fields['exception']); self::assertSame('2026-12-03T09:00:00Z', $fields['recurrenceId']);
+		self::assertTrue($fields['exception']); self::assertSame('2026-12-03T09:00:00.000Z', $fields['recurrenceId']);
 		self::assertSame($before, $calendar->serialize());
 	}
 

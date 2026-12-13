@@ -113,7 +113,7 @@ The Calendar limits are 50 live references per owner, 100 personal marks per use
 
 ## Calendar reminders
 
-For a single recurring occurrence, take its `recurrenceId` from `calendar_list_events` and pass it to `calendar_update_event` with the event UID. The ID is the original occurrence date or instant, even after it has moved; do not substitute its current start. Text, timing and reminders can be changed for that occurrence. Changing attendees or sending invitations for a single occurrence is not supported. Excluded, cancelled or missing occurrences, range overrides and unsupported recurrence rules (including RDATE) are refused. Without `recurrenceId`, updates retain their existing series behavior. Review and confirm the plan with its ETag as for other calendar writes.
+For a single recurring occurrence, take its `recurrenceId` from `calendar_list_events` and pass it to `calendar_update_event` with the event UID. The ID is the original occurrence date or instant, even after it has moved; do not substitute its current start. Text, timing, reminders and attendees can be changed for that occurrence, with invitations subject to the usual scheduling checks. Excluded, cancelled or missing occurrences, range overrides and unsupported recurrence rules are refused. Without `recurrenceId`, updates retain their existing series behavior. Review and confirm the plan with its ETag as for other calendar writes.
 
 The fork also offers `calendar_update_events_batch` under the existing `calendar.edit` grant. It previews up to five existing events, each identified by calendar, UID and current ETag. Review every item and confirm the same updates with the returned `nonce`, `expires_at` and `plan_state` within 30 minutes; another owner's calendar also needs `confirm_shared`. The normal ACL, resource scope, recurrence and CalDAV checks remain. Guest-list changes and sending invitations are not supported by this batch tool.
 
@@ -126,7 +126,8 @@ Reading a receipt requires an active connection and the calendar edit grant. Aft
 For timed events created without an explicit `timeZone`, an administrator can
 set a per-account creation default with
 `occ user:setting USER mcp calendar_create_timezone Europe/Zurich`. Without
-this setting, the existing UTC default remains. An explicit `timeZone` takes
+this setting, the account timezone is used, followed by the server default
+and then PHP's timezone if the account has none. An explicit `timeZone` takes
 precedence. If an endpoint falls in a repeated daylight-saving hour, the
 event is written in UTC to preserve its exact instants. All-day dates are
 unaffected.

@@ -131,7 +131,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	public function testPlanShowsTwoSeriesAndTwoForecastsWithoutEffects(): void {
 		$plan = $this->plan();
 		$split = $plan['split'];
-		self::assertSame(SeriesSplitCalendars::CUT, $split['from']);
+		self::assertSame('2026-03-30T07:00:00.000Z', $split['from']);
 		self::assertSame('split', $split['oldSeries']['uid']);
 		self::assertSame('split.ics', $split['oldSeries']['uri']);
 		self::assertSame($plan['etag'], $split['oldSeries']['etag']);

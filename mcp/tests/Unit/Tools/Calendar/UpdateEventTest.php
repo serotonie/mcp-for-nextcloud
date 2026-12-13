@@ -181,14 +181,20 @@ final class UpdateEventTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
-	public function testOccurrenceAttendeeChangesAndInvitationsAreRefusedWithoutWrites(): void {
+	public function testOccurrenceAttendeeChangesRequirePreviewAndAffectOnlyOneInstance(): void {
 		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260310T100000Z\nDTEND:20260310T110000Z\nRRULE:FREQ=DAILY;COUNT=3"));
-		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z', 'summary' => 'New', 'confirm' => true];
-		foreach ([['attendees' => []], ['attendees' => ['carla']], ['send_invitations' => true]] as $change) {
-			$result = $this->registry->call('calendar_update_event', $args + $change, 'alice');
-			self::assertTrue($result['isError'] ?? false);
-		}
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z', 'summary' => 'New', 'attendees' => ['carla'], 'send_invitations' => true];
+		$before = Reader::read($this->store->objects[1]['r.ics']['data'])->VEVENT->serialize();
+		$plan = self::json($this->registry->call('calendar_update_event', $args, 'alice'));
+		self::assertSame('2026-03-11T10:00:00.000Z', $plan['recurrenceId']);
 		$this->assertNoWrites();
+		$result = self::json($this->registry->call('calendar_update_event', $args + ['confirm' => true], 'alice'));
+		self::assertSame('2026-03-11T10:00:00.000Z', $result['recurrenceId']);
+		$events = Reader::read($this->store->objects[1]['r.ics']['data'])->select('VEVENT');
+		self::assertCount(2, $events);
+		self::assertSame($before, $events[0]->serialize());
+		self::assertStringContainsString('carla', (string)$events[1]->ATTENDEE);
+		self::assertTrue($this->dav->calls[0][1][4]);
 	}
 
 	public function testOccurrencePlanEtagStillRefusesConcurrentEdits(): void {
@@ -220,6 +226,7 @@ final class UpdateEventTest extends CalendarTestCase {
 			self::ics($base . "\nRDATE:20260315T100000Z"),
 			self::ics($base . "\nRRULE:FREQ=WEEKLY;COUNT=2"),
 			self::ics($base, $override . "\n" . $override),
+			self::ics($base, $override . "\nBEGIN:VEVENT\nUID:r\nRECURRENCE-ID;TZID=Europe/Zurich:20260312T110000\nDTSTART:20260312T100000Z\nDTEND:20260312T110000Z\nEND:VEVENT"),
 		] as $index => $ical) {
 			$this->store->addObject(1, 'r.ics', $ical);
 			$result = $this->registry->call('calendar_update_event', [

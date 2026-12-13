@@ -21,6 +21,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
 use OCA\Mcp\Modules\Calendar\Scheduling\Scheduling;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
+use OCA\Mcp\Platform\Time\UserTimezone;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
@@ -49,6 +50,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param EventGuestChange $guestChanges Required guest admission for internal and external participant changes.
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 * @param IConfig $config per-account creation timezone
+	 * @param UserTimezone $zones account and system timezone fallback
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -65,6 +67,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
 		private EventGuestChange $guestChanges,
 		private IConfig $config,
+		private UserTimezone $zones,
 	) {}
 
 	/**
@@ -93,7 +96,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		}
 		$defaultZone = $this->config->getUserValue($userId, 'mcp', 'calendar_create_timezone', '');
 		$timing = $this->dates->timing($arguments['start'], $arguments['end'], (bool)($arguments['allDay'] ?? false),
-			$arguments['timeZone'] ?? ($defaultZone !== '' ? $defaultZone : 'Europe/Zurich'));
+			$arguments['timeZone'] ?? ($defaultZone !== '' ? $defaultZone : $this->zones->forUser($userId)->getName()));
 		$uid = \OCA\Mcp\Modules\Calendar\Composing\EventUid::random();
 		$uri = $uid . '.ics';
 		$this->events->assertFree($calendar, $uid, $uri);

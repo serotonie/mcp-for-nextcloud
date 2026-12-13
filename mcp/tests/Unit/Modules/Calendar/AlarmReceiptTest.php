@@ -112,7 +112,7 @@ final class AlarmReceiptTest extends CalendarTestCase {
 				$written->VEVENT->VALARM->DESCRIPTION = 'Changed series';
 			}
 			$writes = 0;
-			$result = AlarmReceipt::dispatch($proposed, $before, new EventRepository(new FakeCalendarStore(), new Classification()),
+			$result = AlarmReceipt::dispatch($proposed, $before, new EventRepository(new FakeCalendarStore(), new Classification(), EventRuleDoubles::empty($this)),
 				static function () use (&$writes, $mode): void {
 					$writes++;
 					if ($mode === 'timeout') {

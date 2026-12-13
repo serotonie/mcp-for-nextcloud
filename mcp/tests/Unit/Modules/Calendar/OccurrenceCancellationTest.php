@@ -44,7 +44,7 @@ final class OccurrenceCancellationTest extends TestCase {
 		self::assertSame('kept', (string)$master->{'X-IMPORT'});
 		self::assertSame('FREQ=WEEKLY;COUNT=4', (string)$master->RRULE);
 		self::assertSame('cancel-one', (string)$master->UID);
-		self::assertSame(array_values(array_diff($before, [$id->id->value()])), $this->live($stored));
+		self::assertSame(array_values(array_diff($before, [$selector])), $this->live($stored));
 	}
 
 	/** @return void The first original start may be excluded while the remaining instances keep their identities. */

@@ -61,7 +61,7 @@ final class OccurrenceParticipationTest extends OccurrenceEditingCase {
 		self::assertSame('mailto:bob@example.invalid', (string)$selected->ORGANIZER);
 		self::assertSame('7', (string)$selected->SEQUENCE, 'An attendee does not increment organizer-owned SEQUENCE');
 		self::assertSame('20260301T000000Z', $selected->DTSTAMP->getValue());
-		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $item['recurrenceId']);
 		self::assertTrue($item['scheduling']['requested']);
 		self::assertCount(1, $this->dav->calls);
 	}

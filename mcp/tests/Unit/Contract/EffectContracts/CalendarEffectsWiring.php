@@ -169,7 +169,7 @@ final class CalendarEffectsWiring {
 			$logger,
 			$zones,
 		);
-		$create = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($test, $attendees), $config);
+		$create = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($test, $attendees), $config, $zones);
 		$approval = new CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones);
 		return ['access' => $access, 'repository' => $repository, 'classification' => $classification, 'mapper' => $mapper, 'dates' => $dates,
 			'time' => $time, 'logger' => $logger, 'guard' => $guard, 'builder' => $builder, 'attendees' => $attendees, 'scheduling' => $scheduling,

@@ -41,7 +41,7 @@ final class EditOccurrenceExclusionsTest extends OccurrenceEditingCase {
 			try {
 				if ($preview) {
 					$plan = $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice');
-					self::assertSame(self::RID, $plan['recurrenceId']);
+					self::assertSame(self::RID_OUTPUT, $plan['recurrenceId']);
 					self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
 					self::assertSame([], $this->dav->calls);
 				} else $this->approval->execute($this->writeHandlers['calendar_update_event'], $args, 'alice');

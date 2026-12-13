@@ -50,7 +50,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		[$arguments, $originalOrganizer] = $this->foreignOrganizerOccurrence($inherited);
 		$master = $this->master($this->stored())->serialize();
 		$item = self::json($this->call('calendar_update_event', $arguments + ['attendees' => ['carla']]));
-		self::assertSame($arguments['recurrenceId'], $item['recurrenceId']);
+		self::assertSame(str_replace('Z', '.000Z', $arguments['recurrenceId']), $item['recurrenceId']);
 		$written = $this->stored();
 		self::assertSame($master, $this->master($written)->serialize());
 		$overrides = array_values(array_filter($written->select('VEVENT'), static fn ($event): bool => isset($event->{'RECURRENCE-ID'})));
@@ -120,7 +120,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		$args = $this->arguments(['start' => '2026-04-01T14:00:00Z', 'end' => '2026-04-01T15:00:00Z',
 			'summary' => 'One changed occurrence', 'alarms' => [['minutesBefore' => 20]]]);
 		$plan = $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice');
-		self::assertSame(self::RID, $plan['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $plan['recurrenceId']);
 		self::assertSame('2026-03-30T07:00:00+00:00', $plan['before']['start']);
 		self::assertSame('2026-04-01T14:00:00+00:00', $plan['after']['start']);
 		self::assertSame('One changed occurrence', $plan['after']['summary']);
@@ -129,7 +129,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		self::assertSame(-1200, $plan['alarmChange']['after'][0]['offsetSeconds']);
 		$rendered = $this->module->renderPlan('calendar_update_event', $plan);
 		self::assertStringContainsString('Original occurrence selected', $rendered);
-		self::assertStringContainsString(self::RID, $rendered);
+		self::assertStringContainsString(self::RID_OUTPUT, $rendered);
 		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
 		self::assertSame([], $this->dav->calls);
 	}
@@ -178,7 +178,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		self::assertSame($etag, $this->dav->calls[0][1][2]);
 		self::assertFalse($this->dav->calls[0][1][4]);
 		self::assertSame('occurrences', $item['uid']);
-		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $item['recurrenceId']);
 		self::assertSame('2026-04-01T14:00:00.000Z', $item['start']);
 		self::assertSame($this->store->objects[1]['occurrences.ics']['etag'], $item['etag']);
 		self::assertSame('occurrence', $item['alarmReceipt']['scope']);
@@ -192,7 +192,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		$other->{'RECURRENCE-ID'}->setValue('20260330T090000');
 		$this->store->objects[1]['occurrences.ics']['data'] = $before->serialize();
 		$item = self::json($this->call('calendar_update_event', $this->arguments(['recurrenceId' => '2026-03-30T10:00:00+03:00', 'summary' => 'First edit'])));
-		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $item['recurrenceId']);
 		self::assertSame('2026-03-24T11:00:00.000Z', $item['start']);
 		self::json($this->call('calendar_update_event', $this->arguments(['summary' => 'Second edit'])));
 		$written = $this->stored();
@@ -261,7 +261,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		self::assertTrue($result['isError']);
 		$item = $result['structuredContent'] ?? json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 		self::assertSame('occurrences', $item['uid']);
-		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $item['recurrenceId']);
 		self::assertSame('uncertain', $item['occurrenceReceipt']['status']);
 		self::assertNull($item['occurrenceReceipt']['otherComponentsUnchanged']);
 		self::assertArrayNotHasKey('start', $item);

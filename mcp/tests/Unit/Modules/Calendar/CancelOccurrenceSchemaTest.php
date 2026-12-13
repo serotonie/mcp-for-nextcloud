@@ -35,7 +35,8 @@ final class CancelOccurrenceSchemaTest extends TestCase {
 		$tools = CalendarToolCatalog::TOOLS;
 		self::assertSame(CancelOccurrence::class, $tools[array_key_last($tools)]);
 		self::assertSame(['calendar_list_calendars', 'calendar_list_events', 'calendar_create_event', 'calendar_update_event',
-			'calendar_move_event', 'calendar_delete_event', 'calendar_transfer_event', 'calendar_check_availability', 'calendar_suggest_times'],
+			'calendar_move_event', 'calendar_delete_event', 'calendar_transfer_event', 'calendar_check_availability', 'calendar_suggest_times',
+			'calendar_update_events_batch', 'calendar_batch_status'],
 			array_map(static fn (string $tool): string => $tool::definition()->name, array_slice($tools, 0, -1)));
 		$delete = DeleteEvent::definition()->toArray();
 		self::assertSame('calendar_delete_event', $delete['name']);

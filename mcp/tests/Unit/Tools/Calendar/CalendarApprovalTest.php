@@ -32,8 +32,8 @@ final class CalendarApprovalTest extends CalendarTestCase {
 		return array_diff_key(self::writes(), ['create' => true]);
 	}
 
-	public function testConfiguredCreationZoneKeepsWeeklyWallTimeAcrossDst(): void {
-		$this->creationTimezone = 'Europe/Zurich';
+	public function testAccountZoneKeepsWeeklyWallTimeAcrossDst(): void {
+		$this->accountTimezone = 'Europe/Zurich';
 		$this->call('calendar_create_event', [
 			'calendar' => self::PERSONAL, 'summary' => 'Weekly',
 			'start' => '2026-03-22T08:00:00Z', 'end' => '2026-03-22T09:00:00Z',

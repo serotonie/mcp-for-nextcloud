@@ -13,7 +13,7 @@ final class OccurrenceListingTest extends OccurrenceEditingCase {
 	public function testListingNamesOriginalIdentitiesAndExceptionStateAcrossDst(): void {
 		$items = $this->items(self::PERSONAL);
 		self::assertCount(3, $items);
-		self::assertSame(['2026-03-16T08:00:00Z', '2026-03-23T08:00:00Z', '2026-03-30T07:00:00Z'], array_column($items, 'recurrenceId'));
+		self::assertSame(['2026-03-16T08:00:00.000Z', '2026-03-23T08:00:00.000Z', '2026-03-30T07:00:00.000Z'], array_column($items, 'recurrenceId'));
 		self::assertSame([false, true, false], array_column($items, 'exception'));
 		self::assertSame([false, false, false], array_column($items, 'cancelled'));
 		self::assertSame('2026-03-24T11:00:00.000Z', $items[1]['start']);
@@ -63,7 +63,7 @@ final class OccurrenceListingTest extends OccurrenceEditingCase {
 		$this->store->addObject(3, 'public-series.ics', $source);
 		$items = $this->items(self::TEAM);
 		self::assertCount(2, $items);
-		self::assertSame(['2026-03-16T08:00:00Z', '2026-03-30T07:00:00Z'], array_column($items, 'recurrenceId'));
+		self::assertSame(['2026-03-16T08:00:00.000Z', '2026-03-30T07:00:00.000Z'], array_column($items, 'recurrenceId'));
 		$encoded = json_encode($items, JSON_THROW_ON_ERROR);
 		self::assertStringNotContainsString('2026-03-23T08:00:00', $encoded);
 		self::assertStringNotContainsString('2026-03-24T11:00:00', $encoded);

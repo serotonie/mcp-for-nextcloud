@@ -84,6 +84,7 @@ abstract class CalendarTestCase extends TestCase {
 	/** Timezone of alice's account, as UserTimezone reads it. */
 	protected string $accountTimezone = 'America/Sao_Paulo';
 	protected string $creationTimezone = '';
+	protected string $systemTimezone = '';
 	/** @var array<string,string> Explicit timezone preferences for additional diagnostic actors. */
 	protected array $accountTimezones = [];
 	/** @var list<string> e-mail addresses the availability API gives no verdict for */
@@ -122,8 +123,12 @@ abstract class CalendarTestCase extends TestCase {
 		);
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturnCallback(fn (string $app, string $key) => $app === 'dav' && $key === 'calendarRetentionObligation' ? $this->retention : '');
-		$config->method('getSystemValueString')->willReturn('34.0.4.0');
-		$config->method('getUserValue')->willReturnCallback(fn (string $uid, string $app, string $key) => $app === 'mcp' && $key === 'calendar_create_timezone' ? $this->creationTimezone : '');
+		$config->method('getSystemValueString')->willReturnCallback(fn (string $key): string => $key === 'default_timezone' ? $this->systemTimezone : '34.0.4.0');
+		$config->method('getUserValue')->willReturnCallback(fn (string $uid, string $app, string $key): string => match ([$app, $key]) {
+			['mcp', 'calendar_create_timezone'] => $this->creationTimezone,
+			['core', 'timezone'] => $this->accountTimezones[$uid] ?? ($uid === 'alice' ? $this->accountTimezone : ''),
+			default => '',
+		});
 		$logger = $this->createMock(LoggerInterface::class);
 
 		$this->scope = new ScopeStub();
@@ -155,7 +160,7 @@ abstract class CalendarTestCase extends TestCase {
 		$disclosure = new \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure($grants, $accounts);
 		$scheduling = new Scheduling($appConfig, $disclosure);
 
-		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges, $config);
+		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges, $config, new \OCA\Mcp\Platform\Time\UserTimezone($config));
 		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit(), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
 			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges),
 			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $this->dav, $this->store, $repository, $attendees, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges), $guestChanges);

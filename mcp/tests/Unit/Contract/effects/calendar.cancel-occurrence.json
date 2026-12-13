@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00.000Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -79,10 +79,10 @@
                                 "message": "No invitations or cancellations will be scheduled in this change.",
                                 "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
                             },
-                            "recurrenceId": "2026-10-02T12:00:00Z",
+                            "recurrenceId": "2026-10-02T12:00:00.000Z",
                             "occurrenceChange": {
                                 "scope": "occurrence",
-                                "originalStart": "2026-10-02T12:00:00Z",
+                                "originalStart": "2026-10-02T12:00:00.000Z",
                                 "recurrence": {
                                     "rule": "FREQ=DAILY;COUNT=4",
                                     "dates": [],
@@ -168,7 +168,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00.000Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -229,10 +229,10 @@
                                 "message": "No invitations or cancellations will be scheduled in this change.",
                                 "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
                             },
-                            "recurrenceId": "2026-10-02T12:00:00Z",
+                            "recurrenceId": "2026-10-02T12:00:00.000Z",
                             "occurrenceChange": {
                                 "scope": "occurrence",
-                                "originalStart": "2026-10-02T12:00:00Z",
+                                "originalStart": "2026-10-02T12:00:00.000Z",
                                 "recurrence": {
                                     "rule": "FREQ=DAILY;COUNT=4",
                                     "dates": [],
@@ -285,7 +285,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00.000Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -346,10 +346,10 @@
                                 "message": "No invitations or cancellations will be scheduled in this change.",
                                 "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
                             },
-                            "recurrenceId": "2026-10-02T12:00:00Z",
+                            "recurrenceId": "2026-10-02T12:00:00.000Z",
                             "occurrenceChange": {
                                 "scope": "occurrence",
-                                "originalStart": "2026-10-02T12:00:00Z",
+                                "originalStart": "2026-10-02T12:00:00.000Z",
                                 "recurrence": {
                                     "rule": "FREQ=DAILY;COUNT=4",
                                     "dates": [],
@@ -400,7 +400,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"uid\": \"cancel-series\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"4afb545dadd9c3eca295759b55dbd269\\\"\",\n    \"recurrenceId\": \"2026-10-02T12:00:00Z\",\n    \"cancelled\": true,\n    \"alreadyCancelled\": false,\n    \"cancellationReceipt\": {\n        \"status\": \"applied\",\n        \"objectPreserved\": true,\n        \"otherComponentsUnchanged\": true,\n        \"message\": \"The occurrence cancellation was verified by reading the series back.\"\n    },\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\",\n        \"attempted\": false\n    }\n}"
+                                "text": "{\n    \"uid\": \"cancel-series\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"4afb545dadd9c3eca295759b55dbd269\\\"\",\n    \"recurrenceId\": \"2026-10-02T12:00:00.000Z\",\n    \"cancelled\": true,\n    \"alreadyCancelled\": false,\n    \"cancellationReceipt\": {\n        \"status\": \"applied\",\n        \"objectPreserved\": true,\n        \"otherComponentsUnchanged\": true,\n        \"message\": \"The occurrence cancellation was verified by reading the series back.\"\n    },\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\",\n        \"attempted\": false\n    }\n}"
                             }
                         ]
                     }

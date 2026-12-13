@@ -47,13 +47,14 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		$scene = $this->scene;
 		$before = $scene->seed('isolated', self::series($allDay));
 		$id = $allDay ? '2026-03-30' : '2026-03-30T07:00:00Z';
+		$publishedId = $allDay ? $id : '2026-03-30T07:00:00.000Z';
 		$args = ['calendar' => $scene->calendar, 'uid' => 'isolated', 'recurrenceId' => $id, 'etag' => $before['etag'],
 			'start' => $allDay ? '2026-04-02' : '2026-04-02T14:00:00Z',
 			'end' => $allDay ? '2026-04-03' : '2026-04-02T15:00:00Z', 'summary' => 'One native occurrence',
 			'description' => 'Only the selected instance', 'location' => 'New room', 'alarms' => [['minutesBefore' => 20]]];
 		$plan = $scene->client->tool('calendar_update_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
-		self::assertSame($id, $plan->structured()['recurrenceId']);
+		self::assertSame($publishedId, $plan->structured()['recurrenceId']);
 		self::assertSame('occurrence', $plan->structured()['alarmChange']['scope']);
 		self::assertSame($before['body'], $scene->get('isolated')['body']);
 		$reply = $scene->client->write('calendar_update_event', $args);
@@ -61,7 +62,7 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		$after = $scene->get('isolated');
 		$item = $reply->json();
 		self::assertSame('isolated', $item['uid']);
-		self::assertSame($id, $item['recurrenceId']);
+		self::assertSame($publishedId, $item['recurrenceId']);
 		self::assertSame(trim($after['etag'], '"'), trim($item['etag'], '"'));
 		self::assertSame('applied', $item['occurrenceReceipt']['status']);
 		self::assertTrue($item['occurrenceReceipt']['otherComponentsUnchanged']);
@@ -77,7 +78,7 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		self::assertSame([$allDay ? '2026-04-02' : '2026-04-02T14:00:00+00:00'], $scene->expanded('isolated', '20260402T000000Z', '20260403T000000Z'));
 		$list = $scene->client->tool('calendar_list_events', ['calendar' => $scene->calendar, 'from' => '2026-03-16', 'to' => '2026-04-04']);
 		self::assertTrue($list->ok(), $list->describe());
-		$items = array_values(array_filter($list->json(), static fn (array $row): bool => ($row['recurrenceId'] ?? null) === $id));
+		$items = array_values(array_filter($list->json(), static fn (array $row): bool => ($row['recurrenceId'] ?? null) === $publishedId));
 		self::assertCount(1, $items);
 		self::assertSame($item['start'], $items[0]['start']);
 		self::assertTrue($items[0]['exception']);
@@ -171,7 +172,7 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		self::assertSame($copies[$guestUri], $scene->request('GET', $guestUri, null, [], $guestDav)['body']);
 		$reply = $client->write('calendar_update_event', $args);
 		self::assertTrue($reply->ok(), $reply->describe());
-		self::assertSame($id, $reply->json()['recurrenceId']);
+		self::assertSame($start->modify('+1 day')->format('Y-m-d\TH:i:s.v\Z'), $reply->json()['recurrenceId']);
 		$ownerRead = $scene->get($uid);
 		$ownerInstance = self::selected($ownerRead['calendar'], $id);
 		$address = 'mailto:' . $guest . '@example.invalid';

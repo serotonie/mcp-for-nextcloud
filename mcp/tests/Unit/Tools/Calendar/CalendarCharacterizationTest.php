@@ -230,7 +230,7 @@ final class CalendarCharacterizationTest extends TestCase {
 		$scheduling = new Scheduling($appConfig, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::disclosure($this, $users));
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
 		return match ($tool) {
-			'calendar_create_event' => new CreateEventDraft($access, $guard, $dav, $store, $repository, new EventBuilder(), new EventMapper(), new DateInput(), $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, new AttendeeResolver($users)), $this->config()),
+			'calendar_create_event' => new CreateEventDraft($access, $guard, $dav, $store, $repository, new EventBuilder(), new EventMapper(), new DateInput(), $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, new AttendeeResolver($users)), $this->config(), new \OCA\Mcp\Platform\Time\UserTimezone($this->config())),
 			'calendar_move_event' => new MoveEventDraft($access, $relocator, $guard),
 			'calendar_transfer_event' => new TransferEventDraft($relocator),
 			'calendar_delete_event' => new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($this->config()), $scheduling),
@@ -242,7 +242,7 @@ final class CalendarCharacterizationTest extends TestCase {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $key === 'calendarRetentionObligation' && !$this->trashOn ? '0' : $default);
 		$config->method('getUserValue')->willReturnCallback(static fn (string $user, string $app, string $key, mixed $default = ''): mixed => $default);
-		$config->method('getSystemValueString')->willReturnCallback(static fn (string $key, string $default = ''): string => $default);
+		$config->method('getSystemValueString')->willReturnCallback(static fn (string $key, string $default = ''): string => $key === 'default_timezone' ? 'UTC' : $default);
 		return $config;
 	}
 
@@ -267,14 +267,14 @@ final class CalendarCharacterizationTest extends TestCase {
 					foreach ($fields as $field) { self::assertArrayNotHasKey($field, $item); }
 					continue;
 				}
-				$rid = (new DateTimeImmutable($item['start']))->format('Y-m-d\TH:i:s\Z');
+				$rid = (new DateTimeImmutable($item['start']))->format('Y-m-d\TH:i:s.v\Z');
 				self::assertSame(['recurrenceId' => $rid, 'recurrence' => ['rule' => 'FREQ=WEEKLY;COUNT=3', 'dates' => [], 'exceptDates' => [], 'ends' => true],
 					'exception' => false, 'cancelled' => false], array_intersect_key($item, array_flip($fields)));
 				$ids[] = $item['recurrenceId'];
 				foreach ($fields as $field) { unset($item[$field]); }
 			}
 			unset($item);
-			self::assertSame(['2026-10-01T12:00:00Z', '2026-10-08T12:00:00Z', '2026-10-15T12:00:00Z'], $ids);
+			self::assertSame(['2026-10-01T12:00:00.000Z', '2026-10-08T12:00:00.000Z', '2026-10-15T12:00:00.000Z'], $ids);
 			$content = json_encode($items, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 			unset($content);
 		}

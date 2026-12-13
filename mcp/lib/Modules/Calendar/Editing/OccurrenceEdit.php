@@ -41,12 +41,6 @@ final class OccurrenceEdit {
 		if (!array_key_exists('participationStatus', $arguments) && array_key_exists('recurrence', $arguments)) {
 			throw new CalendarArgumentException(OccurrenceMessages::seriesArguments(), 'recurrence', OccurrenceMessages::seriesArguments());
 		}
-		if (array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments)) {
-			throw CalendarException::blocked(CalendarMessages::recurringAttendees());
-		}
-		if (($arguments['send_invitations'] ?? false) === true && !array_key_exists('participationStatus', $arguments)) {
-			throw CalendarException::blocked(CalendarMessages::participantsNotNotified());
-		}
 		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'external_guests', 'alarms', 'availability', 'participationStatus'])) === []) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}

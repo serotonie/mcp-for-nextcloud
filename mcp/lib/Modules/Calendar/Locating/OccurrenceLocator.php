@@ -28,8 +28,8 @@ final class OccurrenceLocator {
 	public function find(StoredEvent $stored, string $recurrenceId): LocatedOccurrence {
 		$master = $stored->master();
 		if (!$stored->recurring() || $master === null) { throw CalendarException::notFound(); }
-		if (isset($master->EXRULE) || isset($master->RDATE) || count($master->select('RRULE')) > 1) {
-			throw CalendarException::blocked(RecurrenceMessages::unreadableRepetition());
+		if (isset($master->EXRULE) || count($master->select('RRULE')) > 1) {
+			throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 		}
 		$id = OccurrenceId::parse($recurrenceId, $master, $stored->vcalendar);
 		$uid = (string)$master->UID;
@@ -43,9 +43,8 @@ final class OccurrenceLocator {
 			if (!$rid instanceof DateProperty || $rid->hasTime() !== $master->DTSTART->hasTime() || isset($rid['RANGE'])) {
 				throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 			}
-			$key = $rid->hasTime()
-				? $rid->getDateTime(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z')
-				: $rid->getDateTime(new DateTimeZone('UTC'))->format('Y-m-d');
+			$date = $rid->getDateTime(new DateTimeZone('UTC'));
+			$key = $rid->hasTime() ? (string)$date->getTimestamp() : $date->format('Y-m-d');
 			if (isset($identities[$key])) {
 				throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 			}
@@ -53,12 +52,7 @@ final class OccurrenceLocator {
 			if ($id->matches($rid)) { $matching[] = $event; }
 		}
 		if (count($matching) > 1) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
-		if ($matching !== []) {
-			if (strtoupper((string)($matching[0]->STATUS ?? '')) === 'CANCELLED') {
-				throw CalendarException::notFound();
-			}
-			return new LocatedOccurrence($id, $matching[0], true);
-		}
+		if ($matching !== []) { return new LocatedOccurrence($id, $matching[0], true); }
 		// Moved overrides are ordered by their current DTSTART by Sabre. Remove them from this membership query only:
 		// a RID already matched above; an untouched occurrence must exist in the master's native RRULE/RDATE minus EXDATE.
 		$plain = clone $stored->vcalendar;

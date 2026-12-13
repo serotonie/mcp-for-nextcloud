@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Editing;
 
 use OCA\Mcp\Modules\Calendar\Approval\{CalendarDraft, OccurrenceWriteContext, PreparedCalendarWrite, SharedGuard};
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Locating\{EventRepository, OccurrenceLocator, ScopedCalendarAccess, StoredEvent};
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Writing\OccurrenceReceipt;
@@ -57,6 +58,9 @@ final class OccurrenceDraft implements CalendarDraft {
 		if (($refusal = $this->shared->confirm($calendar, $userId, $arguments)) !== null) { return $refusal; }
 		[$stored, $selected] = $this->events->forOccurrenceChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null,
 			fn (StoredEvent $event) => $this->locator->find($event, $arguments['recurrenceId']));
+		if (strtoupper((string)($selected->event->STATUS ?? '')) === 'CANCELLED') {
+			throw CalendarException::notFound();
+		}
 		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$this->policy->requireRole($before, $selected, $userId, $arguments);
 		$previous = clone $selected->event;

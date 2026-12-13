@@ -29,8 +29,8 @@ final class CalendarLazyTimezoneTest extends TestCase {
 		self::assertSame('2026-12-01T09:00:00-03:00', $item['start']->format(DATE_ATOM));
 		$published = (new EventMapper())->toItem($item['event'], $item['start'], $item['end'], $calendar, Classification::FULL, $vcal->VEVENT);
 		self::assertSame('2026-12-01T12:00:00.000Z', $published['start']);
-		self::assertSame('2026-12-01T09:00:00Z', $published['recurrenceId']);
-		self::assertSame('2026-12-01T09:00:00Z', OccurrenceIdentity::fields($item['event'], $vcal->VEVENT)['recurrenceId']);
+		self::assertSame('2026-12-01T09:00:00.000Z', $published['recurrenceId']);
+		self::assertSame('2026-12-01T09:00:00.000Z', OccurrenceIdentity::fields($item['event'], $vcal->VEVENT)['recurrenceId']);
 	}
 
 	/** @return void Bad floating metadata with no applicable occurrence rule preserves the prior UTC behavior. */

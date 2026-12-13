@@ -68,6 +68,17 @@ final class OccurrenceLocatorTest extends TestCase {
 		(new OccurrenceLocator())->find($stored, '2026-03-23T08:00:00Z');
 	}
 
+	/** @return void Both published and second-precision selectors identify the same occurrence. */
+	public function testWholeSecondSelectorsWithOrWithoutMillisecondsAreEquivalent(): void {
+		$stored = self::stored(self::master());
+		$locator = new OccurrenceLocator();
+		$plain = $locator->find($stored, '2026-03-23T08:00:00Z');
+		$millis = $locator->find($stored, '2026-03-23T08:00:00.000Z');
+		self::assertSame('2026-03-23T08:00:00.000Z', $plain->id->value());
+		self::assertSame($plain->id->value(), $millis->id->value());
+		self::assertSame($plain->id->property()->serialize(), $millis->id->property()->serialize());
+	}
+
 	/** @return void A DATE override cannot masquerade as the timed instance and then survive next to a second override. */
 	public function testWronglyTypedImportedOverrideIsRefusedBeforeDuplication(): void {
 		$override = str_replace('RECURRENCE-ID:20260323T080000Z', 'RECURRENCE-ID;VALUE=DATE:20260323',

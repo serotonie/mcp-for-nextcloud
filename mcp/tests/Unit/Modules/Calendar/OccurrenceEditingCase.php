@@ -16,6 +16,7 @@ use Sabre\VObject\Reader;
 abstract class OccurrenceEditingCase extends CalendarTestCase {
 	/** Original start of the third instance, after the Berlin DST transition. */
 	protected const RID = '2026-03-30T07:00:00Z';
+	protected const RID_OUTPUT = '2026-03-30T07:00:00.000Z';
 
 	/** @return void The fixture grants all three operations explicitly; each refusal test can revoke one. */
 	protected function setUp(): void {

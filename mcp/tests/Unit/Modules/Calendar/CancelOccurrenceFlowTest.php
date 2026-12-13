@@ -17,7 +17,7 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 		$before = $this->store->objects[1]['occurrences.ics'];
 		$plan = $this->cancelPlan($this->arguments());
 		self::assertTrue($plan['requiresConfirmation']);
-		self::assertSame(self::RID, $plan['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $plan['recurrenceId']);
 		self::assertSame('occurrence', $plan['cancellation']['scope']);
 		self::assertSame('exdate', $plan['cancellation']['representation']);
 		self::assertTrue($plan['cancellation']['seriesObjectPreserved']);
@@ -32,7 +32,7 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 		$before = $this->store->objects[1]['occurrences.ics'];
 		$item = self::json($this->cancelEffect($this->arguments()));
 		self::assertSame('occurrences', $item['uid']);
-		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame(self::RID_OUTPUT, $item['recurrenceId']);
 		self::assertTrue($item['cancelled']);
 		self::assertSame('applied', $item['cancellationReceipt']['status']);
 		self::assertTrue($item['cancellationReceipt']['objectPreserved']);
