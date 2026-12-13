@@ -22,7 +22,7 @@ concurrency:
 jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php-version }})
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, mcp]
     timeout-minutes: 45
     strategy:
       fail-fast: false
