@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Tools;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Apps\ToolUi;
+use OCA\Mcp\Mcp\Confirmation\WriteGate;
 
 /**
  * How tools are shown to the model and to the person reading the conversation.
@@ -61,6 +63,34 @@ final class ToolPresentation {
 	private const OPEN_WORLD_TOOLS = ['files_import_attachment', 'files_replace_with_attachment'];
 
 	private function __construct() {
+	}
+
+	/**
+	 * Publishes the same confirmed-write schema to the tool list and guide.
+	 *
+	 * @param array<string, mixed> $definition a module or guide tool definition
+	 * @param bool $chatApps whether to publish view metadata
+	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
+	 */
+	public static function present(array $definition, bool $chatApps): array {
+		$definition = WriteGate::publish($definition);
+		$annotations = self::annotations($definition['name'], $definition['operation'], ($definition['destructiveHint'] ?? false) === true);
+		if (($definition['openWorldHint'] ?? false) === true) {
+			$annotations['openWorldHint'] = true;
+		}
+		return [
+			'name' => $definition['name'],
+			'title' => self::title($definition['name']),
+			'description' => $definition['description'],
+			'inputSchema' => $definition['inputSchema'],
+			'annotations' => $annotations,
+			'module' => $definition['module'],
+			'operation' => $definition['operation'],
+		] + (isset($definition['app']) ? ['app' => $definition['app']] : [])
+			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
+			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : [])
+			+ (isset($definition['grantAllOf']) ? ['grantAllOf' => $definition['grantAllOf']] : [])
+			+ ToolUi::publish($definition, $chatApps);
 	}
 
 	/**

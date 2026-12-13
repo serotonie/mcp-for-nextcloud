@@ -85,7 +85,7 @@ class ToolRegistry {
 	 */
 	public function list(string $userId, bool $chatApps = false): array {
 		$definitions = $this->definitions($userId, $chatApps);
-		array_unshift($definitions, $this->present($this->guide()->definition(), $chatApps));
+		array_unshift($definitions, ToolPresentation::present($this->guide()->definition(), $chatApps));
 		// Grant modules and operations are internal to the server and its guide.
 		$fields = array_fill_keys(['name', 'title', 'description', 'inputSchema', 'annotations', '_meta'], true);
 		return array_map(static fn (array $definition): array => array_intersect_key($definition, $fields), $definitions);
@@ -122,7 +122,7 @@ class ToolRegistry {
 					continue;
 				}
 				if ($allowed) {
-					$tools[] = $this->present($definition, $chatApps);
+					$tools[] = ToolPresentation::present($definition, $chatApps);
 				}
 			}
 		}
@@ -262,35 +262,6 @@ class ToolRegistry {
 		} catch (ToolFailure $e) {
 			return ToolResult::error($e->getMessage());
 		}
-	}
-
-	/**
-	 * The definition as the client sees it: {@see WriteGate::publish()} runs first, so tools/list and the
-	 * guide both describe the `confirm` argument of every write.
-	 *
-	 * @param array<string, mixed> $definition a tool definition of a module, or of the guide itself
-	 * @param bool $chatApps whether to publish view metadata
-	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
-	 */
-	private function present(array $definition, bool $chatApps): array {
-		$definition = WriteGate::publish($definition);
-		$annotations = ToolPresentation::annotations($definition['name'], $definition['operation'], ($definition['destructiveHint'] ?? false) === true);
-		if (($definition['openWorldHint'] ?? false) === true) {
-			$annotations['openWorldHint'] = true;
-		}
-		return [
-			'name' => $definition['name'],
-			'title' => ToolPresentation::title($definition['name']),
-			'description' => $definition['description'],
-			'inputSchema' => $definition['inputSchema'],
-			'annotations' => $annotations,
-			'module' => $definition['module'],
-			'operation' => $definition['operation'],
-		] + (isset($definition['app']) ? ['app' => $definition['app']] : [])
-			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
-			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : [])
-			+ (isset($definition['grantAllOf']) ? ['grantAllOf' => $definition['grantAllOf']] : [])
-			+ ToolUi::publish($definition, $chatApps);
 	}
 
 	/**

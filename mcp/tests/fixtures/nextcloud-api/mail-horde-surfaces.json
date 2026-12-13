@@ -3,6 +3,7 @@
         "mail": "5.7.0",
         "packages": {
             "bytestream/horde-imap-client": "v2.33.6",
+            "bytestream/horde-mail": "v2.7.1",
             "bytestream/horde-mime": "v2.13.2"
         },
         "classes": {
@@ -11,7 +12,8 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
-                    "OPEN_READWRITE"
+                    "OPEN_READWRITE",
+                    "FLAG_DRAFT"
                 ],
                 "properties": []
             },
@@ -107,6 +109,9 @@
                     "getPrimaryType": [],
                     "getCharset": [],
                     "getParts": [],
+                    "toString": [
+                        "options?"
+                    ],
                     "getBytes": [
                         "approx?"
                     ],
@@ -120,11 +125,25 @@
                         "id"
                     ]
                 },
-                "constants": [],
+                "constants": [
+                    "ENCODE_7BIT",
+                    "ENCODE_8BIT",
+                    "ENCODE_BINARY"
+                ],
                 "properties": []
             },
             "Horde_Mime_Headers": {
                 "methods": {
+                    "__construct": [],
+                    "addHeader": [
+                        "header",
+                        "value",
+                        "opts?"
+                    ],
+                    "addHeaderOb": [
+                        "ob",
+                        "check?"
+                    ],
                     "getHeader": [
                         "header"
                     ],
@@ -135,12 +154,63 @@
                 "constants": [],
                 "properties": []
             },
+            "Horde_Mime_Headers_Date": {
+                "methods": {
+                    "create": []
+                },
+                "constants": [],
+                "properties": []
+            },
             "Horde_Mime_Headers_MessageId": {
-                "methods": [],
+                "methods": {
+                    "create": [
+                        "prefix?"
+                    ]
+                },
                 "constants": [],
                 "properties": [
                     "value"
                 ]
+            },
+            "Horde_Mime_Headers_Addresses": {
+                "methods": {
+                    "__construct": [
+                        "name",
+                        "value"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mime_Mail": {
+                "methods": {
+                    "__construct": [
+                        "params?"
+                    ],
+                    "setBody": [
+                        "body",
+                        "charset?",
+                        "wrap?"
+                    ],
+                    "setHtmlBody": [
+                        "body",
+                        "charset?",
+                        "alternative?"
+                    ],
+                    "send": [
+                        "mailer",
+                        "resend?",
+                        "flowed?"
+                    ],
+                    "getBasePart": []
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mail_Transport_Null": {
+                "methods": [],
+                "constants": [],
+                "properties": []
             }
         },
         "syncToken": {
@@ -153,6 +223,7 @@
         "mail": "5.9.0",
         "packages": {
             "bytestream/horde-imap-client": "v2.34.1",
+            "bytestream/horde-mail": "v2.7.2",
             "bytestream/horde-mime": "v2.14.1"
         },
         "classes": {
@@ -161,7 +232,8 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
-                    "OPEN_READWRITE"
+                    "OPEN_READWRITE",
+                    "FLAG_DRAFT"
                 ],
                 "properties": []
             },
@@ -257,6 +329,9 @@
                     "getPrimaryType": [],
                     "getCharset": [],
                     "getParts": [],
+                    "toString": [
+                        "options?"
+                    ],
                     "getBytes": [
                         "approx?"
                     ],
@@ -270,11 +345,25 @@
                         "id"
                     ]
                 },
-                "constants": [],
+                "constants": [
+                    "ENCODE_7BIT",
+                    "ENCODE_8BIT",
+                    "ENCODE_BINARY"
+                ],
                 "properties": []
             },
             "Horde_Mime_Headers": {
                 "methods": {
+                    "__construct": [],
+                    "addHeader": [
+                        "header",
+                        "value",
+                        "opts?"
+                    ],
+                    "addHeaderOb": [
+                        "ob",
+                        "check?"
+                    ],
                     "getHeader": [
                         "header"
                     ],
@@ -285,12 +374,63 @@
                 "constants": [],
                 "properties": []
             },
+            "Horde_Mime_Headers_Date": {
+                "methods": {
+                    "create": []
+                },
+                "constants": [],
+                "properties": []
+            },
             "Horde_Mime_Headers_MessageId": {
-                "methods": [],
+                "methods": {
+                    "create": [
+                        "prefix?"
+                    ]
+                },
                 "constants": [],
                 "properties": [
                     "value"
                 ]
+            },
+            "Horde_Mime_Headers_Addresses": {
+                "methods": {
+                    "__construct": [
+                        "name",
+                        "value"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mime_Mail": {
+                "methods": {
+                    "__construct": [
+                        "params?"
+                    ],
+                    "setBody": [
+                        "body",
+                        "charset?",
+                        "wrap?"
+                    ],
+                    "setHtmlBody": [
+                        "body",
+                        "charset?",
+                        "alternative?"
+                    ],
+                    "send": [
+                        "mailer",
+                        "resend?",
+                        "flowed?"
+                    ],
+                    "getBasePart": []
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mail_Transport_Null": {
+                "methods": [],
+                "constants": [],
+                "properties": []
             }
         },
         "syncToken": {

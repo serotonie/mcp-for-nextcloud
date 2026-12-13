@@ -37,7 +37,11 @@ $pins = json_decode((string)file_get_contents(__DIR__ . '/mail-sources.json'), t
  * @return string|null the file, or null when the vendor tree has none
  */
 $fileOf = static function (string $root, string $class): ?string {
-	$package = str_starts_with($class, 'Horde_Mime') ? 'horde-mime' : 'horde-imap-client';
+	$package = match (true) {
+		str_starts_with($class, 'Horde_Mime') => 'horde-mime',
+		str_starts_with($class, 'Horde_Mail') => 'horde-mail',
+		default => 'horde-imap-client',
+	};
 	$file = $root . '/vendor/bytestream/' . $package . '/lib/' . str_replace('_', '/', $class) . '.php';
 	return is_file($file) ? $file : null;
 };
@@ -86,7 +90,7 @@ foreach ($pins as $major => $pin) {
 		$installed = json_decode((string)file_get_contents($root . '/vendor/composer/installed.json'), true, 512, JSON_THROW_ON_ERROR);
 		$packages = [];
 		foreach ($installed['packages'] ?? $installed as $package) {
-			if (in_array($package['name'], ['bytestream/horde-imap-client', 'bytestream/horde-mime'], true)) {
+			if (in_array($package['name'], ['bytestream/horde-imap-client', 'bytestream/horde-mail', 'bytestream/horde-mime'], true)) {
 				$packages[$package['name']] = $package['version'];
 			}
 		}

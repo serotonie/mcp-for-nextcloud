@@ -517,7 +517,7 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{methods?:array<string, list<string>>, trailing?:array<string, string>, constants?:list<string>, properties?:list<string>}>
 	 */
 	public const HORDE = [
-		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READWRITE']],
+		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READWRITE', 'FLAG_DRAFT']],
 		'Horde_Imap_Client_Socket' => [
 			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode']],
 			// The capabilities of the connection, which OCA\Mcp\Modules\Mail\Moving\MailMoveCapability reads before a move.
@@ -538,7 +538,8 @@ final class NextcloudApiUsage {
 		'Horde_Imap_Client_Data_Envelope' => ['properties' => ['message_id']],
 		'Horde_Mime_Part' => [
 			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => [],
-				'parseMessage' => ['text'], 'getContents' => [], 'getDisposition' => [], 'getContentId' => []],
+				'parseMessage' => ['text'], 'getContents' => [], 'getDisposition' => [], 'getContentId' => [], 'toString' => ['options']],
+			'constants' => ['ENCODE_7BIT', 'ENCODE_8BIT', 'ENCODE_BINARY'],
 			'trailing' => [
 				'approx' => 'getBytes(): false, use the native BODYSTRUCTURE size once; add one for the base64 truncation',
 				'charset' => 'getType(): false, the bare MIME type without its charset parameter',
@@ -547,8 +548,22 @@ final class NextcloudApiUsage {
 				'options' => 'getContents(): default, decoded content as a string',
 			],
 		],
-		'Horde_Mime_Headers' => ['methods' => ['parseHeaders' => ['text'], 'getHeader' => ['header']]],
-		'Horde_Mime_Headers_MessageId' => ['properties' => ['value']],
+		'Horde_Mime_Headers' => [
+			'methods' => ['__construct' => [], 'parseHeaders' => ['text'], 'getHeader' => ['header'], 'addHeaderOb' => ['ob'], 'addHeader' => ['header', 'value']],
+			'trailing' => ['check' => 'addHeaderOb(): use the default duplicate-header behavior', 'opts' => 'addHeader(): use the default header options'],
+		],
+		'Horde_Mime_Headers_Date' => ['methods' => ['create' => []]],
+		'Horde_Mime_Headers_MessageId' => [
+			'methods' => ['create' => []], 'properties' => ['value'],
+			'trailing' => ['prefix' => 'create(): use the default Message-ID prefix'],
+		],
+		'Horde_Mime_Headers_Addresses' => ['methods' => ['__construct' => ['name', 'value']]],
+		'Horde_Mime_Mail' => [
+			'methods' => ['__construct' => [], 'setHtmlBody' => ['body'], 'setBody' => ['body'], 'send' => ['mailer', 'resend', 'flowed'], 'getBasePart' => []],
+			'trailing' => ['params' => '__construct(): use default settings', 'charset' => 'body methods: use the default charset',
+				'alternative' => 'setHtmlBody(): generate the default plain-text alternative', 'wrap' => 'setBody(): use the default wrapping'],
+		],
+		'Horde_Mail_Transport_Null' => [],
 	];
 
 	/** Constants the app reads by name from classes it holds untyped. */

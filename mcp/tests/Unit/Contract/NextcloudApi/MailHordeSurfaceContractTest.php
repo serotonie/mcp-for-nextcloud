@@ -44,7 +44,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 		$this->assertSame(array_keys($pins), array_keys($surfaces));
 		foreach ($surfaces as $major => $surface) {
 			$this->assertSame($pins[$major]['mail']['version'], $surface['mail'], "NC$major");
-			$this->assertSame(['bytestream/horde-imap-client', 'bytestream/horde-mime'], array_keys($surface['packages']), "NC$major");
+			$this->assertSame(['bytestream/horde-imap-client', 'bytestream/horde-mail', 'bytestream/horde-mime'], array_keys($surface['packages']), "NC$major");
 			$this->assertSame(array_keys(NextcloudApiUsage::HORDE), array_keys($surface['classes']), "NC$major: run generate-mail-horde.php");
 		}
 	}
@@ -137,7 +137,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 		}
 		$names = array_keys($users);
 		sort($names);
-		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
+		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailFlagStore', 'MailMoveStore', 'MailReplyDraft', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
 	}
 
 	/**

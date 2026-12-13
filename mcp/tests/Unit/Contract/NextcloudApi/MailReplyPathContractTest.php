@@ -58,10 +58,14 @@ final class MailReplyPathContractTest extends TestCase {
 			self::assertSame($source['mail']['sha256'], $releases[$source['mail']['version']]['sha256'] ?? null, "NC$major Mail pin");
 		}
 		$cell = (string)file_get_contents(dirname(__DIR__, 3) . '/Integration/ci/mail-cell.sh');
-		self::assertSame(1, preg_match('/^MAIL_TAG=v(\S+)$/m', $cell, $tag));
-		self::assertSame(1, preg_match('/^MAIL_SHA=([0-9a-f]{64})$/m', $cell, $sha));
-		self::assertSame($sha[1], $releases[$tag[1]]['sha256'] ?? null, 'the Mail release of the CI cells');
-		self::assertTrue(MailReplySupport::versionSupported($tag[1]), 'the CI cells run a supported Mail');
+		$count = preg_match_all('/^\s*([0-9]+\.[0-9]+\.[0-9]+)\) MAIL_TAG=v(\S+); MAIL_SHA=([0-9a-f]{64}) ;;$/m', $cell, $matches, PREG_SET_ORDER);
+		self::assertGreaterThan(0, $count, 'the Mail releases of the CI cells');
+		self::assertSame(preg_match_all('/^\s*\d+(?:\.\d+){2}\)/m', $cell), $count, 'every CI release is pinned');
+		foreach ($matches as [, $selected, $version, $sha]) {
+			self::assertSame($selected, $version, 'the CI selector matches the downloaded release');
+			self::assertSame($sha, $releases[$version]['sha256'] ?? null, "Mail $version in the CI cells");
+			self::assertTrue(MailReplySupport::versionSupported($version), "Mail $version in the CI cells");
+		}
 	}
 
 	/**

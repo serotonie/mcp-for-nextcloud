@@ -102,9 +102,14 @@ jobs:
           php-version: '8.2'
           extensions: mbstring, intl, gd, zip, sqlite3
           coverage: none
+      - name: Fetch and verify upstream v1.5.0 baseline
+        if: matrix.baseline == 'v1.5.0'
+        run: |
+          git fetch --no-tags https://github.com/sintax-tech/mcp-for-nextcloud.git refs/tags/v1.5.0:refs/mcp-ci/baselines/v1.5.0
+          test "$(git rev-parse 'refs/mcp-ci/baselines/v1.5.0^{commit}')" = 4fac95bce029f9881b7b3a8987dafdc67a60a8f4
       - name: Build the packages with the official script
         env:
-          MCP_IT_BASELINE: ${{ matrix.baseline || env.MCP_IT_BASELINE }}
+          MCP_IT_BASELINE: ${{ matrix.baseline == 'v1.5.0' && 'refs/mcp-ci/baselines/v1.5.0' || env.MCP_IT_BASELINE }}
         run: sh "$HARNESS" packages
       - name: Fetch the pinned PHPUnit PHAR
         run: sh "$HARNESS" tools

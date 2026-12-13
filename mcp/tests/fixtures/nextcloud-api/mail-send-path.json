@@ -257,5 +257,42 @@
         "findDueNeedsSendAt": true,
         "bccEnvelope": "removeHeader",
         "rcptRefusalBeforeData": true
+    },
+    "5.13.5": {
+        "url": "https://github.com/nextcloud-releases/mail/releases/download/v5.13.5/mail-v5.13.5.tar.gz",
+        "sha256": "f54a3b7962d4f518357ca3ca5979166b5358c1912c5415c200e10a23a823bafe",
+        "chain": [
+            "sentMailboxHandler",
+            "antiAbuseHandler",
+            "sendHandler",
+            "copySentMessageHandler",
+            "flagRepliedMessageHandler"
+        ],
+        "unclearGuard": true,
+        "retriableCodes": [
+            "INSUFFICIENT_STORAGE",
+            "OVERQUOTA",
+            "LOGIN_REQUIREAUTHENTICATION"
+        ],
+        "statuses": {
+            "STATUS_RAW": 0,
+            "STATUS_NO_SENT_MAILBOX": 1,
+            "STATUS_SMIME_SIGN_NO_CERT_ID": 2,
+            "STATUS_SMIME_SIGN_CERT": 3,
+            "STATUS_SMIME_SIGN_FAIL": 4,
+            "STATUS_SMIME_ENCRYPT_NO_CERT_ID": 5,
+            "STATUS_SMIME_ENCRYPT_CERT": 6,
+            "STATUS_SMIME_ENCRYT_FAIL": 7,
+            "STATUS_TOO_MANY_RECIPIENTS": 8,
+            "STATUS_RATELIMIT": 9,
+            "STATUS_SMPT_SEND_FAIL": 10,
+            "STATUS_IMAP_SENT_MAILBOX_FAIL": 11,
+            "STATUS_PROCESSED": 12,
+            "STATUS_ERROR": 13
+        },
+        "typeOutgoing": 0,
+        "findDueNeedsSendAt": true,
+        "bccEnvelope": "removeHeader",
+        "rcptRefusalBeforeData": true
     }
 }

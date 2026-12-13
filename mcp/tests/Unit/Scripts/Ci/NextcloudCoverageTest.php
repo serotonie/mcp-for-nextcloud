@@ -42,6 +42,8 @@ final class NextcloudCoverageTest extends TestCase {
 		self::assertSame(TestedNextcloud::MAJORS, $added[1]);
 		self::assertSame(array_slice($main, 1), array_slice($added, 1));
 		self::assertStringContainsString("MCP_IT_BASELINE: v1.2.5", $workflow);
+		self::assertStringContainsString('refs/tags/v1.5.0:refs/mcp-ci/baselines/v1.5.0', $workflow);
+		self::assertStringContainsString('4fac95bce029f9881b7b3a8987dafdc67a60a8f4', $workflow);
 		self::assertStringContainsString("'--filter ReleaseUpgradeTest'", $workflow);
 	}
 

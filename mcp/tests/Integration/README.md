@@ -6,6 +6,8 @@
 
 The complete suite runs on [GitHub Actions](../../../.github/workflows/integration.yml) during release validation. Local runs through `ci/run-local.sh` are only for explicitly scoped, filtered diagnostics (below); do not run unfiltered cells or the full matrix locally. See the [contribution guide](../../../CONTRIBUTING.md) and [validation policy](../../../docs/en/testing.md#validation-policy). The active 1.4.0 matrix covers NC34/MariaDB and NC35/MariaDB, PostgreSQL and SQLite, each fresh and upgrade (eight cells). Existing production support paths and the declared installation range are not new test coverage.
 
+Two additional MariaDB upgrade probes use upstream v1.5.0. CI fetches that tag from upstream into a dedicated local ref and verifies its commit before packaging it, so the fork does not need its own copy of the tag.
+
 For either execution path, `ci/harness.sh` starts a disposable official Nextcloud container and database, pinned by digest, installs or
 upgrades the app through the server and runs this suite inside the container with `phpunit.xml` here. Nothing is ever
 installed on the host outside a container; `vendor/bin/phpunit` in `mcp/` runs the unit suite only, which excludes this

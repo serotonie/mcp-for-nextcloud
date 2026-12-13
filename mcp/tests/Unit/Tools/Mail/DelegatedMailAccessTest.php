@@ -38,6 +38,9 @@ final class DelegatedMailAccessTest extends TestCase {
 		$this->assertNull($messages->message('nestor', 51));
 		$this->assertSame([50], array_map(static fn ($message) => $message->getId(), $messages->thread('nestor', $fixture->account, 'thread')));
 
+		$fixture->delegatedOwner = 'other-owner';
+		$this->assertNull($messages->mailbox('nestor', 42));
+		$fixture->delegatedOwner = 'owner';
 		$fixture->granted = false;
 		$this->assertNull($messages->message('nestor', 50));
 		$this->assertNull($accounts->ownedAccount('nestor', 12));
@@ -79,6 +82,7 @@ final class DelegatedAccessFixture {
 	public bool $granted = true;
 	public bool $delegated = true;
 	public bool $allowOtherFolder = false;
+	public string $delegatedOwner = 'owner';
 	public object $account;
 	public MailServices $services;
 
@@ -115,7 +119,7 @@ final class DelegatedAccessFixture {
 		$manager = new class($folders, $messages) {
 			public function __construct(private array $folders, private array $messages) {}
 			public function getMailbox(string $uid, int $id): object {
-				if ($uid !== 'owner' || !isset($this->folders[$id])) {
+				if (!in_array($uid, ['owner', 'other-owner'], true) || !isset($this->folders[$id])) {
 					throw new DoesNotExistException('missing');
 				}
 				return $this->folders[$id];
@@ -136,7 +140,7 @@ final class DelegatedAccessFixture {
 				if (!$this->fixture->delegated || $uid !== 'nestor') {
 					throw new ClientException('missing');
 				}
-				return 'owner';
+				return $this->fixture->delegatedOwner;
 			}
 		};
 		$stub = \Closure::bind(static fn (string $type): object => TestCase::createStub($type), null, TestCase::class);
