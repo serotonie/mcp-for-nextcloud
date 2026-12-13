@@ -30,7 +30,7 @@ concurrency:
 jobs:
   integration:
     name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || '' }}
-    runs-on: [self-hosted, linux, x64, mcp]
+    runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
       fail-fast: false
