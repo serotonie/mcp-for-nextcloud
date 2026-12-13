@@ -30,7 +30,7 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') { self::markTestSkipped('Existing disposable Mail cells only'); }
 		Server::get(IAppManager::class)->loadApp('mail');
 		$version = Server::get(IAppManager::class)->getAppVersion('mail');
-		self::assertSame('5.12.5', $version);
+		self::assertSame(getenv('MCP_IT_MAIL_VERSION'), $version);
 		self::assertTrue(\OCA\Mcp\Modules\Mail\Attaching\MailDraftFileSupport::kept($version));
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGrant(self::ALICE, 'mail', 'draft', true);
