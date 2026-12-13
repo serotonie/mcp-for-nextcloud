@@ -3213,9 +3213,15 @@
                                             },
                                             "recurrenceId": {
                                                 "type": "string",
-                                                "minLength": 10,
-                                                "maxLength": 40,
-                                                "description": "Original occurrence identity from calendar_list_events. Include it to update only that occurrence; never use its moved start as the identity."
+                                                "minLength": 1,
+                                                "maxLength": 64,
+                                                "description": "Original start of one occurrence to change, not its current moved start: YYYY-MM-DD for an all-day series or an ISO instant with Z/offset for a timed series. Needs calendar.edit. The UID and the rest of the series stay unchanged; do not combine with recurrence."
+                                            },
+                                            "splitFrom": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 64,
+                                                "description": "The original start of the first occurrence to move to the new series: YYYY-MM-DD for all-day or an ISO instant with Z/offset for timed series. Use an occurrence after the first one. Do not combine splitFrom with recurrenceId or participationStatus. Needs calendar.edit and calendar.create."
                                             },
                                             "summary": {
                                                 "type": "string",
@@ -3261,7 +3267,7 @@
                                                 "type": "array",
                                                 "minItems": 0,
                                                 "maxItems": 5,
-                                                "description": "Optional DISPLAY reminders relative to the start (start of day for all-day events), up to 4 weeks. Omit to keep current behavior. On update, replaces only DISPLAY reminders relative to the start; [] removes those reminders. Other reminders and recurrence overrides stay unchanged.",
+                                                "description": "Optional DISPLAY reminders relative to the start (start of day for all-day events), up to 4 weeks. Omit to keep current behavior. On update, replaces only DISPLAY reminders relative to the start; [] removes those reminders. Applies to the master unless recurrenceId selects one occurrence; other reminders and all other components stay unchanged.",
                                                 "items": {
                                                     "type": "object",
                                                     "additionalProperties": false,
@@ -3284,11 +3290,131 @@
                                                     }
                                                 }
                                             },
+                                            "availability": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "busy",
+                                                    "free"
+                                                ],
+                                                "description": "Whether the event blocks time in free/busy lookups: busy blocks time, free does not. Omit to preserve availability. Applies to the whole series and its overrides, to one occurrence with recurrenceId, or to the new segment with splitFrom."
+                                            },
+                                            "participationStatus": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "NEEDS-ACTION",
+                                                    "ACCEPTED",
+                                                    "TENTATIVE",
+                                                    "DECLINED"
+                                                ],
+                                                "description": "Change only your own participation status on the occurrence selected by recurrenceId. You must already be an attendee. Do not combine with any other event change. Needs calendar.edit; send_invitations controls the native reply to the organizer."
+                                            },
+                                            "external_guests": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 3,
+                                                    "maxLength": 261
+                                                },
+                                                "minItems": 0,
+                                                "maxItems": 50,
+                                                "uniqueItems": true,
+                                                "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. On create, may be used alone or with attendees. On update (including occurrence and split), attendees is required in the same request; use attendees:[] for no internal accounts. Both lists replace the entire guest list. Omit both arguments to preserve guests. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
+                                            },
                                             "etag": {
                                                 "type": "string",
                                                 "minLength": 1,
                                                 "maxLength": 128,
                                                 "description": "expected etag; if it differs, nothing is changed"
+                                            },
+                                            "recurrence": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "description": "Optional new repetition of the whole series, or of a single event that becomes a series; uses calendar.edit. Same fields as on create, computed from the updated start. Without exceptDates the excluded dates are kept; with it they are replaced, and [] removes them all. Changed occurrences stay as they are and must still fall on the new dates, otherwise the update is refused.",
+                                                "properties": {
+                                                    "frequency": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "DAILY",
+                                                            "WEEKLY",
+                                                            "MONTHLY",
+                                                            "YEARLY"
+                                                        ],
+                                                        "description": "How often the series repeats."
+                                                    },
+                                                    "interval": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 999,
+                                                        "description": "Repeat every N periods of the frequency, e.g. 2 with WEEKLY for every two weeks. Default 1."
+                                                    },
+                                                    "count": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 3500,
+                                                        "description": "Total number of occurrences, the first included. Not with until; omit both for a series without end."
+                                                    },
+                                                    "until": {
+                                                        "type": "string",
+                                                        "minLength": 10,
+                                                        "maxLength": 40,
+                                                        "description": "Last day or instant an occurrence may start, inclusive. Not with count."
+                                                    },
+                                                    "byDay": {
+                                                        "type": "array",
+                                                        "minItems": 1,
+                                                        "maxItems": 50,
+                                                        "items": {
+                                                            "type": "string",
+                                                            "minLength": 2,
+                                                            "maxLength": 5
+                                                        },
+                                                        "description": "Weekdays MO, TU, WE, TH, FR, SA, SU; with MONTHLY or YEARLY a position may lead, e.g. 2WE for the second Wednesday or -1FR for the last Friday."
+                                                    },
+                                                    "byMonthDay": {
+                                                        "type": "array",
+                                                        "minItems": 1,
+                                                        "maxItems": 62,
+                                                        "items": {
+                                                            "type": "integer",
+                                                            "minimum": -31,
+                                                            "maximum": 31
+                                                        },
+                                                        "description": "Days of the month, 1 to 31 or -1 to -31 counted from the end. Not with WEEKLY."
+                                                    },
+                                                    "byMonth": {
+                                                        "type": "array",
+                                                        "minItems": 1,
+                                                        "maxItems": 12,
+                                                        "items": {
+                                                            "type": "integer",
+                                                            "minimum": 1,
+                                                            "maximum": 12
+                                                        },
+                                                        "description": "Months, 1 to 12."
+                                                    },
+                                                    "dates": {
+                                                        "type": "array",
+                                                        "minItems": 1,
+                                                        "maxItems": 100,
+                                                        "items": {
+                                                            "type": "string",
+                                                            "minLength": 10,
+                                                            "maxLength": 40
+                                                        },
+                                                        "description": "Explicit extra occurrences after start, instead of a frequency."
+                                                    },
+                                                    "exceptDates": {
+                                                        "type": "array",
+                                                        "minItems": 0,
+                                                        "maxItems": 100,
+                                                        "items": {
+                                                            "type": "string",
+                                                            "minLength": 10,
+                                                            "maxLength": 40
+                                                        },
+                                                        "description": "Occurrences to leave out; each must be the start of an occurrence of the series."
+                                                    }
+                                                }
                                             }
                                         },
                                         "required": [
@@ -3334,6 +3460,15 @@
                             "destructiveHint": true,
                             "idempotentHint": false,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3361,6 +3496,13 @@
                             "destructiveHint": false,
                             "idempotentHint": true,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "visibility": [
+                                    "model"
+                                ]
+                            }
                         }
                     },
                     {

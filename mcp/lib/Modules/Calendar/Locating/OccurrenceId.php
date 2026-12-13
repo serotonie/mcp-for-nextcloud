@@ -112,6 +112,6 @@ final class OccurrenceId {
 
 	/** @return string Original civil day, or normalized UTC ISO instant usable as recurrenceId. */
 	public function value(): string {
-		return $this->date->format($this->rid->hasTime() ? 'Y-m-d\TH:i:s\Z' : 'Y-m-d');
+		return $this->date->format($this->rid->hasTime() ? 'Y-m-d\TH:i:s.v\Z' : 'Y-m-d');
 	}
 }

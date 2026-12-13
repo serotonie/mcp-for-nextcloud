@@ -32,7 +32,7 @@ final class OccurrenceIdentity {
 		$id = $event->{'RECURRENCE-ID'} ?? $event->DTSTART;
 		if (!$id instanceof DateTime) { return []; }
 		$date = $id->getDateTime(new DateTimeZone('UTC'));
-		$value = $id->hasTime() ? $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') : $date->format('Y-m-d');
+		$value = $id->hasTime() ? $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z') : $date->format('Y-m-d');
 		$exception = false;
 		foreach ($overrides as $candidate) {
 			$rid = $candidate->{'RECURRENCE-ID'};

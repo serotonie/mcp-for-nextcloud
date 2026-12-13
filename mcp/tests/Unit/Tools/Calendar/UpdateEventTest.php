@@ -220,13 +220,13 @@ final class UpdateEventTest extends CalendarTestCase {
 			self::ics($base . "\nRDATE:20260315T100000Z"),
 			self::ics($base . "\nRRULE:FREQ=WEEKLY;COUNT=2"),
 			self::ics($base, $override . "\n" . $override),
-		] as $ical) {
+		] as $index => $ical) {
 			$this->store->addObject(1, 'r.ics', $ical);
 			$result = $this->registry->call('calendar_update_event', [
 				'calendar' => self::PERSONAL, 'uid' => 'r', 'recurrenceId' => '2026-03-11T10:00:00Z',
 				'summary' => 'No', 'confirm' => true,
 			], 'alice');
-			self::assertTrue($result['isError'] ?? false);
+			self::assertTrue($result['isError'] ?? false, 'recurrence definition ' . $index . ' was accepted');
 		}
 		$this->assertNoWrites();
 	}
