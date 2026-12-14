@@ -2,16 +2,17 @@
 
 ## Baseline and divergences
 
-The current candidate is app version `1.7.2-fork.1`, integrating upstream
+The current release is app version `1.7.2-fork.1`, integrating upstream
 `v1.7.1` at `5db96142e6d44e1c93116aad48225e7b0f2512ae`. `fork-base.json`
-records that release. It remains unpublished until explicitly released.
+records that release and its source-only distribution. The GitHub release is
+the authoritative record of whether it has been published.
 The inspection and preparation notes below describe the initial v1.3.2 baseline.
 
 Inspection on 2026-11-08 found latest stable upstream `v1.3.2` and branch `main`
 at `534b981c97be6541d97338c1c9a82f1aa9c2e559`. The annotated release tag resolves
 to the same commit. `fork-base.json` records this identity; upstream was not
 downgraded. The GitHub fork is `serotonie/mcp-for-nextcloud`. Work is prepared
-on `fork/extension-api`, the source publication branch. No release is published.
+on `fork/extension-api`, the source publication branch. No release had been published at that time.
 
 Remaining deliberate changes to upstream files:
 
@@ -94,8 +95,8 @@ patch reservation is not a claim to integrate upstream `1.3.3`.
 API version remains separately `1`. Before every release verify the app schema,
 Nextcloud's actual version ordering and the installed upgrade path; if upstream
 changes its scheme, stop and define a migration, not a downgrade. Development
-metadata currently uses app version 1.7.2-fork.1 and says `unreleased`; assigning an
-upgrade version does not publish a release or tag.
+metadata uses app version 1.7.2-fork.1 and specifies a source-only distribution;
+assigning an upgrade version does not publish a release or tag.
 The default App Store updater must not overwrite this manually managed fork:
 upstream `1.3.3` orders above `1.3.3-fork.1`. Keep app updates controlled, do not
 run an unfiltered `occ app:update --all`, and review the supported updater policy
