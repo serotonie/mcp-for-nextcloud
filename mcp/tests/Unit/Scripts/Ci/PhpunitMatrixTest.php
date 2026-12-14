@@ -70,6 +70,14 @@ final class PhpunitMatrixTest extends TestCase {
 		PhpunitMatrix::verifyIntegration($this->root);
 	}
 
+	public function testDelegationSkipAppliesOnlyToCellsWithMail512(): void {
+		$test = self::INTEGRATION . 'Mail\\McpMailDelegatedTest::testNativeDelegationAndFolderGrantAreBothRequired';
+		foreach (array_keys(PhpunitIntegration::cells()) as $cell) {
+			$expected = !str_contains($cell, '-sqlite-') && !str_ends_with($cell, '-v1.5.0');
+			self::assertSame($expected, in_array($test, PhpunitIntegration::expectedSkips($cell), true), $cell);
+		}
+	}
+
 	/** @return iterable<string,array{string,string}> Damaged reports and the expected gate errors. */
 	public static function integrationDefects(): iterable {
 		yield 'missing shard' => ['shard', '/integration-reports-nc34-mariadb-fresh-shard-2/inventory.xml'];

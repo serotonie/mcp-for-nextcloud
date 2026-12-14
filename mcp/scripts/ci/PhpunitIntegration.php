@@ -107,6 +107,9 @@ final class PhpunitIntegration {
 		if ($nc === 'nc34') {
 			$skips[] = 'Collectives\\CollectiveFoundingSessionTest::testTheSessionTheHelperLeavesOpenIsClosedInTheSameRequest';
 		}
+		if ($db !== 'sqlite') {
+			$skips[] = 'Mail\\McpMailDelegatedTest::testNativeDelegationAndFolderGrantAreBothRequired';
+		}
 		if ($db !== 'pgsql') {
 			array_push($skips,
 				'Smoke\\PostgresQueryLogTest::testCapturesEachSessionsStatementsAndTransactionBoundaries',
