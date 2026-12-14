@@ -51,6 +51,9 @@ class CalendarAccess {
 				$owner,
 				!$row['readOnly'] && !$birthday,
 				self::PATH_PREFIX . rawurlencode($userId) . '/' . rawurlencode($row['uri']) . '/',
+				timezone: $row['timezone'] ?? new \DateTimeZone('UTC'),
+				timezoneResolver: $row['timezoneResolver'] ?? null,
+				color: $row['color'] ?? null,
 			);
 		}
 		return $out;

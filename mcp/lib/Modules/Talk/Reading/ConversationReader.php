@@ -6,7 +6,9 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Reading;
-use OCA\Mcp\Modules\Talk\{Presentation\ActorNames, Failures\ConversationAccessException, Locating\ConversationResolver, Presentation\Messages, Integration\TalkServices, Integration\UnreadCounter, Integration\UnreadRoomView, Failures\TalkUnavailableException};
+
+use OCA\Mcp\Platform\Text\VisibleText;
+use OCA\Mcp\Modules\Talk\{Presentation\ActorNames, Failures\ConversationAccessException, Locating\ConversationResolver, Locating\FileRoomReference, Presentation\Messages, Integration\TalkServices, Integration\UnreadCounter, Integration\UnreadRoomView, Failures\TalkUnavailableException};
 use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -43,6 +45,8 @@ class ConversationReader {
 	 * @param OutputReferenceFilter $references existing resource reference policy
 	 * @param UnreadCounter $counter unread count Talk shows in its own list, shared with the unread listing
 	 * @param UnreadRoomView $rooms lobby and display name, both read from values Talk already stored
+	 * @param FileRoomReference $fileRooms the file a file room is bound to, when the reader may see it through Files
+	 * @param RoomCandidates $candidates mandatory admitted source, supplied explicitly by composition
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
@@ -51,17 +55,21 @@ class ConversationReader {
 		private OutputReferenceFilter $references,
 		private UnreadCounter $counter,
 		private UnreadRoomView $rooms,
-	) {}
+		private FileRoomReference $fileRooms,
+		private RoomCandidates $candidates,
+	) {
+	}
 
 	/**
-	 * The conversations the user takes part in, most recently active first.
+	 * The conversations the user takes part in, most recently active first. The room of a file also names that file
+	 * when the user may see it through Files ({@see FileRoomReference}).
 	 *
 	 * @param string $userId Authenticated user
-	 * @return list<array{token:string, displayName:string, type:int, participantType:int, unreadMessages:int|null, archived:bool, lastActivity:int|null}>
+	 * @return list<array{token:string, displayName:string, type:int, participantType:int, unreadMessages:int|null, archived:bool, lastActivity:int|null, file?:array{fileId:int, name:string, path:string, link:string}}>
 	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws PolicyUnavailable When a file room is listed and the Files grant or scope cannot be read
 	 */
 	public function listConversations(string $userId): array {
-		$manager = $this->talkServices->manager($userId);
 		$participantService = $this->talkServices->participantService($userId);
 		$chatManager = $this->talkServices->chatManager($userId);
 		$markers = $this->talkServices->unreadMarkers($userId);
@@ -74,7 +82,7 @@ class ConversationReader {
 		}
 
 		$conversations = [];
-		foreach ($manager->getRoomsForUser($userId) as $room) {
+		foreach ($this->candidates->forUser($userId) as $room) {
 			try {
 				$participant = $participantService->getParticipant($room, $userId, false);
 			} catch (Throwable) {
@@ -94,12 +102,13 @@ class ConversationReader {
 				: $this->unreadCount($room, $attendee, $chatManager, $userId, $markers);
 			$conversations[] = [
 				'token' => $room->getToken(),
-				'displayName' => $this->rooms->displayName($room, $userId, $changelog, $participantService),
+				'displayName' => VisibleText::markControls($this->rooms->displayName($room, $userId, $changelog, $participantService)),
 				'type' => $room->getType(),
 				'participantType' => $attendee->getParticipantType(),
 				'unreadMessages' => $unread,
 				'archived' => $attendee->isArchived(),
 				'lastActivity' => $lastActivity instanceof DateTimeInterface ? $lastActivity->getTimestamp() : null,
+				...$this->fileRooms->project($room, $userId),
 			];
 		}
 
@@ -130,7 +139,7 @@ class ConversationReader {
 	}
 
 	/**
-	 * The last messages of a conversation, oldest first, in the shape the module documents.
+	 * The latest messages of a conversation, newest first, in the shape the module documents.
 	 *
 	 * @param string $userId Authenticated user
 	 * @param string $token Conversation token
@@ -218,10 +227,10 @@ class ConversationReader {
 		return [
 			'id' => (string)$comment->getId(),
 			'type' => $type,
-			'text' => $text,
+			'text' => $text === null ? null : VisibleText::markControls($text, multiline: true),
 			'actorType' => (string)$comment->getActorType(),
 			'actorId' => $actorId,
-			'actorDisplayName' => $this->actorNames->displayName($actorId),
+			'actorDisplayName' => VisibleText::markControls($this->actorNames->displayName($actorId)),
 			'timestamp' => $created instanceof DateTimeInterface ? $created->getTimestamp() : 0,
 			'parentId' => ($parentId === '' || $parentId === '0') ? null : $parentId,
 			'attachmentId' => $attachmentId,

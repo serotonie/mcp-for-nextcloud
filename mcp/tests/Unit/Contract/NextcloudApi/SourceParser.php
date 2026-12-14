@@ -25,12 +25,14 @@ final class SourceParser {
 		'OCA\\Deck\\' => 'apps/deck/lib/',
 		'OCA\\Circles\\' => 'apps/circles/lib/',
 		'OCA\\Talk\\' => 'apps/spreed/lib/',
+		'OCA\\Theming\\' => 'apps/theming/lib/',
 		'OCA\\UserStatus\\' => 'apps/user_status/lib/',
 		'OCA\\Mail\\' => 'apps/mail/lib/',
 		'OCA\\Tables\\' => 'apps/tables/lib/',
 		'OCA\\Forms\\' => 'apps/forms/lib/',
 		'OCA\\Polls\\' => 'apps/polls/lib/',
 		'OCA\\Collectives\\' => 'apps/collectives/lib/',
+		'OCA\\News\\' => 'apps/news/lib/',
 		'OCA\\Files_Versions\\' => 'apps/files_versions/lib/',
 		'OCA\\Files_Trashbin\\' => 'apps/files_trashbin/lib/',
 		'OCA\\Files_Sharing\\' => 'apps/files_sharing/lib/',
@@ -44,7 +46,7 @@ final class SourceParser {
 
 	/**
 	 * @param string $class fully qualified class, interface, trait or enum
-	 * @return array{kind:string, methods:array<string, list<string>>, types:array<string, list<string>>, constants:list<string>, properties:list<string>, fields:list<string>, external:list<string>}|null
+	 * @return array{kind:string, methods:array<string, list<string>>, types:array<string, list<string>>, constants:list<string>, properties:list<string>, fields:list<string>, external:list<string>, publicFields?:list<string>}|null
 	 *     its public surface, inherited members included (from parents, interfaces and used traits), and the ancestors
 	 *     outside the tree (Sabre, Doctrine…) whose members it also inherits; a parameter with a default ends in "?", a
 	 *     variadic one starts with "..."; `types` holds the declared type of each parameter, in the same order, with
@@ -61,6 +63,7 @@ final class SourceParser {
 		}
 		$own = $this->parse($file, $class);
 		$surface = ['kind' => $own['kind'], 'methods' => $own['methods'], 'types' => $own['types'], 'constants' => $own['constants'], 'properties' => $own['properties'], 'fields' => $own['fields'], 'external' => []];
+		$publicFields = $own['publicFields'];
 		foreach ($own['parents'] as $parent) {
 			$inherited = $this->surface($parent);
 			if ($inherited === null) {
@@ -75,6 +78,7 @@ final class SourceParser {
 			$surface['constants'] = array_values(array_unique([...$surface['constants'], ...$inherited['constants']]));
 			$surface['properties'] = array_values(array_unique([...$surface['properties'], ...$inherited['properties']]));
 			$surface['fields'] = array_values(array_unique([...$surface['fields'], ...$inherited['fields']]));
+			$publicFields = array_values(array_unique([...$publicFields, ...($inherited['publicFields'] ?? [])]));
 		}
 		ksort($surface['methods']);
 		ksort($surface['types']);
@@ -82,6 +86,10 @@ final class SourceParser {
 		sort($surface['properties']);
 		sort($surface['fields']);
 		sort($surface['external']);
+		if ($publicFields !== []) {
+			sort($publicFields);
+			$surface['publicFields'] = $publicFields;
+		}
 		return $this->parsed[$class] = $surface;
 	}
 
@@ -116,7 +124,7 @@ final class SourceParser {
 	}
 
 	/**
-	 * @return array{kind:string, parents:list<string>, methods:array<string, list<string>>, types:array<string, list<string>>, constants:list<string>, properties:list<string>, fields:list<string>}
+	 * @return array{kind:string, parents:list<string>, methods:array<string, list<string>>, types:array<string, list<string>>, constants:list<string>, properties:list<string>, fields:list<string>, publicFields:list<string>}
 	 *     the members the requested class-like declaration of the file declares itself
 	 */
 	private function parse(string $file, string $target): array {
@@ -126,7 +134,7 @@ final class SourceParser {
 		));
 		$namespace = '';
 		$imports = [];
-		$result = ['kind' => '', 'parents' => [], 'methods' => [], 'types' => [], 'constants' => [], 'properties' => [], 'fields' => []];
+		$result = ['kind' => '', 'parents' => [], 'methods' => [], 'types' => [], 'constants' => [], 'properties' => [], 'fields' => [], 'publicFields' => []];
 		$depth = 0;
 		$body = null;
 		$count = count($tokens);
@@ -183,7 +191,11 @@ final class SourceParser {
 			$modifiers = $this->modifiers($tokens, $i);
 			// A protected field is what an Entity serves through its magic getX()/setX(); a private one never is.
 			if ($token->id === T_VARIABLE && $modifiers !== [] && !in_array('static', $modifiers, true) && !in_array('private', $modifiers, true)) {
-				$result['fields'][] = substr($token->text, 1);
+				$field = substr($token->text, 1);
+				$result['fields'][] = $field;
+				if (in_array('public', $modifiers, true) || in_array('var', $modifiers, true)) {
+					$result['publicFields'][] = $field;
+				}
 				continue;
 			}
 			if (in_array('private', $modifiers, true) || in_array('protected', $modifiers, true)) {

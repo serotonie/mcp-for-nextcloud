@@ -21,6 +21,9 @@ final class FakeLocalMessage {
 	/** The message as the Mail app built it, once sent. */
 	public ?string $raw = null;
 
+	/** The Message-ID of the message a reply answers; null for a new message. */
+	public ?string $inReplyToMessageId = null;
+
 	/**
 	 * Keeps the fields of an outgoing message.
 	 *
@@ -66,4 +69,19 @@ final class FakeLocalMessage {
 	public function getRaw(): ?string {
 		return $this->raw;
 	}
+	/** @return int The account of the staged message. */
+	public function getAccountId(): int {
+		return $this->accountId;
+	}
+
+	/** @return int|null The schedule of the staged message. */
+	public function getSendAt(): ?int {
+		return $this->sendAt;
+	}
+
+	/** @return list<object> No attachments in the frozen plain-send flow. */
+	public function getAttachments(): array {
+		return [];
+	}
+
 }

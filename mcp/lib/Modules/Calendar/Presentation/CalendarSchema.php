@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\Schema\DavCollectionSchema;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
@@ -41,9 +42,11 @@ final class CalendarSchema {
 	 * @param list<string> $required required properties
 	 * @param bool $destructive whether the annotations mark the tool destructive beyond its operation's default
 	 * @param list<string>|null $grantAnyOf explicit alternative grants for a sensitive read
+	 * @param array<string, string> $argumentGrants optional arguments that need one more Calendar operation
+	 * @param ToolUi|null $ui optional chat view of this Calendar tool
 	 * @return ToolDefinition the definition of one Calendar tool
 	 */
-	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], bool $destructive = false, ?array $grantAnyOf = null): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], bool $destructive = false, ?array $grantAnyOf = null, array $argumentGrants = [], ?ToolUi $ui = null): ToolDefinition {
 		$schema = SchemaBuilder::definition(self::MODULE, self::APP, $name, $description, $operation, $properties, $required)['inputSchema'];
 		return new ToolDefinition(
 			name: $name,
@@ -54,7 +57,21 @@ final class CalendarSchema {
 			app: self::APP,
 			destructiveHint: $destructive,
 			grantAnyOf: $grantAnyOf,
+			argumentGrants: $argumentGrants,
+			ui: $ui,
 		);
+	}
+
+	/**
+	 * @param bool $updating Whether the caller edits an existing event and can select its scope.
+	 * @return array{type: string, enum: list<string>, description: string} Optional event availability without a default.
+	 */
+	public static function availability(bool $updating = false): array {
+		return ['type' => 'string', 'enum' => \OCA\Mcp\Modules\Calendar\Composing\EventAvailability::values(),
+			'description' => 'Whether the event blocks time in free/busy lookups: busy blocks time, free does not.'
+				. ($updating
+					? ' Omit to preserve availability. Applies to the whole series and its overrides, to one occurrence with recurrenceId, or to the new segment with splitFrom.'
+					: ' If omitted, the event is busy by default.')];
 	}
 
 	/**
@@ -67,10 +84,11 @@ final class CalendarSchema {
 	 * @param array<string, array<string, mixed>> $properties input properties, in published order, without confirm_shared
 	 * @param list<string> $required required properties
 	 * @param bool $destructive whether the annotations mark the tool destructive beyond its operation's default
+	 * @param array<string, string> $argumentGrants optional arguments that need one more Calendar operation
 	 * @return ToolDefinition the definition of one Calendar write
 	 */
-	public static function write(string $name, string $operation, string $description, array $properties, array $required, bool $destructive = false): ToolDefinition {
-		return self::definition($name, $operation, $description . self::WRITE_NOTE, $properties + ['confirm_shared' => self::confirmShared()], $required, $destructive);
+	public static function write(string $name, string $operation, string $description, array $properties, array $required, bool $destructive = false, array $argumentGrants = []): ToolDefinition {
+		return self::definition($name, $operation, $description . self::WRITE_NOTE, $properties + ['confirm_shared' => self::confirmShared()], $required, $destructive, null, $argumentGrants);
 	}
 
 	/**
@@ -138,6 +156,13 @@ final class CalendarSchema {
 			'uniqueItems' => true,
 			'description' => CalendarMessages::PROP_ATTENDEES,
 		];
+	}
+
+	/** @return array<string,mixed> External guest partition, independent of internal attendees. */
+	public static function externalGuests(): array {
+		return ['type' => 'array', 'items' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 261],
+			'minItems' => 0, 'maxItems' => AttendeeResolver::MAX_ATTENDEES, 'uniqueItems' => true,
+			'description' => 'Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. On create, may be used alone or with attendees. On update (including occurrence and split), attendees is required in the same request; use attendees:[] for no internal accounts. Both lists replace the entire guest list. Omit both arguments to preserve guests. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled.'];
 	}
 
 	/**

@@ -22,7 +22,7 @@ final class FormStructureShape {
 		foreach ($questions as $question) {
 			if ((int)($question['order'] ?? 0) <= 0) { continue; }
 			$item = array_intersect_key($question, array_flip(['id', 'order', 'type', 'isRequired', 'name', 'text', 'description', 'extraSettings']));
-			foreach (['name', 'text', 'description'] as $key) { $item[$key] = FormsText::clean($item[$key] ?? ''); }
+			foreach (['name', 'text', 'description'] as $key) { $item[$key] = FormsText::clean($item[$key] ?? '', multiline: $key !== 'name'); }
 			$item['extraSettings'] = $this->settings(array_intersect_key((array)($item['extraSettings'] ?? []), array_flip(self::EXTRA)));
 			$item['options'] = [];
 			foreach ($question['options'] ?? [] as $option) {

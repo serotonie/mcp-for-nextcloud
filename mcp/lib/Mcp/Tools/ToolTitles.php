@@ -50,6 +50,16 @@ final class ToolTitles {
 			'files_version_restore' => Translator::t('Restore file version'),
 			'files_list_tags' => Translator::t('List file tags'),
 			'files_set_tag' => Translator::t('Add or remove a file tag'),
+			'files_list_visible_tags' => Translator::t('List visible tags'),
+			'files_search_by_tag' => Translator::t('Search files by tag'),
+			'files_list_favorites' => Translator::t('List favorite files'),
+			'files_set_favorite' => Translator::t('Set file favorite'),
+			'files_hash' => Translator::t('Hash file'),
+			'files_office_docx_replace' => Translator::t('Replace DOCX text'),
+			'files_office_pptx_replace' => Translator::t('Replace text in PowerPoint presentation'),
+			'files_office_xlsx_set_cells' => Translator::t('Edit spreadsheet cells'),
+			'files_import_attachment' => Translator::t('Save chat attachment'),
+			'files_replace_with_attachment' => Translator::t('Replace file with chat attachment'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),
@@ -76,6 +86,7 @@ final class ToolTitles {
 			'calendar_move_event' => Translator::t('Move event to another calendar'),
 			'calendar_transfer_event' => Translator::t('Transfer event to another person\'s calendar'),
 			'calendar_delete_event' => Translator::t('Delete event'),
+			'calendar_cancel_occurrence' => Translator::t('Cancel occurrence'),
 			// Contacts
 			'contacts_list_addressbooks' => Translator::t('List address books'),
 			'contacts_search_contacts' => Translator::t('Search contacts'),
@@ -95,6 +106,8 @@ final class ToolTitles {
 			'deck_list_boards' => Translator::t('List Deck boards'),
 			'deck_list_stacks' => Translator::t('List Deck lists'),
 			'deck_create_label' => Translator::t('Create Deck label'),
+			'deck_list_comments' => Translator::t('List Deck card comments'),
+			'deck_create_comment' => Translator::t('Post Deck card comment'),
 			'deck_update_label' => Translator::t('Change Deck label'),
 			'deck_delete_label' => Translator::t('Delete Deck label'),
 			'deck_list_labels' => Translator::t('List Deck labels'),
@@ -110,6 +123,7 @@ final class ToolTitles {
 			'deck_create_card' => Translator::t('Create card in Deck'),
 			'deck_edit_card' => Translator::t('Edit Deck card'),
 			'deck_move_card' => Translator::t('Move card in Deck'),
+			'deck_clone_card' => Translator::t('Clone card in Deck'),
 			'deck_delete_card' => Translator::t('Delete Deck card'),
 			'deck_followup_cards' => Translator::t('Follow up on Deck tasks'),
 			'deck_create_board' => Translator::t('Create Deck board'),
@@ -123,12 +137,15 @@ final class ToolTitles {
 			'talk_list_unread' => Translator::t('List unread Talk conversations'),
 			'talk_read_messages' => Translator::t('Read Talk messages'),
 			'talk_read_unread' => Translator::t('Read unread Talk messages'),
+			'talk_resolve_file_conversation' => Translator::t('Find the Talk conversation of a file'),
 			'talk_reply' => Translator::t('Reply in Talk'),
 			'talk_attach_file' => Translator::t('Attach file in Talk'),
 			'talk_quote_file' => Translator::t('Quote file in Talk'),
 			'talk_message_user' => Translator::t('Direct message in Talk'),
 			'talk_send_batch' => Translator::t('Send batch in Talk'),
 			'talk_create_group' => Translator::t('Create group in Talk'),
+			'talk_initialize_file_conversation' => Translator::t('Start the Talk conversation of a file'),
+			'talk_join_file_conversation' => Translator::t('Join the Talk conversation of a file'),
 			// People
 			'users_search' => Translator::t('Search people'),
 			// Logs
@@ -147,6 +164,9 @@ final class ToolTitles {
 			'mail_create_draft' => Translator::t('Create a mail draft'),
 			'mail_send_message' => Translator::t('Send a mail message'),
 			'mail_save_attachment' => Translator::t('Save a mail attachment to Files'),
+			'mail_reply_message' => Translator::t('Reply to a mail message'),
+			'mail_list_tags' => Translator::t('List Mail tags'),
+			'mail_set_tags' => Translator::t('Change Mail tags'),
 			// Forms
 			'forms_list_forms' => Translator::t('List forms'),
 			'forms_read_form' => Translator::t('Read form'),
@@ -211,6 +231,7 @@ final class ToolTitles {
 			'activity_list_events' => Translator::t('List own activity'),
 			'notifications_list' => Translator::t('List own notifications'),
 			'notifications_dismiss' => Translator::t('Dismiss own notification'),
+			'notifications_send' => Translator::t('Send notification to yourself'),
 			// Availability
 			'availability_read_absence' => Translator::t('Read own absence'),
 			// Status
@@ -218,10 +239,16 @@ final class ToolTitles {
 			'status_set_type' => Translator::t('Set own status type'),
 			'status_set_message' => Translator::t('Set own status message'),
 			'availability_set_absence' => Translator::t('Set own absence'),
+			// News
+			'news_list_feeds' => Translator::t('List News feeds'),
+			'news_list_items' => Translator::t('List News items'),
+			'news_read_item' => Translator::t('Read News article'),
 			// Routines
 			'routines_create_meeting' => Translator::t('Create meeting'),
 			'routines_create_mail_card' => Translator::t('Create card from email'),
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
+			'routines_my_day' => Translator::t('My day'),
+			'mail_send_draft' => Translator::t('Send a mail draft'),
 			default => ToolPresentation::humanized($name),
 		};
 	}

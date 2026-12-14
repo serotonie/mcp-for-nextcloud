@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Groups;
+
 use OCA\Mcp\Modules\Talk\{Failures\ConversationAccessException, Presentation\Messages, Integration\TalkServices, Failures\TalkUnavailableException, Locating\UserConversationResolver};
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use InvalidArgumentException;

@@ -1,3 +1,5 @@
 shared/connections.js
 settings/my-scope.js
 settings/mail-automatic.js
+settings/my-marks-picker.js
+settings/my-marks.js

@@ -49,6 +49,9 @@ final class CardLabelsReadTest extends TestCase {
 		yield 'no label' => [[], []];
 		yield 'one label' => [[new Label(['id' => 3, 'title' => 'Urgent', 'color' => 'ff0000', 'cardId' => 1])],
 			[['id' => 3, 'title' => 'Urgent', 'color' => 'ff0000']]];
+		$title = 'Urgent' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		yield 'title usable as selector' => [[new Label(['id' => 3, 'title' => $title, 'color' => 'ff0000', 'cardId' => 1])],
+			[['id' => 3, 'title' => $title, 'color' => 'ff0000', 'displayTitle' => 'Urgent�']]];
 		yield 'several labels' => [[
 			new Label(['id' => 3, 'title' => 'Urgent', 'color' => 'ff0000', 'cardId' => 1]),
 			new Label(['id' => 7, 'title' => 'Client', 'color' => '00aa00', 'cardId' => 1]),
@@ -128,6 +131,6 @@ final class CardLabelsReadTest extends TestCase {
 	private function gateway(array $services): DeckServiceGateway {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id] ?? throw new \LogicException('Unexpected container lookup: ' . $id));
-		return new DeckServiceGateway($container, $this->createMock(ITimeFactory::class));
+		return new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ITimeFactory::class));
 	}
 }

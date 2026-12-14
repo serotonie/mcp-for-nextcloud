@@ -100,6 +100,7 @@ final class WriteGateContractTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		return new ToolRegistry($modules, $policy, $apps, $users, $logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([
 			$this->build(\OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe::class),
+			new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe(),
 			$this->build(\OCA\Mcp\Modules\Deck\Integration\DeckCapabilities::class),
 			$this->build(\OCA\Mcp\Modules\Forms\Integration\StructureCapabilities::class),
 			\OCA\Mcp\Tests\Unit\Modules\Polls\PollsDiscoveryProbe::build($this),
@@ -110,6 +111,7 @@ final class WriteGateContractTest extends TestCase {
 			new \OCA\Mcp\Tests\Unit\Modules\Notifications\NotificationsDiscoveryProbe(),
 			new \OCA\Mcp\Tests\Unit\Modules\Availability\AvailabilityDiscoveryProbe(),
 			new \OCA\Mcp\Tests\Unit\Modules\Status\StatusDiscoveryProbe(),
+			new \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentImportDiscoveryProbe(),
 		], $logger));
 	}
 
@@ -142,7 +144,8 @@ final class WriteGateContractTest extends TestCase {
 			'integer', 'number' => $rule['minimum'] ?? 1,
 			'boolean' => false,
 			'array' => WriteGateSamples::arrayValue($rule, fn (array $item): mixed => $this->dummyValue($item)),
-			'object' => $this->dummyArguments($rule),
+			// A map (additionalProperties as a schema) gets one entry, keyed like a cell reference.
+			'object' => is_array($rule['additionalProperties'] ?? null) ? ['A1' => $this->dummyValue($rule['additionalProperties'])] : $this->dummyArguments($rule),
 			default => substr(str_pad('dummy', max(5, (int)($rule['minLength'] ?? 0)), 'x'), 0, (int)($rule['maxLength'] ?? PHP_INT_MAX)),
 		};
 	}
@@ -188,7 +191,8 @@ final class WriteGateContractTest extends TestCase {
 				// 2. Annotations
 				$annotations = $listedTool['annotations'];
 				$this->assertFalse($annotations['readOnlyHint'], "$name: readOnlyHint must be false for write tools");
-				$this->assertFalse($annotations['openWorldHint'], "$name: openWorldHint must always be false");
+				// Only the chat attachment tools download from outside the instance (UP-65b); every other write stays inside it.
+				$this->assertSame(in_array($name, ['files_import_attachment', 'files_replace_with_attachment'], true), $annotations['openWorldHint'], "$name: openWorldHint is true only for the attachment tools");
 				$expectedDestructive = in_array($definition['operation'], ['delete', 'restore', 'transfer', 'move', 'edit', 'replace', 'reply', 'attach', 'quote'], true)
 					|| in_array($name, ['talk_create_group'], true)
 					|| ($definition['destructiveHint'] ?? false) === true;

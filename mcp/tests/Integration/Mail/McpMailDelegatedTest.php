@@ -42,8 +42,7 @@ final class McpMailDelegatedTest extends IntegrationTestCase {
 		$delegation = Server::get('OCA\\Mail\\Service\\DelegationService');
 		$permissions = Server::get(ResourcePermissions::class);
 		$grants = Server::get(GrantPolicy::class);
-		$grants->setGrant($bob, 'mail', 'read', true);
-		foreach (['messages', 'flags', 'move', 'draft', 'send'] as $operation) {
+		foreach (['read', 'flags', 'move', 'draft', 'send'] as $operation) {
 			$grants->setGrant($bob, 'mail', $operation, true);
 		}
 		$delegation->delegate($account, $bob, $alice);
@@ -141,7 +140,7 @@ final class McpMailDelegatedTest extends IntegrationTestCase {
 			$delegation->unDelegate($account, $bob, $alice);
 			$state = $permissions->read($bob, DelegatedMailFolders::MODULE, DelegatedMailFolders::OPERATIONS);
 			$permissions->save($alice, $bob, DelegatedMailFolders::MODULE, DelegatedMailFolders::OPERATIONS, $state['revision'], []);
-			foreach (['messages', 'flags', 'move', 'draft', 'send'] as $operation) {
+			foreach (['read', 'flags', 'move', 'draft', 'send'] as $operation) {
 				$grants->setGrant($bob, 'mail', $operation, false);
 			}
 		}

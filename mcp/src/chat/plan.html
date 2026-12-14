@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Proposed change</title>
+	<style>
+<!-- mcp:styles -->
+		.mcp-review-title { display: grid; gap: 0.75em; }
+		#mcp-plan-card[data-mode="receipt"] .mcp-icon-tile { background: var(--mcp-success-bg); color: var(--mcp-success); }
+		#mcp-plan-rows, #mcp-plan-rows section { display: grid; gap: 0.45em; }
+		#mcp-plan-rows section + section { margin-block-start: 0.12em; }
+		#mcp-plan-rows h2, #mcp-plan-rows h3 { font-size: 0.875em; color: var(--mcp-muted); }
+		#mcp-plan-rows ul { list-style: none; padding: 0; display: grid; gap: 0.3em; }
+		#mcp-plan-rows strong { font-weight: 600; }
+		.mcp-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 0.5em; }
+		.mcp-diff > div, blockquote { min-width: 0; padding: 0.55em 0.75em; background: var(--mcp-surface); border-radius: var(--mcp-radius); white-space: pre-wrap; }
+		.mcp-diff dt { font-size: 0.8em; color: var(--mcp-muted); }
+		.mcp-diff del, .mcp-diff ins { border-radius: 0.18em; text-decoration-thickness: 1px; }
+		.mcp-diff del { background: color-mix(in srgb, #cb5250 25%, transparent); }
+		.mcp-diff ins { background: color-mix(in srgb, #369450 28%, transparent); }
+		#mcp-plan-rows .mcp-chips { display: flex; flex-wrap: wrap; }
+		.mcp-chips li { display: inline-flex; align-items: center; gap: 0.4em; border-radius: 99em; padding: 0.3em 0.7em; background: var(--mcp-surface); font-size: 0.875em; }
+		#mcp-plan-instruction { display: flex; flex-wrap: wrap; gap: 0.55em; align-items: center; padding-block-start: 0.75em; border-block-start: 1px solid var(--mcp-line); }
+		#mcp-plan-reply-actions { margin-inline-start: auto; }
+	</style>
+</head>
+<body>
+	<main id="mcp-plan-card" aria-labelledby="mcp-plan-title" hidden>
+		<header class="mcp-review-title">
+			<div class="mcp-head">
+				<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+				<p class="mcp-badge" id="mcp-view-title" data-i18n="Plan · nothing saved yet">Plan · nothing saved yet</p>
+			</div>
+			<div class="mcp-title"><span class="mcp-icon-tile"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"/></svg></span><h1 id="mcp-plan-title"></h1></div>
+		</header>
+		<div id="mcp-plan-rows"></div>
+		<nav class="mcp-actions" id="mcp-plan-pages" aria-labelledby="mcp-plan-page" hidden>
+			<button id="mcp-plan-prev" class="mcp-icon-button" type="button" aria-label="Previous page" data-i18n="Previous page" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg></button>
+			<span id="mcp-plan-page" aria-live="polite"></span>
+			<button id="mcp-plan-next" class="mcp-icon-button" type="button" aria-label="Next page" data-i18n="Next page" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg></button>
+		</nav>
+		<p id="mcp-plan-truncated" hidden></p>
+		<footer id="mcp-plan-instruction" class="mcp-muted">
+			<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg>
+			<span id="mcp-plan-confirmation" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</span>
+			<span id="mcp-plan-reply-feedback" role="status"></span>
+			<div id="mcp-plan-reply-actions" class="mcp-actions" hidden>
+				<button id="mcp-plan-cancel" type="button" data-i18n="Cancel">Cancel</button>
+				<button id="mcp-plan-approve" class="mcp-primary" type="button">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg><span id="mcp-plan-approve-label" data-i18n="Confirm change">Confirm change</span>
+				</button>
+			</div>
+		</footer>
+		<div id="mcp-plan-receipt-actions" class="mcp-actions" hidden>
+			<button id="mcp-plan-open" type="button" hidden><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19Z"/></svg><span data-i18n="Open in Nextcloud">Open in Nextcloud</span></button>
+			<p id="mcp-plan-link-feedback" class="mcp-muted" role="status"></p>
+		</div>
+	</main>
+	<p id="mcp-plan-unavailable" role="status" hidden data-i18n="The card is unavailable. Check the response in the chat.">The card is unavailable. Check the response in the chat.</p>
+	<template id="mcp-plan-shield"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"/></svg></template>
+	<template id="mcp-plan-labels">
+		<span data-i18n="Done"></span>
+		<span data-i18n="Target"></span>
+		<span data-i18n="Changes"></span>
+		<span data-i18n="Affected people"></span>
+		<span data-i18n="Safeguards"></span>
+		<span data-i18n="Warnings"></span>
+		<span data-i18n="Before"></span>
+		<span data-i18n="After"></span>
+		<span data-i18n="Details"></span>
+		<span data-i18n="Page %1$s of %2$s"></span>
+		<span data-i18n="More items (%s)."></span>
+		<span data-i18n="Some details are shortened. See the response in the chat."></span>
+		<span data-i18n="Could not open this item in Nextcloud."></span>
+		<span data-i18n="Nothing is saved until you confirm."></span>
+		<span data-i18n="Confirm: %1$s for %2$s"></span>
+		<span data-i18n="Cancel: %1$s for %2$s"></span>
+		<span data-i18n="“%s”"></span>
+		<span data-i18n="Plan · confirmation sent"></span>
+		<span data-i18n="Plan · cancellation sent"></span>
+		<span data-i18n="Confirmation sent to the chat."></span>
+		<span data-i18n="Cancellation sent to the chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+		<span data-i18n="This plan is no longer active in this card. Check the chat."></span>
+		<span data-i18n="Sending…"></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

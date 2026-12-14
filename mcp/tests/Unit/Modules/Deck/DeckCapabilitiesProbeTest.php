@@ -39,7 +39,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	#[DataProvider('cells')]
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
-		self::assertSame(['deck.dependencies'], $cap->keys());
+		self::assertSame(['deck.dependencies', 'deck.comments'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -65,6 +65,22 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		self::assertFalse($cap->supports('deck.other'));
 	}
 
+	/** @return void Comments require the supported Deck line and every native method. */
+	public function testCommentCapabilityClosesForUnprovedMajorsVersionsOrMembers(): void {
+		foreach ([[34, '1.18.5', true], [35, '1.19.0', true], [34, '1.18.4', false], [34, '1.17.9', false],
+			[34, '1.19.0', false], [35, '1.20.0', false], [36, '1.19.0', false], [35, '', false]] as [$major, $version, $expected]) {
+			$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
+			self::assertSame($expected, $cap->supports('deck.comments'));
+		}
+		foreach (['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment'] as $member) {
+			$cap = new DeckCapabilities($this->apps('1.19.0'), 35, static fn (string $class, string $method): bool => $method !== $member);
+			self::assertFalse($cap->supports('deck.comments'));
+		}
+		$disabled = $this->createMock(IAppManager::class);
+		$disabled->method('getAppVersion')->willReturn('1.19.0');
+		self::assertFalse((new DeckCapabilities($disabled, 35, static fn (): bool => true))->supports('deck.comments'));
+	}
+
 	public function testDependenciesStillThrowsTheSameException(): void {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getAppVersion')->willThrowException(new \RuntimeException('version unavailable'));
@@ -83,9 +99,17 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		$cap->supports('deck.dependencies');
 	}
 
-	public function testTheRegistryClosesAThrowWithOneWarningAndNoMessage(): void {
+	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
+	public static function capabilityKeys(): iterable {
+		yield 'dependencies' => ['deck.dependencies'];
+		yield 'comments' => ['deck.comments'];
+	}
+
+	/** @param string $key Capability key. @return void An app version exception is cached as a refusal. */
+	#[DataProvider('capabilityKeys')]
+	public function testTheRegistryClosesAThrowWithOneWarningAndNoMessage(string $key): void {
 		$apps = $this->createMock(IAppManager::class);
-		$apps->method('getAppVersion')->willThrowException(new \RuntimeException('version unavailable'));
+		$apps->expects(self::once())->method('getAppVersion')->willThrowException(new \RuntimeException('version unavailable'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with('MCP capability probe failed: {probe}: {exception_class} (code {exception_code})', [
 			'app' => 'mcp',
@@ -93,8 +117,8 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			'exception_class' => \RuntimeException::class, 'exception_code' => 0,
 		]);
 		$registry = new CapabilityRegistry([new DeckCapabilities($apps, 34)], $logger);
-		self::assertFalse($registry->supports('deck.dependencies'));
-		self::assertFalse($registry->supports('deck.dependencies'));
+		self::assertFalse($registry->supports($key));
+		self::assertFalse($registry->supports($key));
 		self::assertFalse($registry->supports('deck.unknown'));
 	}
 
@@ -110,8 +134,28 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public function testRegistrationNamesTheProbeAndIsNotAModule(): void {
 		$registration = new DeckRegistration();
 		$context = $this->createMock(IRegistrationContext::class);
-		$context->expects(self::exactly(5))->method('registerService');
+		// Every composed port is explicit; neither added nor missing bindings pass silently.
+		$registered = [];
+		$context->method('registerService')->willReturnCallback(static function (string $name, callable $factory) use (&$registered): void { $registered[] = $name; });
 		$registration->register($context);
+		self::assertSame([
+			\OCA\Mcp\Access\Excluding\Cards\CardProtections::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardProtectionCommands::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardProtectionUndo::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardRuleTransaction::class,
+			\OCA\Mcp\Modules\Deck\Integration\PersonalCardCandidatesAdapter::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardNativeAdmission::class,
+			\OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates::class,
+			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class,
+			\OCA\Mcp\Access\Excluding\DeckCollections::class,
+			\OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface::class,
+			\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class,
+			\OCA\Mcp\Access\References\ReadableDeckCard::class,
+			\OCA\Mcp\Platform\Meetings\MeetingDeckRead::class,
+			\OCA\Mcp\Access\ResourceScope\DeckObjectScope::class,
+			\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class,
+			\OCA\Mcp\Platform\MailCards\DeckCardCreate::class,
+		], $registered);
 		self::assertSame([DeckCapabilities::class], $registration->probes());
 		self::assertNotContains(DeckRegistration::class, Application::MODULES);
 	}

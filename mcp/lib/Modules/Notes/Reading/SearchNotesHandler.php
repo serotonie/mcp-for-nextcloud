@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Notes\Locating\NoteCategories;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCP\Files\File;
 use OCP\Files\Folder;
 
@@ -93,7 +94,7 @@ final class SearchNotesHandler {
 			if ($snippet === null) {
 				continue;
 			}
-			$results[] = $this->notes->info($note, $root) + [
+			$results[] = $this->notes->displayInfo($note, $root) + [
 				'snippet' => $snippet,
 				'access' => $this->accessInfo->describe($note, $userId),
 			];
@@ -118,7 +119,7 @@ final class SearchNotesHandler {
 		$content = '';
 		$position = false;
 		if ($note->getSize() <= NotesRepository::MAX_BYTES) {
-			$content = mb_scrub((string)$note->getContent(), 'UTF-8');
+			$content = $this->notes->read($note);
 			$position = mb_stripos($content, $query);
 		}
 		if ($position !== false) {
@@ -140,6 +141,6 @@ final class SearchNotesHandler {
 	 * @return string Text on one line.
 	 */
 	private static function collapse(string $text): string {
-		return trim((string)preg_replace('/\s+/', ' ', $text));
+		return trim((string)preg_replace('/\s+/', ' ', VisibleText::markControls($text, multiline: true)));
 	}
 }

@@ -32,11 +32,11 @@ final class MailAutomaticPolicyTest extends TestCase {
 	protected function setUp(): void {
 		$this->app = (new FakeMailMessageApp())->withAccount(1, 'alice', 'Work', 'alice@example.com')
 			->withAccount(2, 'alice', 'Other', 'other@example.com')
-			->withFolder(1, ['id' => 5, 'name' => 'INBOX'])
-			->withFolder(1, ['id' => 6, 'name' => 'INBOX/Child'])
-			->withFolder(1, ['id' => 7, 'name' => 'INBOX-other'])
-			->withFolder(1, ['id' => 8, 'name' => 'Drafts'])
-			->withFolder(2, ['id' => 9, 'name' => 'INBOX'])
+			->withFolder(1, ['id' => 5, 'name' => 'INBOX', 'delimiter' => '/'])
+			->withFolder(1, ['id' => 6, 'name' => 'INBOX/Child', 'delimiter' => '/'])
+			->withFolder(1, ['id' => 7, 'name' => 'INBOX-other', 'delimiter' => '/'])
+			->withFolder(1, ['id' => 8, 'name' => 'Drafts', 'delimiter' => '/'])
+			->withFolder(2, ['id' => 9, 'name' => 'INBOX', 'delimiter' => '/'])
 			->withMessage(6, ['id' => 50]);
 		$this->app->accountSettings[1] = ['drafts' => 8];
 		$this->app->folderMetadataAvailable = true;

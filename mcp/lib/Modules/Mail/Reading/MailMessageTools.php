@@ -30,21 +30,19 @@ use OCA\Mcp\Modules\Mail\MailLinks;
 /**
  * The four message tools of the Mail module: their definitions and the delegation of a call to their handlers.
  *
- * They read, so their operation is `read` and the registry never asks for `confirm` nor marks them as writing. Who may
- * call them is decided by the separate grant `mail.messages` (`grantAnyOf`), which starts denied like every operation
- * but read ({@see \OCA\Mcp\Access\Grants\GrantPolicy::defaultGranted()}): the existing `mail.read` grant of accounts and
- * folders never opens the messages. Every tool carries the app id, so it is hidden while Mail is not enabled for the
- * user or is older than MCP supports.
+ * They use the same denied-by-default mail.read permission as accounts and folders. They never ask for confirmation
+ * or mark messages as read. Every tool carries the app id, so it is hidden while Mail is unavailable to the user.
  */
 final class MailMessageTools {
 	/** Grant operation of the message tools. */
-	public const OPERATION = 'messages';
+	public const OPERATION = 'read';
 
 	/**
 	 * Receives the Mail classes, the account boundary, the time zone resolver and the Mail app links.
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param UserTimezone $timezones time zone of each user
 	 * @param MailLinks $links direct links into the Mail app
 	 * @return void
@@ -52,6 +50,7 @@ final class MailMessageTools {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
 	) {
@@ -87,7 +86,7 @@ final class MailMessageTools {
 	 * @throws \OCA\Mcp\Mcp\Tools\Results\ToolFailure when a message, folder or account is not found or Mail is not available
 	 */
 	public function call(string $name, array $arguments, string $userId): array {
-		$work = new MailMessageReading($this->services, $this->accounts, $this->timezones, $this->links);
+		$work = new MailMessageReading($this->services, $this->accounts, $this->messages, $this->timezones, $this->links);
 		return match ($name) {
 			ListMessagesHandler::TOOL => $work->listMessages($arguments, $userId),
 			SearchMessagesHandler::TOOL => $work->searchMessages($arguments, $userId),

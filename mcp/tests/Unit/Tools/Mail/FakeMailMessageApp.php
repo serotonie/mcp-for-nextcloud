@@ -28,6 +28,13 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * last one handed out is recorded as `imap:attachment:<part>(other client)`.
  */
 final class FakeMailMessageApp extends FakeMailApp {
+	/** Native tag fixture, initialized lazily. */
+	private ?FakeMailTags $tagStore = null;
+	/** @return FakeMailTags Native tag associations and attempts. */
+	public function tags(): FakeMailTags { return $this->tagStore ??= new FakeMailTags($this->journal); }
+	/** @param string $userId Actor. @return object Native tag mapper. */
+	public function tagMapper(string $userId): object { $this->assertOn(); return $this->tags()->mapper($userId); }
+
 	/** @var array<int, array<string, mixed>> folders by id */
 	public array $folders = [];
 	public bool $folderMetadataAvailable = false;
@@ -94,6 +101,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	/** @var list<array{id:int, type:int, accountId:int, subject:string, body:string, sendAt:int|null, to:list<array{email:string, label:string}>, cc:list<array{email:string, label:string}>, bcc:list<array{email:string, label:string}>, attachments:array<mixed>}> messages saved to the Outbox */
 	public array $outbox = [];
 
+	/** @var array<int,FakeLocalMessage> records available for native Outbox read-back */
+	private array $staged = [];
+
 	/** UID the next draft save returns instead of the one it gives the draft; null keeps the real one. */
 	public ?int $draftUidAnswer = null;
 
@@ -119,14 +129,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * Stores a cached folder of an account.
 	 *
 	 * @param int $accountId Mail account id
-	 * @param array<string, mixed> $fields id, name, specialUse, cached, locked, selectable, and the three sync tokens
+	 * @param array<string, mixed> $fields id, name, delimiter, unseen, messages, specialUse, cached, locked, selectable, and the three sync tokens
 	 *     newToken/changedToken/vanishedToken (default: Horde tokens of UIDVALIDITY 7, as after a sync)
 	 * @return self this app
 	 */
 	public function withFolder(int $accountId, array $fields): self {
 		$token = self::syncToken('7');
 		$this->folders[(int)$fields['id']] = $fields + ['accountId' => $accountId, 'specialUse' => '[]', 'cached' => true, 'locked' => false, 'selectable' => true,
-			'newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token];
+			'delimiter' => '.', 'unseen' => 0, 'messages' => 0, 'newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token];
 		return $this;
 	}
 
@@ -145,7 +155,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 *
 	 * @param int $mailboxId folder id
 	 * @param array<string, mixed> $fields id, uid, subject, sentAt, from, to, cc, seen, flagged, attachments,
-	 *     messageId, threadRootId, preview, body, html, size (RFC822.SIZE), serverMessageId (the server's Message-ID),
+	 *     messageId, threadRootId, preview, body, html (sanitized), rawHtml (the original, null if unavailable),
+	 *     plainBody (when both parts exist), size (RFC822.SIZE), serverMessageId,
+	 *     replyTo (the Reply-To of the envelope, label and email pairs; default none),
 	 *     structure (the BODYSTRUCTURE, a FakeMimePart), attachmentContents (decoded content by part number) and
 	 *     serverFlags (the IMAP flags on the server, lower case; default: from seen and flagged)
 	 * @return self this app
@@ -200,6 +212,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function mailManager(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MailManager', [
+			'isPermflagsEnabled' => static fn (): bool => true,
+			'tagMessage' => $this->tags()->apply(...),
+			'tagMessagesWithClient' => function (object $client, object $account, object $mailbox, array $messages, object $tag, bool $add): void { foreach ($messages as $message) { $this->tags()->apply($account, $mailbox->getName(), $message, $tag, $add); } },
 			'getMessage' => function (string $uid, int $id): object {
 				$row = $this->messages[$id] ?? null;
 				if ($row === null || $this->ownerOfFolder($row['mailboxId']) !== $uid) {
@@ -216,7 +231,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getThread' => fn (object $account, string $root): array => array_values(array_map($this->message(...), array_filter($this->messages,
 				fn (array $m): bool => $m['threadRootId'] === $root && $this->folders[$m['mailboxId']]['accountId'] === $account->getId()))),
 			'getImapMessage' => function (object $client, object $account, object $mailbox, int $uid, bool $loadBody = false): object {
-				$this->journal[] = 'imap:body';
+				$this->journal[] = $loadBody ? 'imap:body' : 'imap:envelope';
 				if ($this->serverFails) {
 					throw new \RuntimeException('IMAP said: secret mailbox detail');
 				}
@@ -339,8 +354,18 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$message->id = 700 + count($this->outbox);
 				$message->status = 0;
 				$this->outbox[] = ['id' => $message->id, 'type' => $message->type, 'accountId' => $message->accountId, 'subject' => $message->subject,
-					'body' => $message->body, 'sendAt' => $message->sendAt, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'attachments' => $attachments];
+					'body' => $message->body, 'sendAt' => $message->sendAt, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'attachments' => $attachments]
+					+ ($message->inReplyToMessageId === null ? [] : ['inReplyToMessageId' => $message->inReplyToMessageId]);
+				$this->staged[$message->id] = $message;
 				return $message;
+			},
+			'getMessage' => function (int $id, string $userId): FakeLocalMessage {
+				$this->journal[] = 'outbox:read';
+				return $this->staged[$id];
+			},
+			'handleDraft' => function (object $account, int $id): void {
+				$this->journal[] = 'outbox:consume-draft';
+				$this->messages[$id]['onServer'] = false;
 			},
 			'sendMessage' => function (FakeLocalMessage $message, object $account): FakeLocalMessage {
 				$this->journal[] = 'outbox:send';
@@ -361,11 +386,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * @param int $accountId the account it is sent from
 	 * @param string $subject subject
 	 * @param string $body plain text
+	 * @param string|null $inReplyToMessageId the Message-ID a reply answers
 	 * @return object the message
 	 */
-	public function newOutgoingMessage(string $userId, int $accountId, string $subject, string $body): object {
+	public function newOutgoingMessage(string $userId, int $accountId, string $subject, string $body, ?string $inReplyToMessageId = null): object {
 		$this->assertOn();
-		return new FakeLocalMessage(0, $accountId, $subject, $body, null);
+		$message = new FakeLocalMessage(0, $accountId, $subject, $body, null);
+		$message->inReplyToMessageId = $inReplyToMessageId;
+		return $message;
 	}
 
 	/**
@@ -561,6 +589,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 				return false;
 			}
 			// As recipientsMatch() of the Mail mapper: within one field any fragment matches (label or address); fields AND.
+			if ($query->tags !== []) {
+				$matchesTag = false;
+				foreach ($this->tags()->links as $key => $ids) {
+					// Native Mail joins tag ids by Message-ID, without an owner predicate.
+					if (str_ends_with($key, ':' . $m['messageId']) && array_intersect($query->tags, $ids) !== []) { $matchesTag = true; }
+				}
+				if (!$matchesTag) { return false; }
+			}
 			foreach (['from' => $query->from, 'to' => $query->to, 'cc' => $query->cc] as $field => $fragments) {
 				if ($fragments !== [] && array_filter($m[$field], static fn (array $a): bool => array_filter($fragments,
 					static fn (string $fragment): bool => stripos((string)$a[0], $fragment) !== false || stripos((string)$a[1], $fragment) !== false) !== []) === []) {
@@ -612,6 +648,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 		$methods = [
 			'getId' => static fn (): int => $row['id'],
 			'getName' => static fn (): string => $row['name'],
+			'getDelimiter' => static fn (): ?string => $row['delimiter'],
+			'getUnseen' => static fn (): ?int => $row['unseen'],
+			'getMessages' => static fn (): ?int => $row['messages'],
 			'getAccountId' => static fn (): int => $row['accountId'],
 			'getSpecialUse' => static fn (): string => $row['specialUse'],
 			'getSelectable' => static fn (): ?bool => $row['selectable'],
@@ -683,16 +722,34 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * @return object the double
 	 */
 	private function imapMessage(array $row): object {
-		return new RecordingDouble('IMAPMessage', [
-			'getPlainBody' => static fn (): string => $row['html'] === null ? $row['body'] : '',
+		$raw = array_key_exists('rawHtml', $row) ? $row['rawHtml'] : $row['html'];
+		$hasHtml = $row['html'] !== null || is_string($raw);
+		$methods = new RecordingDouble('IMAPMessage', [
+			'getPlainBody' => static fn (): string => $row['plainBody'] ?? ($hasHtml ? '' : $row['body']),
 			'getHtmlBody' => static fn (int $id): string => (string)$row['html'],
-			'jsonSerialize' => static fn (): array => ['hasHtmlBody' => $row['html'] !== null],
+			'jsonSerialize' => static fn (): array => ['hasHtmlBody' => $hasHtml],
 			'getAttachments' => static fn (): array => $row['attachmentList'],
-			'getReplyTo' => fn (): object => $this->addressList([]),
+			'getReplyTo' => fn (): object => $this->addressList($row['replyTo'] ?? []),
 			'getMessageId' => static fn (): string => $row['serverMessageId'] ?? (string)$row['messageId'],
 			'isEncrypted' => static fn (): bool => false,
 			'isSigned' => static fn (): bool => false,
 		], $this->journal);
+		return new class($methods, $raw) {
+			/** A public typed field like the native IMAP message; uninitialized if the raw part cannot be read. */
+			public string $htmlMessage;
+
+			/** @param RecordingDouble $methods native method double @param string|null $raw original MIME HTML */
+			public function __construct(private RecordingDouble $methods, ?string $raw) {
+				if ($raw !== null) {
+					$this->htmlMessage = $raw;
+				}
+			}
+
+			/** @param string $name native method @param list<mixed> $arguments method arguments @return mixed native result */
+			public function __call(string $name, array $arguments): mixed {
+				return $this->methods->$name(...$arguments);
+			}
+		};
 	}
 
 	/**

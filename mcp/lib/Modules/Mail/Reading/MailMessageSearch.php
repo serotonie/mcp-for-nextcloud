@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Mail\Reading;
 use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
+use OCA\Mcp\Modules\Mail\Integration\MailTagGateway;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -52,8 +53,10 @@ final class MailMessageSearch {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function page(string $userId, MailMessageScope $scope, MailSearchCriteria $criteria, int $limit, ?string $cursor): array {
-		$fingerprint = substr(hash('sha256', json_encode([$scope->mailboxIds(), $criteria->fingerprintData()], JSON_THROW_ON_ERROR)), 0, 32);
+		$tagAdmitted = $criteria->tag === null || MailTagGateway::ownsSearchTag($this->services, $userId, $criteria->tag);
+		$fingerprint = substr(hash('sha256', json_encode([$scope->mailboxIds(), $criteria->fingerprintData($tagAdmitted)], JSON_THROW_ON_ERROR)), 0, 32);
 		$before = $cursor === null ? null : MailCursor::decode($cursor, $fingerprint)->before;
+		if (!$tagAdmitted) { return ['messages' => [], 'hasMore' => false, 'nextCursor' => null]; }
 		$sources = [];
 		$accountOf = [];
 		foreach ($scope->folders as $folder) {
@@ -70,6 +73,31 @@ final class MailMessageSearch {
 			'hasMore' => $result['hasMore'],
 			'nextCursor' => $result['nextBefore'] === null ? null : (new MailCursor($result['nextBefore'], $fingerprint))->encode(),
 		];
+	}
+
+	/**
+	 * Bounded first sample of an already admitted inbox. There is no continuation that could skip a date tie.
+	 *
+	 * @param string $userId authenticated reader
+	 * @param MailMessageScope $scope resolved scope of a single admitted inbox
+	 * @param int $limit maximum unread messages to return, at least one
+	 * @return array{messages:list<object>, hasMore:bool, partial:bool}
+	 * @throws MailUnavailableException when the Mail cache or its service is unavailable
+	 * @throws ToolFailure when the cached read cannot be completed safely
+	 */
+	public function latestUnread(string $userId, MailMessageScope $scope, int $limit): array {
+		$folder = $scope->folders[0];
+		$source = $this->source($userId, $folder, new MailSearchCriteria(unread: true));
+		$ids = $source($limit + 1, null, null, null);
+		$found = [];
+		foreach ($this->messages->messages($userId, $ids) as $message) {
+			$id = (int)$message->getId();
+			if ((int)$message->getMailboxId() === $folder['mailboxId'] && in_array($id, $ids, true)) {
+				$found[$id] = $message;
+			}
+		}
+		usort($found, static fn (object $a, object $b): int => [(int)$b->getSentAt(), (int)$b->getId()] <=> [(int)$a->getSentAt(), (int)$a->getId()]);
+		return ['messages' => array_slice($found, 0, $limit), 'hasMore' => count($ids) > $limit, 'partial' => count($found) !== count($ids)];
 	}
 
 	/**

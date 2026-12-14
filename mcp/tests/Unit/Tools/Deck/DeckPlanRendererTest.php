@@ -315,7 +315,50 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_edit_card' => $this->module->preview('deck_edit_card', ['cardId' => 7, 'title' => 'Tarefa Nova'], 'alice'),
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
+			'deck_clone_card' => self::clonePlan(),
+			'deck_create_comment' => self::commentPlan(),
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+	}
+
+	/**
+	 * The deck_clone_card plan with every text it can show: names of the card, places, labels, people and owner.
+	 *
+	 * @return array<string, mixed> the plan, shaped as CloneCardPreview builds it
+	 */
+	private static function clonePlan(): array {
+		return ['action' => 'deck_clone_card',
+			'card' => ['id' => 7, 'title' => 'Mestre', 'color' => 'ff0000', 'owner' => 'pedro', 'ownerDisplayName' => 'Paulo Exemplo',
+				'labels' => ['Revisão'], 'assignees' => ['Bob']],
+			'origin' => ['stackId' => 10, 'list' => 'Modelos', 'board' => 'Central', 'owner' => 'pedro', 'ownerDisplayName' => 'Paulo Exemplo', 'shared' => true],
+			'destination' => ['stackId' => 20, 'list' => 'A fazer', 'board' => 'Projeto', 'owner' => 'alice', 'ownerDisplayName' => 'Alice Silva', 'shared' => false],
+			'sameList' => false, 'crossBoard' => true, 'labelsCreated' => ['Revisão'], 'labelsNeedManage' => false, 'foreignOwner' => true,
+			'colorStep' => true, 'recoverable' => false,
+			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckCloneMessages::plan(),
+			'warning' => \OCA\Mcp\Modules\Deck\Presentation\DeckCloneMessages::noRollback()];
+	}
+
+	/** @return array<string,mixed> A reply on a received board, including the audience and mention text. */
+	private static function commentPlan(): array {
+		return [
+			'card_id' => 7,
+			'board' => ['id' => 20, 'title' => 'Projeto', 'owner' => 'pedro', 'members' => [['type' => 'group', 'id' => 'equipe']]],
+			'message' => "Olá @pedro!\n\nDetalhes da entrega.",
+			'reply_to' => 5,
+			'mentions' => [['type' => 'user', 'id' => 'pedro']],
+			'requiresSharedConfirmation' => true,
+		];
+	}
+
+	/** @return void Only comments with mentions show the supported Deck versions' notification limit. */
+	public function testCommentPlanWarnsWhenMentionedAccountsWillNotBeNotified(): void {
+		$warning = 'This Deck version will not notify the mentioned accounts; tell them another way if needed.';
+		$plan = self::commentPlan();
+		$rendered = (string)$this->renderer->render('deck_create_comment', $plan);
+		self::assertStringContainsString('Mentions in the comment: "pedro" (user)', $rendered);
+		self::assertStringContainsString($warning, $rendered);
+		$plan['mentions'] = [];
+		$plan['message'] = 'No mentions here.';
+		self::assertStringNotContainsString($warning, (string)$this->renderer->render('deck_create_comment', $plan));
 	}
 
 	/**
@@ -405,6 +448,8 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_edit_card' => $this->assigneePlan(),
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
+			'deck_clone_card' => self::clonePlan(),
+			'deck_create_comment' => self::commentPlan(),
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 

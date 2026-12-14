@@ -32,6 +32,7 @@
 				mail: t('mcp', 'Mail'),
 				tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), polls: t('mcp', 'Polls'),
 				collectives: t('mcp', 'Collectives'),
+				news: t('mcp', 'News'),
 			}
 		}
 
@@ -41,27 +42,29 @@
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
+				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
 				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
 				'collective.create': t('mcp', 'create collectives'),
 				members: t('mcp', 'manage members'),
 				edit: t('mcp', 'edit'),
 				create: t('mcp', 'create'),
-				move: t('mcp', 'move'),
+				move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'),
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
+				external_guests: t('mcp', 'external calendar guests'),
+				'file.initialize': t('mcp', 'file conversations'),
+				'comments.read': t('mcp', 'read card comments'),
+				'comments.write': t('mcp', 'post card comments'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
 				share: t('mcp', 'share'),
 				link: t('mcp', 'link'),
-				messages: t('mcp', 'messages'),
-				attachments: t('mcp', 'attachments'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
-				save: t('mcp', 'save attachment'),
 			}
 		}
 
@@ -79,11 +82,17 @@
 			if (module === 'talk' && operation === 'create') {
 				return t('mcp', 'Open new conversations, which invites people')
 			}
+			if (module === 'talk' && operation === 'file.initialize') {
+				return t('mcp', 'Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off')
+			}
 			if (module === 'files' && operation === 'create') {
 				return t('mcp', 'Create folders, copies and new files')
 			}
 			if (module === 'logs' && operation === 'read') {
 				return t('mcp', 'Read and analyze the server log; starts off')
+			}
+			if (module === 'news' && operation === 'read') {
+				return t('mcp', 'List subscribed feeds, filter articles, and read articles as untrusted plain text; starts off')
 			}
 			if (module === 'collectives' && operation === 'collective.create') {
 				return t('mcp', 'Create new collectives, each with its own new team owned by the user; starts off')
@@ -93,6 +102,27 @@
 			}
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
+			}
+			if (module === 'calendar' && operation === 'external_guests') {
+				return t('mcp', 'Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off')
+			}
+			if (module === 'calendar' && operation === 'read') {
+				return t('mcp', 'Read calendars within scope, including read-only subscriptions with untrusted third-party data')
+			}
+			if (module === 'calendar' && operation === 'create') {
+				return t('mcp', 'Create events and recurring series after a confirmed plan')
+			}
+			if (module === 'calendar' && operation === 'edit') {
+				return t('mcp', 'Edit events, series and individual occurrences after a confirmed plan. Splitting a series also needs create')
+			}
+			if (module === 'calendar' && operation === 'delete') {
+				return t('mcp', 'Delete events or series, or cancel one occurrence, after a confirmed plan')
+			}
+			if (module === 'files' && operation === 'favorites') {
+				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
+			}
+			if (module === 'files' && operation === 'move_across') {
+				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in the “Full” and “Edit and Move Across Storages” levels. Off by default.')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')

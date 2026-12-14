@@ -148,6 +148,10 @@ final class RoutesTest extends TestCase {
 			'my_connections#index' => ['NoAdminRequired'], 'my_connections#destroy' => ['NoAdminRequired'],
 			'my_scope#index' => ['NoAdminRequired'],
 			'my_mail_automatic#index' => ['NoAdminRequired'], 'my_mail_automatic#update' => ['NoAdminRequired'],
+			'my_marks#index' => ['NoAdminRequired'], 'my_marks#candidates' => ['NoAdminRequired'], 'my_marks#create' => ['NoAdminRequired'],
+			'my_marks#destroy' => ['NoAdminRequired'], 'my_marks#undo' => ['NoAdminRequired'],
+			'my_protection_references#index' => ['NoAdminRequired'], 'my_protection_references#create' => ['NoAdminRequired'],
+			'my_protection_references#destroy' => ['NoAdminRequired'],
 			// No attribute at all is what makes a Nextcloud route admin-only.
 			'extension_resources#index' => [], 'extension_resources#show' => [], 'extension_resources#update' => [],
 			'grants#index' => [], 'grants#bulk' => [], 'grants#commands' => [], 'grants#undo' => [], 'grants#update' => [], 'grants#service' => [],
@@ -162,8 +166,14 @@ final class RoutesTest extends TestCase {
 			'file_write_policy#show' => [], 'file_write_policy#update' => [],
 			'checkout_limit#show' => [], 'checkout_limit#update' => [],
 			'file_read_limit#show' => [], 'file_read_limit#update' => [],
+			'chat_apps#update' => [],
+			'chat_attachments#show' => [], 'chat_attachments#update' => [],
 			'tags#index' => [], 'tags#update' => [],
+			'item_protection#index' => [], 'item_protection#create' => [], 'item_protection#destroy' => [], 'item_protection#undo' => [],
 			'scope#show' => [], 'scope#candidates' => [], 'scope#update' => [],
+			'group_scope#index' => [], 'group_scope#show' => [], 'group_scope#candidates' => [],
+			'group_scope#preview' => [], 'group_scope#update' => [],
+			'group_scope_orphans#index' => [], 'group_scope_orphans#destroy' => [],
 			'inspector#access' => [], 'inspector#path' => [], 'inspector#calendar' => [],
 			// Discovery documents are public by design.
 			'metadata#protectedResource' => ['NoCSRFRequired', 'PublicPage'], 'metadata#authorizationServer' => ['NoCSRFRequired', 'PublicPage'],
@@ -172,6 +182,10 @@ final class RoutesTest extends TestCase {
 			'o_auth#authorize' => ['NoAdminRequired', 'NoCSRFRequired', 'UseSession'],
 			'o_auth#consent' => ['NoAdminRequired', 'UseSession'],
 			'o_auth#token' => ['BruteForceProtection', 'NoCSRFRequired', 'PublicPage'],
+			// Admin-only and CSRF-protected: dismissing a review notice changes no permission.
+			'review_notice#dismiss' => [],
+			// Only an administrator with a valid CSRF token may retry the migration.
+			'grant_fold#retry' => [],
 		];
 	}
 

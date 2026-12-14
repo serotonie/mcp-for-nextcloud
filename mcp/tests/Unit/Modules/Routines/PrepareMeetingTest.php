@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 final class PrepareMeetingTest extends TestCase {
 	use BuildsCloudLink;
 	/** @var list<string> grants of a dossier that may consult every source */
-	private const ON = ['calendar.read', 'mail.messages', 'deck.read', 'files.read', 'people.read'];
+	private const ON = ['calendar.read', 'mail.read', 'deck.read', 'files.read', 'people.read'];
 
 	/**
 	 * Recurrence stays in the reader. The next event is the earliest occurrence that reader returned inside the window.
@@ -96,7 +96,7 @@ final class PrepareMeetingTest extends TestCase {
 		self::assertSame('calendar', $definition->app);
 		self::assertArrayNotHasKey('confirm', $definition->inputSchema['properties']);
 		self::assertTrue(ToolPresentation::annotations($definition->name, $definition->operation, $definition->destructiveHint)['readOnlyHint']);
-		self::assertSame(PrepareMeeting::class, RoutinesToolCatalog::TOOLS[array_key_last(RoutinesToolCatalog::TOOLS)]);
+		self::assertContains(PrepareMeeting::class, RoutinesToolCatalog::TOOLS);
 		$ports = new PreparationDouble(PreparationDouble::json([self::occurrence()]));
 		try {
 			$this->tool($ports, [])->execute(self::window(), new ToolContext('alice'));

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Mcp\Tools;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use InvalidArgumentException;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
@@ -22,12 +23,14 @@ use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Confirmation\{WriteCardResult, WriteReceiptLinks};
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 
 /**
  * Single policy point for tools/list and tools/call: grant and app availability are re-read on every
@@ -42,7 +45,8 @@ class ToolRegistry {
 	/**
 	 * @param list<ToolModule> $modules explicit module list, in tools/list order
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
-	 * @param CapabilityRegistry|null $capabilities installation capabilities; null only in tests, where none holds
+	 * @param CapabilityRegistry|null $capabilities installation and client capabilities; null only in tests
+	 * @param WriteReceiptLinks|null $receiptLinks optional native targets for chat receipts
 	 */
 	public function __construct(
 		private array $modules,
@@ -52,6 +56,7 @@ class ToolRegistry {
 		private LoggerInterface $logger,
 		private ?GuestRestrictions $guests = null,
 		?CapabilityRegistry $capabilities = null,
+		private ?WriteReceiptLinks $receiptLinks = null,
 	) {
 		$names = [\OCA\Mcp\Mcp\Guide\ToolGuide::TOOL => true];
 		foreach ($modules as $module) {
@@ -75,23 +80,15 @@ class ToolRegistry {
 	 * that only shows the beginning of the list still shows it.
 	 *
 	 * @param string $userId authenticated user
-	 * @return list<array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>}> tools the user may call now
+	 * @param bool $chatApps whether to publish chat view metadata and app-only tools
+	 * @return list<array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, _meta?:array<string, mixed>}> tools the user may call now
 	 */
-	public function list(string $userId): array {
-		$definitions = $this->definitions($userId);
-		array_unshift($definitions, $this->present($this->guide()->definition()));
-		return array_map(
-			// tools/list carries only what a client needs to show and validate the tool; the grant module,
-			// the operation and the app stay inside the server, for the guide.
-			static fn (array $definition): array => [
-				'name' => $definition['name'],
-				'title' => $definition['title'],
-				'description' => $definition['description'],
-				'inputSchema' => $definition['inputSchema'],
-				'annotations' => $definition['annotations'],
-			],
-			$definitions,
-		);
+	public function list(string $userId, bool $chatApps = false): array {
+		$definitions = $this->definitions($userId, $chatApps);
+		array_unshift($definitions, ToolPresentation::present($this->guide()->definition(), $chatApps));
+		// Grant modules and operations are internal to the server and its guide.
+		$fields = array_fill_keys(['name', 'title', 'description', 'inputSchema', 'annotations', '_meta'], true);
+		return array_map(static fn (array $definition): array => array_intersect_key($definition, $fields), $definitions);
 	}
 
 	/**
@@ -102,17 +99,21 @@ class ToolRegistry {
 	 * the registry did to a schema before answering tools/list is what the guide describes.
 	 *
 	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to include app-only tools and their view metadata
 	 * @return list<array<string, mixed>> one entry per tool the user may call now, guide excluded; a tool whose grant
 	 *     is unknown (GrantUnknown) is left out
 	 * @throws PolicyUnavailable when the policy or a role cannot be read
 	 */
-	public function definitions(string $userId): array {
+	public function definitions(string $userId, bool $chatApps = false): array {
 		$tools = [];
 		foreach ($this->modules as $module) {
 			if (!self::permits($module, $userId)) {
 				continue;
 			}
-			foreach ($module->definitions() as $definition) {
+			foreach (ToolUi::definitions($module) as $definition) {
+				if (!ToolUi::available($definition, $chatApps)) {
+					continue;
+				}
 				try {
 					$allowed = $this->access->allowed($definition, $userId);
 				} catch (GrantUnknown) {
@@ -121,7 +122,7 @@ class ToolRegistry {
 					continue;
 				}
 				if ($allowed) {
-					$tools[] = $this->present($definition);
+					$tools[] = ToolPresentation::present($definition, $chatApps);
 				}
 			}
 		}
@@ -137,19 +138,22 @@ class ToolRegistry {
 	 * @param string $name tool name
 	 * @param array<string, mixed> $arguments raw arguments from tools/call
 	 * @param string $userId authenticated user
-	 * @return array{content: list<array{type:string, text:string}>, isError?: bool} MCP tool result
+	 * @param bool $chatApps whether a view may accompany the result
+	 * @param bool $compactChatApps whether the client explicitly negotiated Apps and accepts compact cards
+	 * @return array{content: list<array{type:string, text:string}>, structuredContent?: array<string, mixed>, isError?: bool} MCP tool result
 	 * @throws InvalidArgumentException for unknown, hidden or invalid calls (JSON-RPC -32602)
 	 * @throws PolicyUnavailable when the grant or the role cannot be resolved now (the endpoint answers 503)
 	 */
-	public function call(string $name, array $arguments, string $userId): array {
+	public function call(string $name, #[\SensitiveParameter] array $arguments, string $userId, bool $chatApps = false, bool $compactChatApps = false): array {
 		if ($name === ToolGuide::TOOL) {
 			return $this->describe(
 				ArgumentValidator::validate($this->guide()->definition()['inputSchema'], $arguments),
 				$userId,
+				$chatApps,
 			);
 		}
 		foreach ($this->modules as $module) {
-			foreach ($module->definitions() as $definition) {
+			foreach (ToolUi::definitions($module) as $definition) {
 				if ($definition['name'] !== $name) {
 					continue;
 				}
@@ -171,32 +175,37 @@ class ToolRegistry {
 						return false;
 					}
 				};
-				if (!self::permits($module, $userId) || !$this->access->allowed($definition, $userId)) {
+				if (!ToolUi::available($definition, $chatApps) || !self::permits($module, $userId) || !$this->access->allowed($definition, $userId)) {
 					$audit(RestrictedModule::DENIED);
 					break 2;
+				}
+				// An argument with its own grant is admitted by its presence, before its content is validated.
+				if (($refusal = ArgumentGrants::refusal($this->policy, $definition, $arguments, $userId)) !== null) {
+					$audit(RestrictedModule::DENIED);
+					return ToolResult::error($refusal);
 				}
 				$published = WriteGate::publish($definition);
 				try {
 					$arguments = ArgumentValidator::validate($published['inputSchema'], $arguments);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
-					throw $e;
+					throw ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
 				try {
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
 						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
 						if (!WriteGate::authorizeAutomatic($module, $name, $arguments, $userId, $plan)) {
-							return ToolResult::structured(PlanRenderer::render($module, $name, $plan), $plan);
+							return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 						}
 					}
-					$result = $module->call($name, $arguments, $userId);
+					$result = $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
 					throw $e;
 				} catch (PlanChanged $e) {
 					// Nothing was written: the person approved another state, so the answer is the new plan to approve.
 					$plan = WriteGate::envelope($definition, $e->plan);
-					return ToolResult::structured(PlanRenderer::render($module, $name, $plan), $plan);
+					return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 				} catch (ToolFailure $e) {
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error($e->getMessage());
@@ -218,7 +227,9 @@ class ToolRegistry {
 				if (!$audit(RestrictedModule::SUCCESS)) {
 					return ToolResult::error(Translator::t('Unexpected error while accessing Nextcloud.'));
 				}
-				return $result;
+				$result = $chatApps && WriteGate::isWrite($definition) ? WriteCardResult::receipt($result, $name, $compactChatApps, $module,
+					fn (array $data): ?string => $this->receiptLinks?->url($name, $data, $userId, $this->access)) : $result;
+				return ToolUi::presentResult($definition, $result, $chatApps);
 			}
 		}
 		throw new UnknownToolException();
@@ -242,40 +253,15 @@ class ToolRegistry {
 	 *
 	 * @param array<string, mixed> $arguments validated arguments of the guide call
 	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to include guidance on chat views
 	 * @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>, isError?: bool}
 	 */
-	private function describe(array $arguments, string $userId): array {
+	private function describe(array $arguments, string $userId, bool $chatApps): array {
 		try {
-			return $this->guide()->result($this->definitions($userId), $arguments);
+			return $this->guide()->result($this->definitions($userId), $arguments, $chatApps);
 		} catch (ToolFailure $e) {
 			return ToolResult::error($e->getMessage());
 		}
-	}
-
-	/**
-	 * The definition as the client sees it: {@see WriteGate::publish()} runs first, so tools/list and the
-	 * guide both describe the `confirm` argument of every write.
-	 *
-	 * @param array<string, mixed> $definition a tool definition of a module, or of the guide itself
-	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>}
-	 */
-	private function present(array $definition): array {
-		$definition = WriteGate::publish($definition);
-		$annotations = ToolPresentation::annotations($definition['name'], $definition['operation'], ($definition['destructiveHint'] ?? false) === true);
-		if (($definition['openWorldHint'] ?? false) === true) {
-			$annotations['openWorldHint'] = true;
-		}
-		return [
-			'name' => $definition['name'],
-			'title' => ToolPresentation::title($definition['name']),
-			'description' => $definition['description'],
-			'inputSchema' => $definition['inputSchema'],
-			'annotations' => $annotations,
-			'module' => $definition['module'],
-			'operation' => $definition['operation'],
-		] + (isset($definition['app']) ? ['app' => $definition['app']] : [])
-			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
-			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : []);
 	}
 
 	/**

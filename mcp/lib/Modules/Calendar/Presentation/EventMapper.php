@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use DateTimeImmutable;
 use DateTimeZone;
 use Sabre\VObject\Component\VEvent;
@@ -27,25 +29,30 @@ final class EventMapper {
 	 * @param DateTimeImmutable $end occurrence end (exclusive)
 	 * @param Calendar $calendar calendar holding the event
 	 * @param string $visibility Classification::FULL or Classification::BUSY
-	 * @return array{uid:string, summary:string, start:string, end:string, location:string, allDay:bool, timeZone?:string, calendar:string} the item the calendar tools return for this occurrence
+	 * @param VEvent|null $source Visible stored master, supplied by listing before Sabre removes recurrence properties.
+	 * @return array<string, mixed> Published event fields, with recurrence identity only for a FULL-visible series and master.
 	 */
-	public function toItem(VEvent $event, DateTimeImmutable $start, DateTimeImmutable $end, Calendar $calendar, string $visibility): array {
+	public function toItem(VEvent $event, DateTimeImmutable $start, DateTimeImmutable $end, Calendar $calendar, string $visibility, ?VEvent $source = null): array {
 		$allDay = $this->isAllDay($event);
 		$busy = $visibility === Classification::BUSY;
 		$item = [
 			'uid' => (string)($event->UID ?? ''),
-			'summary' => $busy ? self::BUSY_SUMMARY : (string)($event->SUMMARY ?? ''),
+			'summary' => $busy ? self::BUSY_SUMMARY : VisibleText::markControls((string)($event->SUMMARY ?? '')),
 			'start' => $this->format($start, $allDay),
 			'end' => $this->format($end, $allDay),
-			'location' => $busy ? '' : (string)($event->LOCATION ?? ''),
+			'location' => $busy ? '' : VisibleText::markControls((string)($event->LOCATION ?? '')),
 			'allDay' => $allDay,
+			'availability' => \OCA\Mcp\Modules\Calendar\Composing\EventAvailability::read($event),
 		];
 		$timeZone = $allDay ? null : $this->timeZone($event);
 		if ($timeZone !== null) {
 			$item['timeZone'] = $timeZone;
 		}
 		$item['calendar'] = $calendar->path;
-		return $item;
+		if ($visibility === Classification::FULL && $source !== null && isset($source->RRULE, $source->RDATE)) {
+			$item['recurrenceSource'] = 'RRULE+RDATE';
+		}
+		return $item + ($visibility === Classification::FULL ? OccurrenceIdentity::fields($event, $source) : []);
 	}
 
 	/**

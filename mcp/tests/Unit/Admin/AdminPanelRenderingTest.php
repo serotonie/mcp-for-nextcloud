@@ -53,7 +53,7 @@ final class AdminPanelRenderingTest extends TestCase {
 					 ['name' => 'Tables <&> "rows"', 'installed' => '0.1<&>', 'required' => '1.0"new"']]] as $unsupportedApps) {
 					$expected = [
 						'endpoint' => 'https://cloud.test/?a=<tag>&b="quoted"', 'version' => '<release & "version">',
-						'serviceEnabled' => (bool)($flags & 1), 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
+						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
 						'ocrUrl' => 'https://apps.test/?a="ocr"&b=<tag>', 'logType' => '<syslog & "remote">',
 						'eligibleUsers' => $count, 'connectedUsers' => $count, 'activeConnections' => 4, 'unsupportedApps' => $unsupportedApps,
 						'requesttoken' => 'same-token', 'cspNonce' => 'same-nonce', 'renderAdminPanel' => [$renderer, 'render'],
@@ -61,6 +61,53 @@ final class AdminPanelRenderingTest extends TestCase {
 					\OCP\Util::$assets = [];
 					$headers = headers_list();
 					$before = AdminTemplateRuntime::render($app . '/tests/fixtures/admin-template-before.php', $expected);
+					// Preserve the frozen panel oracle, adding only the approved EX item-protection section.
+					$anchor = '    </div>' . "\n\n" . '    <div role="tabpanel" id="mcp-panel-advanced"';
+					$section = '    <div class="section mcp-block" id="mcp-block-item-protections">' . "\n"
+						. '        <h2>Protected items</h2>' . "\n"
+						. '        <div id="mcp-item-protections"></div>' . "\n" . '    </div>' . "\n";
+					$this->assertSame(1, substr_count($before, $anchor));
+					$before = str_replace($anchor, $section . $anchor, $before);
+					// UP-65 adds only the chat attachment settings card to the frozen overview.
+					$overviewEnd = "        </div>\n" . '        <p class="settings-hint mcp-hint">Paste the endpoint';
+					$this->assertSame(1, substr_count($before, $overviewEnd));
+					$attachmentCard = <<<'HTML'
+					            <div class="mcp-card mcp-card-wide" id="mcp-chat-attachments">
+					                <span class="mcp-card-label" id="mcp-chat-attachments-title">Chat attachments</span>
+					                <label><input type="checkbox" id="mcp-chat-attachments-enabled"> Let the AI save files attached in the chat (needs the files.import_url permission per user)</label>
+					                <label for="mcp-chat-attachments-hosts">Allowed origins, one exact host name per line</label>
+					                <textarea id="mcp-chat-attachments-hosts" rows="3" spellcheck="false" aria-describedby="mcp-chat-attachments-hosts-hint mcp-chat-attachments-info"></textarea>
+					                <span class="mcp-hint" id="mcp-chat-attachments-hosts-hint">OpenAI attachment hosts include files.oaiusercontent.com, sdmntprcentralus.oaiusercontent.com, oaisdmntprcentralus.blob.core.windows.net. If a host is refused, the error shows the exact name to allow.</span>
+					                <span>
+					                    <label for="mcp-chat-attachments-limit">Largest attachment</label>
+					                    <input type="number" id="mcp-chat-attachments-limit" class="mcp-checkout-limit" min="1" max="512" step="1" inputmode="numeric">
+					                    <span>MiB</span>
+					                    <button type="button" id="mcp-chat-attachments-save">Save</button>
+					                    <span class="mcp-status" id="mcp-chat-attachments-status" aria-live="polite"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-chat-attachments-info"></span>
+					            </div>
+					HTML;
+					$before = str_replace($overviewEnd, $attachmentCard . "\n" . $overviewEnd, $before);
+					$checked = $expected['chatAppsEnabled'] ? 'checked' : '';
+					$anchor = "            <div class=\"mcp-card\">\n" . '                <span class="mcp-card-label">App version';
+					$chatViewsCard = <<<HTML
+					            <div class="mcp-card">
+					                <span class="mcp-card-label">Chat views</span>
+					                <span>
+					                    <input type="checkbox" class="checkbox" id="mcp-chat-apps" aria-describedby="mcp-chat-apps-status" $checked>
+					                    <label for="mcp-chat-apps">Show views in compatible chats</label>
+					                    <span class="mcp-status" id="mcp-chat-apps-status" role="status"></span>
+					                </span>
+					            </div>
+					HTML;
+					$this->assertSame(1, substr_count($before, $anchor));
+					$before = str_replace($anchor, $chatViewsCard . "\n" . $anchor, $before);
+					// NW-62 adds one status element before the matrix controls for News compatibility refusals.
+					$matrixControls = "        <div class=\"mcp-toolbar\">\n" . '            <input type="search" id="mcp-search"';
+					$newsStatus = '        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>';
+					$this->assertSame(1, substr_count($before, $matrixControls));
+					$before = str_replace($matrixControls, $newsStatus . "\n" . $matrixControls, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

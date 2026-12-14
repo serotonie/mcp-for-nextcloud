@@ -46,7 +46,7 @@ use PHPUnit\Framework\TestCase;
  * No step plans an overlap with another event: an overlap warning formats its times with ext-intl, which php:8.3-cli
  * does not have, so the recording would depend on the image.
  *
- * Set MCP_CHARACTERIZE_WRITE=1 to record the fixture again; it must only ever be recorded on the commit before the split.
+ * Set MCP_CHARACTERIZE_WRITE=1 to record the fixture again; recording changes require an approved public behavior change.
  */
 final class CalendarCharacterizationTest extends TestCase {
 	/** Fixture the recorded run is compared with. */
@@ -67,30 +67,7 @@ final class CalendarCharacterizationTest extends TestCase {
 		foreach ($this->scenarios() as $name => $steps) {
 			$recorded[$name] = $this->scenario($steps);
 		}
-		// The historical fixture predates occurrence identities; preserve its other assertions.
-		$identities = 0;
-		foreach ($recorded['list events'] as &$step) {
-			if (!isset($step['outcome']['result']['content'][0]['text'])) {
-				continue;
-			}
-			$text = &$step['outcome']['result']['content'][0]['text'];
-			if (is_string($text ?? null) && str_starts_with($text, '[')) {
-				$items = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
-				foreach ($items as &$item) {
-					if (isset($item['recurrenceId'])) {
-						self::assertSame('evt-r', $item['uid']);
-						self::assertSame($item['start'], $item['recurrenceId']);
-						$identities++;
-						unset($item['recurrenceId']);
-					}
-				}
-				unset($item);
-				$text = json_encode($items, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-			}
-			unset($text);
-		}
-		unset($step);
-		self::assertGreaterThan(0, $identities);
+		$recorded = $this->legacyListing($recorded);
 		$json = self::normalized(json_encode($recorded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) . "\n";
 		if (getenv('MCP_CHARACTERIZE_WRITE') === '1') {
 			file_put_contents(self::FIXTURE, $json);
@@ -244,16 +221,16 @@ final class CalendarCharacterizationTest extends TestCase {
 		$dav = $this->scene->dav;
 		$users = $this->users();
 		$access = ScopeStub::access($store);
-		$repository = new EventRepository($store, new Classification());
+		$repository = new EventRepository($store, new Classification(), \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$guard = new SharedGuard($users);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(CalendarEffectsWiring::NOW));
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
-		$scheduling = new Scheduling($appConfig);
+		$scheduling = new Scheduling($appConfig, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::disclosure($this, $users));
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
 		return match ($tool) {
-			'calendar_create_event' => new CreateEventDraft($access, $guard, $dav, $store, $repository, new EventBuilder(), new EventMapper(), new DateInput(), new AttendeeResolver($users), $scheduling, $time, $this->config()),
+			'calendar_create_event' => new CreateEventDraft($access, $guard, $dav, $store, $repository, new EventBuilder(), new EventMapper(), new DateInput(), $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, new AttendeeResolver($users)), $this->config(), new \OCA\Mcp\Platform\Time\UserTimezone($this->config())),
 			'calendar_move_event' => new MoveEventDraft($access, $relocator, $guard),
 			'calendar_transfer_event' => new TransferEventDraft($relocator),
 			'calendar_delete_event' => new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($this->config()), $scheduling),
@@ -265,7 +242,7 @@ final class CalendarCharacterizationTest extends TestCase {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $key === 'calendarRetentionObligation' && !$this->trashOn ? '0' : $default);
 		$config->method('getUserValue')->willReturnCallback(static fn (string $user, string $app, string $key, mixed $default = ''): mixed => $default);
-		$config->method('getSystemValueString')->willReturnCallback(static fn (string $key, string $default = ''): string => $default);
+		$config->method('getSystemValueString')->willReturnCallback(static fn (string $key, string $default = ''): string => $key === 'default_timezone' ? 'UTC' : $default);
 		return $config;
 	}
 
@@ -277,6 +254,31 @@ final class CalendarCharacterizationTest extends TestCase {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(static fn (string $uid): ?IUser => throw new \InvalidArgumentException('library detail'));
 		return $users;
+	}
+
+	/** @param array<string, mixed> $recorded Current outcomes. @return array<string, mixed> Legacy projection only after checking every additive RC-4 field in both successful listings. */
+	private function legacyListing(array $recorded): array {
+		$fields = ['recurrenceId', 'recurrence', 'exception', 'cancelled'];
+		foreach ([0, 1] as $step) {
+			$content = &$recorded['list events'][$step]['outcome']['result']['content'][0]['text'];
+			$items = json_decode($content, true, flags: JSON_THROW_ON_ERROR); $ids = [];
+			foreach ($items as &$item) {
+				if ($item['uid'] !== 'evt-r') {
+					foreach ($fields as $field) { self::assertArrayNotHasKey($field, $item); }
+					continue;
+				}
+				$rid = (new DateTimeImmutable($item['start']))->format('Y-m-d\TH:i:s.v\Z');
+				self::assertSame(['recurrenceId' => $rid, 'recurrence' => ['rule' => 'FREQ=WEEKLY;COUNT=3', 'dates' => [], 'exceptDates' => [], 'ends' => true],
+					'exception' => false, 'cancelled' => false], array_intersect_key($item, array_flip($fields)));
+				$ids[] = $item['recurrenceId'];
+				foreach ($fields as $field) { unset($item[$field]); }
+			}
+			unset($item);
+			self::assertSame(['2026-10-01T12:00:00.000Z', '2026-10-08T12:00:00.000Z', '2026-10-15T12:00:00.000Z'], $ids);
+			$content = json_encode($items, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+			unset($content);
+		}
+		return $recorded;
 	}
 
 	/**

@@ -14,6 +14,8 @@
 #   MCP_IT_DB_IMAGE    database image, pinned as tag@digest (empty for sqlite)
 #   MCP_IT_MODE        fresh (install the branch) | upgrade (install the baseline release, then upgrade to the branch)
 #   MCP_IT_BASELINE    git tag of the released baseline for the upgrade mode
+#   MCP_IT_CI_REPORTS  inventory and JUnit evidence for the GitHub coverage gate
+#   MCP_IT_SHARD       1..MCP_IT_SHARDS to select a CI shard; 0 for an existing focused probe
 set -eu
 
 if { [ "${GITHUB_ACTIONS:-}" != "true" ] && [ "${MCP_IT_LOCAL:-}" != "1" ]; } || [ -z "${RUNNER_TEMP:-}" ]; then
@@ -35,6 +37,7 @@ WORK="$RUNNER_TEMP/mcp-it"
 TOOLS_DIR="$WORK/tools"
 PG_LOG_DIR="$WORK/pglog"
 ARTIFACTS="$WORK/artifacts"
+COVERAGE="$WORK/coverage"
 # Names of this run's network and containers; run-local.sh gives each run its own so that two runs on one engine never touch each other.
 # Exported so that every cell script this harness calls addresses the same containers, on the runner as well as locally.
 MCP_IT_NET=${MCP_IT_NET:-mcp-it}
@@ -60,6 +63,7 @@ TABLES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/tables/cell.sh"
 FORMS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/forms/cell.sh"
 POLLS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/polls/cell.sh"
 COLLECTIVES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/collectives/cell.sh"
+NEWS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/news/cell.sh"
 # Cores and backtrace of a crashed Apache worker, with the OPcache/JIT state, in runtime.md.
 CRASH_EVIDENCE="$REPO_ROOT/mcp/tests/Integration/ci/crash-evidence.sh"
 # PHP settings of the Nextcloud container (OPcache memory as Nextcloud's setup check asks).
@@ -246,7 +250,10 @@ cmd_install_app() {
         # While the branch still carries the baseline version, the server would see nothing to upgrade and skip the
         # pending migrations. This runner-only copy gets a higher version; the package itself is never changed.
         if ! php -r 'exit(version_compare($argv[1], $argv[2], ">") ? 0 : 1);' "$expected" "$baseline_version"; then
-            expected="$baseline_version.1"
+            case "$baseline_version" in
+                1.5.0) expected=1.6.0 ;;
+                *) expected="$baseline_version.1" ;;
+            esac
             sed "s:<version>.*</version>:<version>$expected</version>:" "$WORK/branch-pkg/mcp/appinfo/info.xml" > "$WORK/info.xml.next"
             mv "$WORK/info.xml.next" "$WORK/branch-pkg/mcp/appinfo/info.xml"
             echo "Runner-only version bump of the branch copy to $expected so that occ upgrade runs its migrations"
@@ -429,6 +436,7 @@ cmd_provision() {
     [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || parts="$parts forms"
     [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || parts="$parts polls"
     [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || parts="$parts collectives"
+    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || parts="$parts news"
     for part in $parts; do
         echo "=== provisioning $part" | tee -a "$log"
         case "$part" in
@@ -445,6 +453,7 @@ cmd_provision() {
             forms) step="sh $FORMS_CELL provision" ;;
             polls) step="sh $POLLS_CELL provision" ;;
             collectives) step="sh $COLLECTIVES_CELL provision" ;;
+            news) step="sh $NEWS_CELL provision" ;;
             # Unpacked only: Guests/GuestRestrictionsTest enables it for its own scenarios, since it adds a user and a
             # group backend every other test would see.
             guests) step="unpack_release_app guests guests $GUESTS_TAG $GUESTS_SHA" ;;
@@ -481,23 +490,37 @@ image_digests() {
 # Records what actually ran: image digests, PHP, Nextcloud and database versions, app version. Each value is
 # captured by its own assignment, so a failing command fails the step (set -e) before anything is published,
 # instead of leaving a green step with a partial summary. The report is also kept with the uploaded logs.
+# Preserve status and stderr, and name the failed collection command before set -e exits.
+report_value() {
+    label=$1
+    shift
+    if value=$("$@"); then
+        printf '%s\n' "$value"
+    else
+        status=$?
+        if [ -n "$value" ]; then printf '%s\n' "$value" >&2; fi
+        printf 'Runtime report failed: %s (exit %s)\n' "$label" "$status" >&2
+        return "$status"
+    fi
+}
+
 cmd_report() {
-    nc_digests=$(image_digests "$MCP_IT_NC_IMAGE")
+    nc_digests=$(report_value "Nextcloud image digest" image_digests "$MCP_IT_NC_IMAGE")
     db_digests=none
     if [ -n "${MCP_IT_DB_IMAGE:-}" ]; then
-        db_digests=$(image_digests "$MCP_IT_DB_IMAGE")
+        db_digests=$(report_value "database image digest" image_digests "$MCP_IT_DB_IMAGE")
     fi
-    database=$(db_version)
-    php_version=$(docker exec "$NC" php -v)
-    status=$(occ status)
-    installed=$(occ config:app:get mcp installed_version)
-    expected=$(cat "$WORK/expected-version")
+    database=$(report_value "database version" db_version)
+    php_version=$(report_value "PHP version" docker exec "$NC" php -v)
+    status=$(report_value "Nextcloud status" occ status)
+    installed=$(report_value "MCP installed_version" occ config:app:get mcp installed_version)
+    expected=$(report_value "expected MCP version" cat "$WORK/expected-version")
     pin_releases
     deck=disabled-for-comparison
     if [ "${MCP_IT_WITH_DECK:-1}" = 1 ]; then
-        deck="$(occ config:app:get deck installed_version) (expected ${DECK_TAG#v}; archive sha256 $DECK_SHA)"
+        deck="$(report_value "Deck installed_version" occ config:app:get deck installed_version) (expected ${DECK_TAG#v}; archive sha256 $DECK_SHA)"
     fi
-    contacts="$(occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
+    contacts="$(report_value "Contacts installed_version" occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
     fence='```'
     report="$ARTIFACTS/runtime.md"
     cat > "$report" <<REPORT
@@ -543,10 +566,21 @@ cmd_test() {
     [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || set -- "$@" $(sh "$FORMS_CELL" test-env)
     [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || set -- "$@" $(sh "$POLLS_CELL" test-env)
     [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || set -- "$@" $(sh "$COLLECTIVES_CELL" test-env)
-    # MCP_IT_PHPUNIT_ARGS (local diagnostics only), e.g. "--filter SomeTest", is passed to PHPUnit as is.
+    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || set -- "$@" $(sh "$NEWS_CELL" test-env)
+    set -- "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar -c /mcp-it-src/mcp/tests/Integration/phpunit.xml
+    if [ "${MCP_IT_CI_REPORTS:-0}" = 1 ]; then
+        mkdir -p "$COVERAGE"
+        # Take the independent, unfiltered inventory before any tests mutate this instance.
+        docker exec -u www-data "$@" --list-tests-xml /tmp/mcp-it-inventory.xml
+        docker cp "$NC:/tmp/mcp-it-inventory.xml" "$COVERAGE/inventory.xml"
+        if [ "${MCP_IT_SHARD:-0}" != 0 ]; then
+            selector=$(php "$REPO_ROOT/mcp/scripts/ci/phpunit.php" integration-filter "$MCP_IT_SHARDS" "$MCP_IT_SHARD")
+            set -- "$@" --filter "$selector"
+        fi
+    fi
+    # MCP_IT_PHPUNIT_ARGS (a focused integration cell or local diagnostics), e.g. "--filter SomeTest", is passed to PHPUnit as is.
     # shellcheck disable=SC2086
-    docker exec -u www-data "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar \
-        -c /mcp-it-src/mcp/tests/Integration/phpunit.xml --log-junit /tmp/mcp-it-junit.xml ${MCP_IT_PHPUNIT_ARGS:-}
+    docker exec -u www-data "$@" --log-junit /tmp/mcp-it-junit.xml ${MCP_IT_PHPUNIT_ARGS:-}
 }
 
 # Best effort: gathers logs for the uploaded artifact even when an earlier step failed.
@@ -556,6 +590,10 @@ cmd_collect() {
     docker cp "$NC:/var/www/html/data/nextcloud.log" "$ARTIFACTS/nextcloud.log" 2>/dev/null || true
     docker cp "$NC:/tmp/mcp-it-unit.xml" "$ARTIFACTS/unit.xml" 2>/dev/null || true
     docker cp "$NC:/tmp/mcp-it-junit.xml" "$ARTIFACTS/junit.xml" 2>/dev/null || true
+    if [ "${MCP_IT_CI_REPORTS:-0}" = 1 ] && [ -f "$ARTIFACTS/junit.xml" ]; then
+        mkdir -p "$COVERAGE"
+        cp "$ARTIFACTS/junit.xml" "$COVERAGE/junit.xml"
+    fi
     docker cp "$NC:/tmp/mcp-it-observations.txt" "$ARTIFACTS/observations.txt" 2>/dev/null || true
     sh "$CRASH_EVIDENCE" collect || true
     if [ -f "$PG_LOG_DIR/postgresql.log" ]; then

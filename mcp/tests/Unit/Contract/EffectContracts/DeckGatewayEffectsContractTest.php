@@ -62,7 +62,10 @@ final class DeckGatewayEffectsContractTest extends TestCase {
 		$urls->method('linkToRouteAbsolute')->willReturn('https://cloud.example.com/apps/deck/');
 		$session = $this->createMock(ISession::class);
 		$session->method('get')->willReturnCallback(static fn (string $key): ?string => $key === 'user_id' ? EffectsGate::USER : null);
-		$services = NativeDeckServices::of($this->deck, $this->users);
+		$services = NativeDeckServices::of($this->deck, $this->users) + [
+			\OCA\Mcp\Access\Grants\GrantPolicy::class => $this->gate->policy(),
+			\OCA\Deck\Service\LabelService::class => $this->createMock(\OCA\Deck\Service\LabelService::class),
+		];
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]
 			?? throw new \RuntimeException('Unexpected service ' . $id));
@@ -85,6 +88,31 @@ final class DeckGatewayEffectsContractTest extends TestCase {
 			array_intersect_key($this->deck->cards[100], array_flip(['stackId', 'title', 'owner', 'deletedAt'])));
 	}
 
+	public function testCreationWithLabelsSignsTheOriginalBoardAndList(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->deck->boards[NativeDeck::OWN_BOARD]['title'] = 'Comercial' . $hidden;
+		$this->deck->stacks[2]['title'] = 'A fazer' . $hidden;
+		$this->deck->labels[1] = ['boardId' => NativeDeck::OWN_BOARD, 'title' => 'Urgente' . $hidden, 'color' => 'ff0000'];
+		$args = ['stackId' => 2, 'title' => 'Nova proposta', 'labels' => [1]];
+		$response = $this->gate->call('deck_create_card', $args)['body'];
+		self::assertObjectHasProperty('structuredContent', $response->result, json_encode($response));
+		$before = $response->result->structuredContent;
+
+		self::assertSame('Comercial�', $before->destination->board);
+		self::assertSame('A fazer�', $before->destination->list);
+		self::assertSame('Urgente�', $before->card->labels[0]->title);
+
+		$this->deck->boards[NativeDeck::OWN_BOARD]['title'] = "Comercial\u{202E}";
+		$afterBoard = $this->gate->call('deck_create_card', $args)['body']->result->structuredContent;
+		$this->deck->stacks[2]['title'] = "A fazer\u{202E}";
+		$afterList = $this->gate->call('deck_create_card', $args)['body']->result->structuredContent;
+
+		self::assertEquals($before->destination, $afterList->destination);
+		self::assertNotSame($before->plan_state, $afterBoard->plan_state);
+		self::assertNotSame($afterBoard->plan_state, $afterList->plan_state);
+		self::assertSame([], $this->deck->writes);
+	}
+
 	/** @return void deck_move_card to another list: plan, strict confirm, the native reorder, every refusal */
 	public function testMoveOfACard(): void {
 		// The next card still in list 2, so each refusal is asked with a move that would succeed right now.
@@ -98,6 +126,25 @@ final class DeckGatewayEffectsContractTest extends TestCase {
 		$this->assertSame([['call' => 'CardService::reorder', 'as' => 'alice', 'args' => [7, 3, 1]]], $this->deck->writes);
 		$this->assertSame([3, 1], [$this->deck->cards[7]['stackId'], $this->deck->cards[7]['order']]);
 		$this->assertSame([2, 2], [$this->deck->cards[8]['stackId'], $this->deck->cards[9]['stackId']]);
+	}
+
+	/** @return void deck_clone_card (#64) to another list: plan, strict confirm, Deck's own clone, the original untouched, every refusal */
+	public function testCloneOfACard(): void {
+		$before = null;
+		$flow = (new CriticalFlow('clone-card', 'deck_clone_card', 'deck', 'create',
+			fn (): array => ['cardId' => $this->deck->cardsOf(2)[0]->getId(), 'stackId' => 3],
+			function () use (&$before): array {
+				$before ??= $this->deck->cards[7];
+				return $this->deck->state();
+			}))
+			->withoutPlanChanged(self::NO_PLAN_STATE)->withoutVisibility(self::NO_VISIBILITY);
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+
+		// One native clone of card 7 into list 3, as alice; card 7 itself is unchanged.
+		$this->assertSame([['call' => 'CardService::cloneCard', 'as' => 'alice', 'args' => [7, 3]]], $this->deck->writes);
+		$this->assertSame($before, $this->deck->cards[7]);
+		$clone = $this->deck->cardsOf(3)[array_key_last($this->deck->cardsOf(3))];
+		$this->assertSame([$this->deck->cards[7]['title'], 'alice'], [$clone->getTitle(), $clone->getOwner()]);
 	}
 
 	/** @return void deck_delete_card: plan, strict confirm, the native soft delete of that card only, every refusal */

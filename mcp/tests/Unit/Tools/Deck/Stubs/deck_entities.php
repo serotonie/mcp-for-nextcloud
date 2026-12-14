@@ -65,6 +65,11 @@ class Board {
 		return (string)($this->fields['owner'] ?? '');
 	}
 
+	/** @return list<Acl>|null Hydrated sharing entries. */
+	public function getAcl(): ?array {
+		return $this->fields['acl'] ?? null;
+	}
+
 	public function getLastModified(): int {
 		return (int)($this->fields['lastModified'] ?? 0);
 	}
@@ -117,7 +122,7 @@ class Card {
 	public function getDependentCards(): ?array { return $this->fields['dependentCards'] ?? null; }
 	public function setDependentCards(array $ids): void { $this->fields['dependentCards'] = $ids; }
 	/**
-	 * @param array{id?: int, stackId?: int, title?: string, description?: string, type?: string, owner?: string, order?: int, archived?: bool, deletedAt?: int, duedate?: \DateTime|null, done?: \DateTime|null, lastModified?: int, createdAt?: int, attachmentCount?: int|null, relatedBoard?: Board|null, assignedUsers?: Assignment[]|null} $fields Values the getters report.
+	 * @param array{id?: int, stackId?: int, title?: string, description?: string, color?: string|null, type?: string, owner?: string, order?: int, archived?: bool, deletedAt?: int, duedate?: \DateTime|null, done?: \DateTime|null, lastModified?: int, createdAt?: int, attachmentCount?: int|null, relatedBoard?: Board|null, assignedUsers?: Assignment[]|null} $fields Values the getters report.
 	 */
 	public function __construct(private array $fields = []) {
 	}
@@ -136,6 +141,16 @@ class Card {
 
 	public function getDescription(): string {
 		return (string)($this->fields['description'] ?? '');
+	}
+
+	/** @return string|null native card color; Deck stores null for a card without one */
+	public function getColor(): ?string {
+		return $this->fields['color'] ?? null;
+	}
+
+	/** @param string|null $color native card color, as the clone sets it before the update */
+	public function setColor(?string $color): void {
+		$this->fields['color'] = $color;
 	}
 
 	public function getType(): string {
@@ -202,6 +217,12 @@ class Card {
 
 /** Board mapper double. */
 class BoardMapper implements IPermissionMapper {
+	/** @param int $id Board identity. @param bool $withLabels Include labels.
+	 * @param bool $withAcl Include sharing entries. @param bool $allowDeleted Allow deleted boards. @return Board Board record. */
+	public function find(int $id, bool $withLabels = false, bool $withAcl = false, bool $allowDeleted = false): Board {
+		throw new \LogicException('Stub: expected a PHPUnit mock.');
+	}
+
 	public function isOwner(string $userId, int $id): bool {
 		return false;
 	}
@@ -220,6 +241,19 @@ class BoardMapper implements IPermissionMapper {
 	 */
 	public function findAllByOwner(string $userId, ?int $limit = null, ?int $offset = null) {
 		return [];
+	}
+
+	/**
+	 * Every board of one user: own, shared to the user, a group or a team (Deck v1.18.5 and v1.19.0
+	 * `lib/Db/BoardMapper.php` findAllForUser, lines 171 and 186).
+	 *
+	 * @param string $userId User whose boards are listed.
+	 * @param int|null $since Only boards changed after this time.
+	 * @param bool $includeArchived Whether archived boards are listed.
+	 * @return Board[] Boards of the user.
+	 */
+	public function findAllForUser(string $userId, ?int $since = null, bool $includeArchived = true): array {
+		throw new \LogicException('Stub: expected a PHPUnit mock.');
 	}
 }
 

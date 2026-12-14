@@ -7,8 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Resources;
 
+use OCA\Mcp\Mcp\Tools\Results\DocumentDisplay;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use InvalidArgumentException;
+use OCA\Mcp\Mcp\Apps\ChatAppResources;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
@@ -30,7 +33,7 @@ use OCA\Mcp\Access\Visibility\VisibilityGuard;
  * Registry of MCP resources and resource templates for the MCP for Cloud app.
  *
  * Implements the minimum approved MCP resource model:
- * - resources/list: only mcp://guide (the rendered ToolGuide overview)
+ * - resources/list: mcp://guide and the optional packaged MCP App views
  * - resources/templates/list: nc://files/{path} and nc://notes/{id} (filtered by user grants)
  * - resources/read: text extraction for files/notes, small base64 blobs for binary files,
  *   with strict visibility guard assertions and grant verification.
@@ -57,18 +60,20 @@ class ResourceRegistry {
 		private ToolGuide $guide,
 		private FilesAccessGuard $filesGuard,
 		private ?GuestRestrictions $guests = null,
+		private ?ChatAppResources $chatAppResources = null,
 	) {
 	}
 
 	/**
-	 * Lists standalone resources. Only mcp://guide is exposed.
+	 * Lists the guide and any views available in the current MCP request.
 	 *
 	 * @param string $userId authenticated Nextcloud user
 	 * @param string|null $cursor optional cursor from previous page
+	 * @param bool $chatApps whether this request can use MCP App views
 	 * @return array{resources: list<array{uri:string, name:string, title:string, description:string, mimeType:string}>}
 	 * @throws InvalidArgumentException when cursor is invalid
 	 */
-	public function list(string $userId, ?string $cursor = null): array {
+	public function list(string $userId, ?string $cursor = null, bool $chatApps = false): array {
 		if ($cursor !== null && $cursor !== '') {
 			throw new InvalidArgumentException('Invalid cursor');
 		}
@@ -81,6 +86,7 @@ class ResourceRegistry {
 					'description' => 'Describes the tools this user can call, their parameters and limits.',
 					'mimeType' => 'text/markdown',
 				],
+				...($chatApps ? ($this->chatAppResources?->list() ?? []) : []),
 			],
 		];
 	}
@@ -134,19 +140,23 @@ class ResourceRegistry {
 	 *
 	 * @param string $uri full resource URI
 	 * @param string $userId authenticated Nextcloud user
+	 * @param bool $chatApps whether this request can use MCP App views
 	 * @return array{contents: list<array<string, mixed>>}
 	 * @throws ToolFailure when ungranted, not found, hidden, or too large
 	 * @throws InvalidArgumentException on invalid URI structure
 	 */
-	public function read(string $uri, string $userId): array {
+	public function read(string $uri, string $userId, bool $chatApps = false): array {
 		if ($uri === self::GUIDE_URI) {
-			return $this->readGuide($userId);
+			return $this->readGuide($userId, $chatApps);
 		}
 		if (str_starts_with($uri, self::FILES_PREFIX)) {
 			return $this->readFiles($uri, $userId);
 		}
 		if (str_starts_with($uri, self::NOTES_PREFIX)) {
 			return $this->readNotes($uri, $userId);
+		}
+		if ($chatApps && $this->chatAppResources !== null && str_starts_with($uri, 'ui://')) {
+			return $this->chatAppResources->read($uri);
 		}
 		throw new ToolFailure(CommonMessages::notFound());
 	}
@@ -181,11 +191,13 @@ class ResourceRegistry {
 	/**
 	 * Renders the tool guide for this user's available tools.
 	 *
+	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to include guidance on chat views
 	 * @return array{contents: list<array{uri:string, mimeType:string, text:string}>}
 	 */
-	private function readGuide(string $userId): array {
+	private function readGuide(string $userId, bool $chatApps): array {
 		$definitions = $this->tools->definitions($userId);
-		$result = $this->guide->result($definitions, []);
+		$result = $this->guide->result($definitions, [], $chatApps);
 		$text = $result['content'][0]['text'] ?? '';
 		return [
 			'contents' => [
@@ -228,13 +240,15 @@ class ResourceRegistry {
 			$name = $node->getName();
 
 			if ($this->textExtractor->canExtract($name, $mime)) {
-				$text = $this->textExtractor->readText($node, self::MAX_TEXT_CHARS);
+				$content = $this->textExtractor->readContent($node, self::MAX_TEXT_CHARS);
+				$display = DocumentDisplay::mark(['text' => $content['text']] + $content['_meta']);
 				return [
 					'contents' => [
 						[
 							'uri' => $uri,
 							'mimeType' => $this->textExtractor->textMime($name, $mime),
-							'text' => $text,
+							'text' => $display['text'],
+							'_meta' => array_diff_key($display, ['text' => true]) + VisibleText::displayPath($path),
 						],
 					],
 				];
@@ -275,14 +289,11 @@ class ResourceRegistry {
 		}
 		$id = (int)$rawId;
 
-		return NodeAccess::run(fn (): array => [
-			'contents' => [
-				[
-					'uri' => $uri,
-					'mimeType' => 'text/markdown',
-					'text' => $this->notes->read($userId, $id),
-				],
-			],
-		]);
+		return NodeAccess::run(function () use ($uri, $userId, $id): array {
+			$display = DocumentDisplay::mark(['text' => $this->notes->read($userId, $id)]);
+			$item = ['uri' => $uri, 'mimeType' => 'text/markdown', 'text' => $display['text']];
+			$meta = isset($display['lossless_reason']) ? ['_meta' => array_diff_key($display, ['text' => true])] : [];
+			return ['contents' => [$item + $meta]];
+		});
 	}
 }

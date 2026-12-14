@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
@@ -17,6 +19,7 @@ use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
 use OCA\Mcp\Modules\Talk\Presentation\Messages;
 use OCA\Mcp\Modules\Talk\Presentation\PageMessages;
 use OCA\Mcp\Modules\Talk\TalkModule;
+use OCP\Comments\IComment;
 use Throwable;
 
 /**
@@ -126,13 +129,45 @@ final class UnreadMessages {
 		$last = $messages === [] ? null : (int)$messages[count($messages) - 1]['id'];
 
 		return [
-			'conversation' => ['token' => $conversation->token(), 'displayName' => $conversation->displayName()],
+			'conversation' => ['token' => $conversation->token(), 'displayName' => VisibleText::markControls($conversation->displayName())],
 			'lastReadMessage' => $baseline,
 			'messages' => $messages,
 			'nextCursor' => $more && $last !== null
 				? $this->cursor->next($conversation->token(), $last, $baseline, TalkModule::TOOL_READ_UNREAD, $userId)
 				: null,
 		];
+	}
+
+	/**
+	 * Bounded native history, filtered against the current read marker without changing it.
+	 *
+	 * @param string $userId authenticated reader
+	 * @param string $token conversation token
+	 * @param int $limit maximum unread messages to project, at least one
+	 * @return array{messages:list<array<string,mixed>>, partial:bool} newest unread messages in chronological order
+	 * @throws InvalidArgumentException when the conversation token is invalid
+	 * @throws PolicyUnavailable when the conversation or Files scope cannot be read
+	 * @throws TalkUnavailableException when spreed is unavailable
+	 * @throws ConversationAccessException when the room, local history or read marker is inaccessible
+	 */
+	public function recent(string $userId, string $token, int $limit): array {
+		$this->reader->assertReferencesAvailable($userId);
+		$conversation = $this->resolver->resolveForReading($userId, $token);
+		$room = $conversation->room;
+		if ($room->isFederatedConversation()) {
+			throw new ConversationAccessException(PageMessages::federatedUnread());
+		}
+		$chatManager = $this->talkServices->chatManager($userId);
+		$marker = $this->counter->marker($room, $conversation->participant->getAttendee(), $chatManager,
+			$userId, $this->talkServices->unreadMarkers($userId));
+		if ($marker === null) {
+			throw new ConversationAccessException(PageMessages::unreadableMarker());
+		}
+		$historySize = $limit + 1;
+		$history = $chatManager->getHistory($room, -$historySize, $historySize, false);
+		$unread = array_values(array_filter($history, static fn (IComment $comment): bool => (int)$comment->getId() > max(0, $marker)));
+		$comments = array_reverse(array_slice($unread, 0, $limit));
+		return ['messages' => $this->reader->project($userId, $conversation->token(), $comments), 'partial' => count($unread) > $limit];
 	}
 
 	/**

@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\Talk\Presentation\TalkSchema;
 use OCA\Mcp\Modules\Talk\Presentation\TalkDescriptions;
+use OCA\Mcp\Modules\Talk\Presentation\TalkView;
 use OCA\Mcp\Modules\Talk\Reading\ReadMessagesHandler;
 use OCA\Mcp\Modules\Talk\Reading\ConversationReader;
 
@@ -29,8 +30,10 @@ final class ReadMessages implements Tool {
 			[
 				'conversation_token' => TalkSchema::token(),
 				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => ConversationReader::MAX_MESSAGES, 'default' => ConversationReader::DEFAULT_MESSAGES],
+				'path' => TalkSchema::path(),
 			],
 			['conversation_token'],
+			TalkView::helperUi(),
 		);
 	}
 
@@ -39,7 +42,7 @@ final class ReadMessages implements Tool {
 	 * @param ToolContext $context authenticated caller
 	 * @return array<string,mixed> unchanged MCP result envelope
 	 * @throws \InvalidArgumentException for a client mistake
-	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable when scope is unreadable
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable when Files scope is unreadable
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
 		return $this->handler->handle($arguments, $context->userId);

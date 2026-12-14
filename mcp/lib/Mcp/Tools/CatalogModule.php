@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Tools;
 
 use LogicException;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Guide\ToolGuideNotes;
 use Psr\Container\ContainerInterface;
@@ -78,10 +79,11 @@ abstract class CatalogModule implements ToolModule, PreviewsWrites, RendersPlans
 	 * @param string $name tool name as listed by definitions()
 	 * @param array<string, mixed> $arguments arguments already validated against the tool's input schema
 	 * @param string $userId authenticated user id
+	 * @param bool $chatApps whether the request may receive chat view data
 	 * @return array<string, mixed> MCP tool result
 	 */
-	public function call(string $name, array $arguments, string $userId): array {
-		return $this->tool($name)->execute($arguments, new ToolContext($userId));
+	public function call(string $name, array $arguments, string $userId, bool $chatApps = false): array {
+		return $this->tool($name)->execute($arguments, new ToolContext($userId, $chatApps));
 	}
 
 	/**
@@ -151,6 +153,7 @@ abstract class CatalogModule implements ToolModule, PreviewsWrites, RendersPlans
 				throw new LogicException(static::class . ": $class does not implement " . Tool::class);
 			}
 			$definition = $class::definition();
+			ToolUi::validate($definition->toArray());
 			if (isset($entries[$definition->name])) {
 				throw new LogicException(static::class . ": tool name {$definition->name} is listed twice");
 			}

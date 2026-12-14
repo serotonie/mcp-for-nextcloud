@@ -8,9 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Reading;
 
 use OCA\Mcp\L10n\Translator;
-use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
+use OCA\Mcp\Modules\Calendar\Presentation\AvailabilityView;
 
 /** A single bounded page of suggestions; no persisted cursor, recursive search or automatic retry. */
 final class SuggestTimesHandler {
@@ -34,26 +34,38 @@ final class SuggestTimesHandler {
 			$candidates = $this->candidates->build($search);
 			$index = $search['index'];
 			if ($index > count($candidates)) throw new CalendarArgumentException(Translator::t('Provide a valid next candidate index.'));
+			$limit = min(count($candidates), $index + 32);
+			$personal = $index < $limit
+				? $this->availability->personal($audience, $candidates[$index]['start'], $candidates[$limit - 1]['end'])
+				: null;
 			$suggestions = [];
+			$checked = [];
+			$windows = $conflicts = [];
 			$examined = $unknown = 0;
-			while ($index < count($candidates) && $examined < 32 && count($suggestions) < 5) {
+			while ($index < $limit && count($suggestions) < 5) {
 				$window = $candidates[$index++];
-				$rows = $this->availability->check($audience, $window['start'], $window['end']);
-				$statuses = array_column($rows, 'status');
+				$result = $this->availability->check($audience, $window['start'], $window['end'], $personal);
+				$rows = $result['participants'];
+				$windows[] = [$window['start']->getTimestamp(), $window['end']->getTimestamp()];
+				array_push($conflicts, ...$result['conflicts']);
+				$slot = AvailabilityView::slot($window['start'], $window['end'], $rows, $search['zone']);
+				$checked[] = $slot;
 				$examined++;
-				if (in_array('unknown', $statuses, true)) $unknown++;
-				if ($statuses !== [] && count(array_filter($statuses, static fn ($status) => $status === 'free')) === count($statuses)) {
+				if (in_array('unknown', array_column($rows, 'status'), true)) $unknown++;
+				if ($slot['status'] === 'free') {
 					$suggestions[] = ['start' => $window['start']->format(DATE_ATOM), 'end' => $window['end']->format(DATE_ATOM)];
 				}
 			}
 			$truncated = $index < count($candidates);
-			return ToolResult::json([
-				'timezone' => $search['zone']->getName(), 'actor_included' => in_array(strtolower($audience['organizer']->getEMailAddress()), $audience['people'], true), 'suggestions' => $suggestions,
+			$actorIncluded = $this->availability->includesActor($audience);
+			return AvailabilityView::result([
+				'timezone' => $search['zone']->getName(), 'actor_included' => $actorIncluded, 'suggestions' => $suggestions,
 				'coverage' => ['from_index' => $search['index'], 'to_index' => $index, 'total_candidates' => count($candidates), 'examined' => $examined, 'unknown_windows' => $unknown],
 				'partial' => $search['index'] > 0 || $truncated || $unknown > 0, 'truncated' => $truncated,
 				'next_index' => $truncated ? $index : null,
 				'continuation' => $truncated ? array_replace($arguments, ['next_index' => $index]) : null,
-			]);
+			], $search['from'], $search['to'], $search['zone'], $checked, $actorIncluded, true, $truncated ? $index : null,
+				$personal?->details($windows, $conflicts) ?? []);
 		});
 	}
 }

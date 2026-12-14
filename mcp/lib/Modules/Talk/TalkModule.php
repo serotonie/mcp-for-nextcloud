@@ -6,7 +6,9 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Talk;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\CatalogModule;
+use OCA\Mcp\Modules\Talk\Presentation\TalkGuideNotes;
 use OCA\Mcp\Modules\Talk\Presentation\TalkPlanRenderer;
 
 /** Publishes the unchanged Talk catalog and delegates human-readable plans. */
@@ -22,6 +24,7 @@ final class TalkModule extends CatalogModule {
 	public const TOOL_CREATE_GROUP = 'talk_create_group';
 	public const TOOL_LIST_UNREAD = 'talk_list_unread';
 	public const TOOL_READ_UNREAD = 'talk_read_unread';
+	public const TOOL_RESOLVE_FILE_CONVERSATION = 'talk_resolve_file_conversation';
 
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> unchanged ordered tools */
 	public static function catalog(): array {
@@ -31,6 +34,11 @@ final class TalkModule extends CatalogModule {
 	/** @return class-string<TalkRegistration> lazy native-service resolver construction */
 	public static function registration(): ?string {
 		return TalkRegistration::class;
+	}
+
+	/** @return list<string|ToolGuideNote> Talk behaviour notes */
+	public function guideNotes(): array {
+		return TalkGuideNotes::notes();
 	}
 
 	/**

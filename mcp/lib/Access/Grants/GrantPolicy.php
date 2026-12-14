@@ -14,8 +14,8 @@ use OCA\Mcp\Access\Policy\PolicyOperationContext;
 use OCA\Mcp\Access\Policy\PolicyResolver;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
-use OCA\Mcp\Access\Policy\Resolution\ScopeResolution;
 use OCA\Mcp\Access\ResourceScope\ScopeReader;
+use OCA\Mcp\Access\ResourceScope\ScopeGuard;
 use OCP\Config\IUserConfig;
 use OCP\IConfig;
 
@@ -40,7 +40,7 @@ class GrantPolicy implements ScopeReader {
 	 * of every user. Routine reads expose personal activity, notifications, absence and status. All require
 	 * an explicit administrator grant instead of permitting access by omission.
 	 */
-	public const DENIED_READS = ['logs', 'activity', 'notifications', 'availability', 'status'];
+	public const DENIED_READS = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail', 'news'];
 
 	/** App id under which every value of this policy is stored. */
 	public const APP = 'mcp';
@@ -113,18 +113,24 @@ class GrantPolicy implements ScopeReader {
 	 *
 	 * @param string $userId authenticated user of the operation
 	 * @param string $module scope module (decision D1); a module without scope is never restricted
-	 * @return list<string>|null the allowed resource ids, possibly none, when the module is restricted; null when not
+	 * @return list<string>|null candidate roots for Files, allowed exact ids for other families, possibly none, when restricted; null when not
 	 * @throws PolicyUnavailable when the scope or the policy cannot be read: never answered as "unrestricted"
 	 */
 	public function scopeItems(string $userId, string $module): ?array {
-		return $this->read($userId, static function (PolicyOperationContext $context) use ($module): ?array {
-			$scope = $context->scope()->resolution($module);
-			return match ($scope->mode) {
-				ScopeResolution::UNRESTRICTED => null,
-				ScopeResolution::RESTRICTED => $scope->items,
-				default => throw new PolicyUnavailable('Resource scope unavailable'),
-			};
-		});
+		return $this->scopeSnapshot($userId)->items($module);
+	}
+
+	/**
+	 * @param string $userId Authenticated actor.
+	 * @return ScopeGuard Immutable resource predicates of this operation; use allows() to authorize.
+	 */
+	public function scopeSnapshot(string $userId): ScopeGuard {
+		return $this->read($userId, static fn (PolicyOperationContext $context): ScopeGuard => $context->scope());
+	}
+
+	/** @return string Revision of the authenticated actor's active operation snapshot. */
+	public function operationRevision(string $uid): string {
+		return $this->read($uid, static fn (PolicyOperationContext $context): string => $context->revision);
 	}
 
 	/**
@@ -141,11 +147,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setGlobalEnabled(bool $enabled): void {
-		try {
-			$this->writer->setGlobalEnabled($enabled);
-		} finally {
-			$this->refresh(null);
-		}
+		$this->write(null, fn () => $this->writer->setGlobalEnabled($enabled));
 	}
 
 	/**
@@ -164,11 +166,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setEligible(string $uid, bool $enabled): void {
-		try {
-			$this->writer->setEligible($uid, $enabled);
-		} finally {
-			$this->refresh($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setEligible($uid, $enabled));
 	}
 
 	/**
@@ -187,11 +185,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setConnected(string $uid, bool $enabled): void {
-		try {
-			$this->writer->setConnected($uid, $enabled);
-		} finally {
-			$this->refresh($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setConnected($uid, $enabled));
 	}
 
 	/**
@@ -287,14 +281,24 @@ class GrantPolicy implements ScopeReader {
 	 * @param string $uid Nextcloud user id
 	 * @param string $module key of CATALOG
 	 * @param string $operation operation listed for the module in CATALOG
-	 * @return bool the resolved grant: individual Allow or Deny, else a group that may grant it, else
-	 *     {@see self::defaultGranted()}
+	 * @return bool the resolved grant: module denial, individual Allow or Deny, else a group that may grant it, else
+	 *     {@see self::defaultGranted()} (denied while the module waits for a grant fold)
 	 * @throws InvalidArgumentException for a module or operation outside CATALOG
 	 * @throws PolicyUnavailable when the grant is unknown or cannot be read
 	 */
 	public function granted(string $uid, string $module, string $operation): bool {
 		self::grantKey($module, $operation);
-		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->granted($module, $operation)->allowed));
+		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->admittedGrant($module, $operation)));
+	}
+
+	/**
+	 * @param string $uid authenticated user
+	 * @param string $module key of CATALOG
+	 * @return bool whether an explicit whole-module denial is present in the actor's policy snapshot
+	 * @throws PolicyUnavailable when the policy cannot be read
+	 */
+	public function moduleDenied(string $uid, string $module): bool {
+		return $this->read($uid, static fn (PolicyOperationContext $context): bool => $context->moduleDenied($module));
 	}
 
 	/**
@@ -321,7 +325,7 @@ class GrantPolicy implements ScopeReader {
 		return $this->read($uid, static function (PolicyOperationContext $context) use ($module, $operations): bool {
 			$unknown = false;
 			foreach ($operations as $operation) {
-				$allowed = $context->granted($module, $operation)->allowed;
+				$allowed = $context->admittedGrant($module, $operation);
 				if ($allowed === true) {
 					return true;
 				}
@@ -339,11 +343,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the scope of the module, or the policy, cannot be read
 	 */
 	public function assertReadable(string $userId, string $module): void {
-		$this->read($userId, static function (PolicyOperationContext $context) use ($module): void {
-			if ($context->scope()->resolution($module)->mode === ScopeResolution::UNAVAILABLE) {
-				throw new PolicyUnavailable('Resource scope unavailable');
-			}
-		});
+		$this->scopeSnapshot($userId)->items($module);
 	}
 
 	/**
@@ -352,7 +352,7 @@ class GrantPolicy implements ScopeReader {
 	 *
 	 * @param string $userId authenticated user of the operation
 	 * @param string $module scope module (decision D1)
-	 * @param string $resourceId canonical decimal id of the resource
+	 * @param string $resourceId canonical family identity: decimal resource id or typed Mail account:<n>
 	 * @return bool whether the resource is inside the user's scope of that module
 	 * @throws PolicyUnavailable when the scope or the policy cannot be read
 	 */
@@ -381,17 +381,13 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setGrant(string $uid, string $module, string $operation, bool $enabled): void {
-		try {
-			$this->writer->setGrant($uid, $module, $operation, $enabled);
-		} finally {
-			$this->refresh($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setGrant($uid, $module, $operation, $enabled));
 	}
 
 	/**
 	 * The resolved policy of many users over one revision snapshot (PolicyResolver::beginMany), for the admin matrix.
 	 * The booleans keep their 1.0.8 meaning; null marks a value that is unknown (it depended only on a group of
-	 * indeterminate policy). origins says where each value comes from: individual_allow, individual_deny, group (with
+	 * indeterminate policy). origins says where each value comes from: module_deny, individual_allow, individual_deny, group (with
 	 * the granting groups), default, invalid or unknown (with the indeterminate groups).
 	 *
 	 * @param list<string> $uids Nextcloud user ids
@@ -461,15 +457,21 @@ class GrantPolicy implements ScopeReader {
 		}
 	}
 
+	/** @param Closure(): void $change Policy write; null UID invalidates all open snapshots. */
+	private function write(?string $uid, Closure $change): void {
+		try {
+			$change();
+		} finally {
+			$this->refresh($uid);
+		}
+	}
+
 	/**
 	 * @return bool the resolved answer
 	 * @throws GrantUnknown when it is unknown: never a default, never a revocation
 	 */
 	private static function known(?bool $allowed): bool {
-		if ($allowed === null) {
-			throw new GrantUnknown();
-		}
-		return $allowed;
+		return $allowed ?? throw new GrantUnknown();
 	}
 
 	/** @throws InvalidArgumentException for a module or operation outside CATALOG */

@@ -6,6 +6,16 @@ SPDX-FileCopyrightText = "2026 MCP extension fork contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
+path = ["docs/images/1.7.0/plan-*.png"]
+SPDX-FileCopyrightText = "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["docs/images/1.7.0/availability-*.png", "docs/images/1.7.0/files-*.png", "docs/images/1.7.1/deck-*.png", "docs/images/1.7.1/agenda-*.png", "docs/images/1.7.1/plan-*.png", "docs/images/1.7.1/tasks-*.png", "docs/images/1.7.1/mail-*.png", "docs/images/1.7.1/talk-*.png", "docs/images/1.7.1/my-day-*.png"]
+SPDX-FileCopyrightText = ["2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>", "Pictogrammers"]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND Apache-2.0"
+
+[[annotations]]
 path = [
   ".gitignore",
   "docs/en/architecture.md",
@@ -92,6 +102,7 @@ path = [
   "mcp/tests/Unit/Tools/Polls/polls-characterization.json",
   "mcp/tests/Unit/Tools/Tables/tables-characterization.json",
   "mcp/tests/fixtures/calendar-characterization.json",
+  "mcp/tests/fixtures/chat-plan/examples.json",
   "mcp/tests/fixtures/contacts-characterization.json",
   "mcp/tests/fixtures/mail-draft-html-corpus.json",
   "mcp/tests/fixtures/mail-draft-html-parity.json",
@@ -103,6 +114,7 @@ path = [
   "mcp/tests/fixtures/nextcloud-api/collectives/collectives-sql-sources.json",
   "mcp/tests/fixtures/nextcloud-api/forms/core-sources.json",
   "mcp/tests/fixtures/nextcloud-api/forms/pins.json",
+  "mcp/tests/fixtures/nextcloud-api/news/news-sources.json",
   "mcp/tests/fixtures/nextcloud-api/polls/polls-sources.json",
   "mcp/tests/fixtures/nextcloud-core/notification/sources.json",
   "mcp/tests/fixtures/talk-characterization.json",
@@ -221,6 +233,18 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
+path = ["mcp/tests/fixtures/nextcloud-api/news/news-behavior.json"]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>",
+  "2012 Alessandro Cosentino",
+  "2012-2014 Bernhard Posselt",
+  "2020 Paul Tirk",
+  "2020 Sean Molenaar",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
 path = ["mcp/tests/fixtures/nextcloud-api/polls/polls-behavior.json"]
 precedence = "override"
 SPDX-FileCopyrightText = [
@@ -312,4 +336,14 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 [[annotations]]
 path = ["mcp/tests/fixtures/user-status-native/sources.json"]
 SPDX-FileCopyrightText = "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["mcp/tests/fixtures/calendar-recurrence-native/sources.json", "mcp/tests/fixtures/calendar-recurrence-patterns.json"]
+SPDX-FileCopyrightText = "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["mcp/tests/fixtures/calendar-recurrence-native/calendar-js-8.1.6/**"]
+SPDX-FileCopyrightText = "2019 Georg Ehrke <georg-nextcloud@ehrke.email>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

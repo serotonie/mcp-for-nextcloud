@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Modules\Calendar\CalendarModule;
 use OCA\Mcp\Modules\Calendar\Integration\CalendarAvailability;
@@ -26,7 +27,7 @@ use OCA\Mcp\Modules\Calendar\Tools\CheckAvailability;
 use OCA\Mcp\Modules\Calendar\Tools\SuggestTimes;
 use OCP\App\IAppManager;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,9 +63,9 @@ final class SuggestTimesTest extends TestCase {
 		$users->method('get')->willReturnCallback(static fn ($id) => $accounts[strtolower($id)] ?? null);
 		$users->method('getByEmail')->willReturnCallback(static fn ($email) => array_values(array_filter($accounts, static fn ($user) => $user->getEMailAddress() === $email)));
 		$users->expects(self::never())->method('search');
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		// Any read with maintenance or write API is forbidden, including methods added by a future SDK.
-		foreach ((new \ReflectionClass(IManager::class))->getMethods() as $method) {
+		foreach ((new \ReflectionClass(AvailabilitySource::class))->getMethods() as $method) {
 			if ($method->getName() !== 'checkAvailability') $manager->expects(self::never())->method($method->getName());
 		}
 		$manager->method('checkAvailability')->willReturnCallback(function ($start, $end, $actor, $emails) use ($mode): array {
@@ -83,14 +84,15 @@ final class SuggestTimesTest extends TestCase {
 			return $results;
 		});
 		$native = $this->createMock(ContainerInterface::class);
-		$native->method('get')->with(IManager::class)->willReturn($manager);
+		$native->method('get')->with(AvailabilitySource::class)->willReturn($manager);
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('grantedAny')->willReturnCallback(static fn ($uid, $module, $operations) => $module === 'calendar' && $operations === ['availability'] && $granted);
 		$policy->method('scopeItems')->willReturnCallback(static function () use ($scope, $unavailable) {
 			if ($unavailable) throw new PolicyUnavailable('private backend detail');
 			return $scope;
 		});
-		$tool = new SuggestTimes(new SuggestTimesHandler(new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native)), new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates()));
+		$query = new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native), $native);
+		$tool = new SuggestTimes(new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates()));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with(SuggestTimes::class)->willReturn($tool);
 		$apps = $this->createMock(IAppManager::class);
@@ -250,14 +252,20 @@ final class SuggestTimesTest extends TestCase {
 
 	/** @return void both descriptions and the guide state the exact opt-in rule for the authenticated actor */
 	public function testDescriptionsAndGuideExplainTheActorsOwnCalendar(): void {
-		$sentence = "The authenticated user's own calendar is included only when their account ID is listed in participants.";
+		$sentence = 'The authenticated user is included only when their account ID is listed in participants.';
+		$guide = ToolGuideNote::visible(CalendarGuideNotes::notes(), [
+			['name' => 'calendar_check_availability'], ['name' => 'calendar_suggest_times'],
+		]);
 		foreach ([SuggestionSchema::NOTE, AvailabilitySchema::NOTE] as $note) {
 			self::assertStringContainsString($sentence, $note);
-			self::assertContains($note, CalendarGuideNotes::notes());
+			self::assertStringContainsString('Informational does not mean free in Nextcloud.', $note);
+			self::assertContains($note, $guide);
 		}
-		self::assertStringContainsString("actor_included reports whether the authenticated user's own calendar is among the checked participants.", SuggestionSchema::NOTE);
-		self::assertSame(SuggestionSchema::NOTE, SuggestTimes::definition()->description);
-		self::assertSame(AvailabilitySchema::NOTE, CheckAvailability::definition()->description);
+		self::assertStringContainsString('actor_included reports whether the authenticated user is among the checked participants.', SuggestionSchema::NOTE);
+		self::assertStringContainsString('one call over the full requested day or period', SuggestionSchema::NOTE);
+		self::assertStringContainsString('call calendar_suggest_times once with the entire requested horizon', AvailabilitySchema::NOTE);
+		self::assertStringEndsWith(SuggestionSchema::NOTE, SuggestTimes::definition()->description);
+		self::assertStringEndsWith(AvailabilitySchema::NOTE, CheckAvailability::definition()->description);
 	}
 
 	/** @return void the output distinguishes organizer context from explicit participation without adding the actor */

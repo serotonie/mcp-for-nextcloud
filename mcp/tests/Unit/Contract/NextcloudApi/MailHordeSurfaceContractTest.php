@@ -44,7 +44,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 		$this->assertSame(array_keys($pins), array_keys($surfaces));
 		foreach ($surfaces as $major => $surface) {
 			$this->assertSame($pins[$major]['mail']['version'], $surface['mail'], "NC$major");
-			$this->assertSame(['bytestream/horde-imap-client', 'bytestream/horde-mime'], array_keys($surface['packages']), "NC$major");
+			$this->assertSame(['bytestream/horde-imap-client', 'bytestream/horde-mail', 'bytestream/horde-mime'], array_keys($surface['packages']), "NC$major");
 			$this->assertSame(array_keys(NextcloudApiUsage::HORDE), array_keys($surface['classes']), "NC$major: run generate-mail-horde.php");
 		}
 	}
@@ -117,7 +117,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 
 	/**
 	 * lib/ names no Horde class outside the list, and only the body and attachment preflights, the flag store and the move
-	 * store name any.
+	 * store and tag session name any.
 	 *
 	 * @return void
 	 */
@@ -128,15 +128,16 @@ final class MailHordeSurfaceContractTest extends TestCase {
 			if ($file->getExtension() !== 'php') {
 				continue;
 			}
-			preg_match_all("/'(Horde_\\w+)'/", (string)file_get_contents($file->getPathname()), $matches);
-			foreach ($matches[1] as $class) {
+			preg_match_all("~'(Horde_\w+)'|\\\\(Horde_\w+)::~", (string)file_get_contents($file->getPathname()), $matches, PREG_SET_ORDER);
+			foreach ($matches as $match) {
+				$class = $match[2] ?? $match[1];
 				$this->assertArrayHasKey($class, NextcloudApiUsage::HORDE, $file->getPathname() . " names $class");
 				$users[basename($file->getPathname())] = true;
 			}
 		}
 		$names = array_keys($users);
 		sort($names);
-		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
+		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailFlagStore', 'MailMoveStore', 'MailReplyDraft', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
 	}
 
 	/**

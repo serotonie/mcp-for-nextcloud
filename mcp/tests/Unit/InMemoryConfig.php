@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCP\Config\IUserConfig;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
@@ -14,8 +15,10 @@ use PHPUnit\Framework\TestCase;
 /** Builds an IConfig mock backed by an array, standing in for Nextcloud's persisted config. */
 final class InMemoryConfig {
 	public array $app = [];
+	/** Normal policy fixtures represent an installation with its registered grant folds recorded. */
+	public bool $installedGrantFolds = true;
 	public array $user = [];
-	/** @var array<string, string|int> system values served by getSystemValueString and getSystemValueInt */
+	/** @var array<string, string|int|bool> system values served by the typed config getters */
 	public array $system = [];
 	/** @var list<array{string, string, string}> every [scope, app, key] read or written ('app' or 'user') */
 	public array $accessed = [];
@@ -100,7 +103,7 @@ final class InMemoryConfig {
 		$mock = fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
 		$groups = self::$groupDatabases[$config] = new SqliteDatabase($test, [
 			new \OCA\Mcp\Migration\Version001100Date20261014000000(), new \OCA\Mcp\Migration\Version001100Date20261015010000(),
-			new \OCA\Mcp\Migration\Version001100Date20261015020000()]);
+			new \OCA\Mcp\Migration\Version001100Date20261015020000(), new \OCA\Mcp\Migration\Version001500Date20261201000000()]);
 		$users = $mock(\OCP\IUserManager::class);
 		$users->method('get')->willReturnCallback(static function (string $uid) use ($data, $mock): ?\OCP\IUser {
 			if ($data->userExists !== null && !($data->userExists)($uid)) {
@@ -135,7 +138,8 @@ final class InMemoryConfig {
 			new \OCA\Mcp\Access\Policy\MembershipReader($manager), new \OCA\Mcp\Access\Policy\GroupSourceClassifier($manager),
 			new \OCA\Mcp\Db\GroupGrantsMapper($db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($db, $writer, $life, new \Psr\Log\NullLogger()),
-			$mock(\OCP\App\IAppManager::class), $logs, new \OCA\Mcp\Db\ResourceScopeMapper($db));
+			$mock(\OCP\App\IAppManager::class), $logs, new \OCA\Mcp\Db\ResourceScopeMapper($db),
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), $mock(NewsAvailability::class));
 	}
 
 	/**
@@ -315,11 +319,16 @@ final class InMemoryConfig {
 		$config->method('getSystemValueString')->willReturnCallback(function ($key, $default = '') {
 			return (string)($this->system[$key] ?? $default);
 		});
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => (bool)($this->system[$key] ?? $default));
 		$config->method('getSystemValueInt')->willReturnCallback(function ($key, $default = 0) {
 			return (int)($this->system[$key] ?? $default);
 		});
 		$config->method('getAppValue')->willReturnCallback(function ($app, $key, $default = '') {
 			$this->accessed[] = ['app', $app, $key];
+			if ($app === 'mcp' && $key === \OCA\Mcp\Access\Grants\Migration\GrantFoldRunner::APPLIED_KEY && $this->installedGrantFolds) {
+				$folds = \OCA\Mcp\Access\Grants\Migration\GrantFolds::all();
+				$default = json_encode(array_column($folds, 'id'), JSON_THROW_ON_ERROR);
+			}
 			return $this->app[$app][$key] ?? $default;
 		});
 		$config->method('setAppValue')->willReturnCallback(function ($app, $key, $value): void {

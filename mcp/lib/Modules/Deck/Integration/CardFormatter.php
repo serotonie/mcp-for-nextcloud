@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
@@ -54,7 +55,7 @@ final class CardFormatter {
 	public function board(Board $board): array {
 		return [
 			'id' => $board->getId(),
-			'title' => $board->getTitle(),
+			'title' => VisibleText::markControls((string)$board->getTitle()),
 			'color' => $board->getColor(),
 			'archived' => (bool)$board->getArchived(),
 			'owner' => $board->getOwner(),
@@ -70,7 +71,7 @@ final class CardFormatter {
 		return [
 			'id' => $stack->getId(),
 			'boardId' => $stack->getBoardId(),
-			'title' => $stack->getTitle(),
+			'title' => VisibleText::markControls((string)$stack->getTitle()),
 			'order' => $stack->getOrder(),
 			'cardsCount' => count($stack->getCards() ?? []),
 		];
@@ -82,7 +83,7 @@ final class CardFormatter {
 	 * @return array{id: int, boardId: int, title: string, url: string} Minimal reference without native counters or relations.
 	 */
 	public function reference(Card $card, int $boardId): array {
-		return ['id' => (int)$card->getId(), 'boardId' => $boardId, 'title' => (string)$card->getTitle(),
+		return ['id' => (int)$card->getId(), 'boardId' => $boardId, 'title' => VisibleText::markControls((string)$card->getTitle()),
 			'url' => $this->urls->linkToRouteAbsolute(self::CARD_ROUTE, ['boardId' => $boardId, 'cardId' => $card->getId()])];
 	}
 
@@ -91,7 +92,7 @@ final class CardFormatter {
 	 *
 	 * @param Card $card Card as returned by the Deck services.
 	 * @param int|null $boardId Board the card belongs to, resolved once by the gateway for listings.
-	 * @return array{id: int, stackId: int, boardId: int|null, title: string, description: string, type: string, owner: string, order: int, archived: bool, done: int|null, duedate: string|null, dueAt: string|null, lastModified: int, assignedUsers: list<array{uid: string, displayName: string}>, overdue: bool, url: string|null}
+	 * @return array{id: int, stackId: int, boardId: int|null, title: string, description: string, type: string, color: string|null, owner: string, order: int, archived: bool, done: int|null, duedate: string|null, dueAt: string|null, lastModified: int, assignedUsers: list<array{uid: string, displayName: string}>, overdue: bool, url: string|null}
 	 */
 	public function card(Card $card, ?int $boardId = null): array {
 		$boardId ??= $card->getRelatedBoard()?->getId();
@@ -100,7 +101,7 @@ final class CardFormatter {
 		foreach (\OCA\Mcp\Modules\Deck\Integration\CardCriteria::assignedUids($card) as $uid) {
 			$assignedUsers[] = [
 				'uid' => $uid,
-				'displayName' => $this->displayName($uid),
+				'displayName' => VisibleText::markControls($this->displayName($uid)),
 			];
 		}
 
@@ -108,9 +109,10 @@ final class CardFormatter {
 			'id' => $card->getId(),
 			'stackId' => $card->getStackId(),
 			'boardId' => $boardId,
-			'title' => $card->getTitle(),
-			'description' => (string)$card->getDescription(),
+			'title' => VisibleText::markControls((string)$card->getTitle()),
+			'description' => VisibleText::markControls((string)$card->getDescription(), multiline: true),
 			'type' => $card->getType(),
+			'color' => CardColors::of($card),
 			'owner' => (string)$card->getOwner(),
 			'order' => $card->getOrder(),
 			'archived' => (bool)$card->getArchived(),
@@ -138,7 +140,7 @@ final class CardFormatter {
 			'id' => (int)$label->getId(),
 			'title' => (string)$label->getTitle(),
 			'color' => (string)$label->getColor(),
-		], array_values($card->getLabels() ?? []))];
+		] + VisibleText::companion((string)$label->getTitle(), 'displayTitle'), array_values($card->getLabels() ?? []))];
 	}
 
 	/**

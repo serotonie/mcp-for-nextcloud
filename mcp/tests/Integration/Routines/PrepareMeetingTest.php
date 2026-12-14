@@ -33,7 +33,7 @@ final class PrepareMeetingTest extends IntegrationTestCase {
 	private const GRANTS = [
 		['routines', 'prepare', true],
 		['calendar', 'read', true],
-		['mail', 'messages', false],
+		['mail', 'read', false],
 		['deck', 'read', false],
 		['files', 'read', false],
 		['people', 'read', false],
@@ -56,10 +56,7 @@ final class PrepareMeetingTest extends IntegrationTestCase {
 			$this->before[$module . '.' . $operation] = $policy->granted(Fixtures::ALICE, $module, $operation);
 			$policy->setGrant(Fixtures::ALICE, $module, $operation, $enabled);
 		}
-		$calendar = $this->personal();
-		if ($calendar === null) {
-			$this->markTestSkipped('Alice has no personal calendar in this cell');
-		}
+		$calendar = PersonalCalendarFixture::ensureFor(Fixtures::ALICE);
 		$this->backend()->createCalendarObject((int)$calendar['id'], self::UID . '.ics', $this->ics());
 	}
 

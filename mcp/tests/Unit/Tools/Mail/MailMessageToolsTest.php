@@ -10,11 +10,13 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageTools;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -62,7 +64,7 @@ final class MailMessageToolsTest extends TestCase {
 		$this->assertTrue($out['untrustedMailData']);
 		$this->assertSame(MailMessages::UNTRUSTED_NOTICE, $out['notice']);
 		$this->assertSame([102, 101], array_column($out['messages'], 'id'));
-		$this->assertSame('Oldgnp', $out['messages'][1]['subject'], 'bidirectional formatting removed');
+		$this->assertSame('Old�gnp', $out['messages'][1]['subject'], 'bidirectional formatting marked');
 		$this->assertFalse($out['messages'][1]['unread']);
 		$this->assertTrue($out['messages'][0]['unread']);
 		$this->assertTrue($out['messages'][0]['hasAttachments']);
@@ -231,6 +233,140 @@ final class MailMessageToolsTest extends TestCase {
 		$body = $this->call('mail_read_message', ['message_id' => 8])['message']['body'];
 		$this->assertSame('html', $body['format']);
 		$this->assertSame('Hi there', $body['text']);
+	}
+
+	/** @return void Only explicit opt-in reads the alternative HTML of the same IMAP message. */
+	public function testMessageLinksAreOptInAndPreserveTheFullLegacyResponse(): void {
+		$this->app->withMessage(1, [
+			'id' => 82,
+			'plainBody' => "Plain\r\nversion",
+			'html' => '<p><a href="https://example.test/invoice"><span>View invoice</span></a></p>',
+			'attachmentList' => [['id' => '2', 'fileName' => 'invoice.pdf', 'mime' => 'application/pdf', 'size' => 25]],
+		]);
+		$tools = $this->tools();
+		$omitted = $tools->call('mail_read_message', ['message_id' => 82], 'alice');
+		$disabled = $tools->call('mail_read_message', ['message_id' => 82, 'links' => false], 'alice');
+		$this->assertSame($omitted, $disabled);
+		$legacy = json_decode($disabled['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['text' => "Plain\nversion", 'format' => 'plain', 'truncated' => false, 'totalChars' => 13], $legacy['message']['body']);
+		$this->assertNotContains('IMAPMessage::getHtmlBody', $this->app->serviceCalls());
+		$read = ['imap:status', 'imap:fetch:envelope,size', 'imap:status(selected)', 'imap:body', 'imap:logout'];
+		$this->assertSame([...$read, ...$read], $this->app->imapCommands());
+
+		$enabled = $this->call('mail_read_message', ['message_id' => 82, 'links' => true]);
+		$this->assertSame('View invoice [1]', $enabled['message']['body']['text']);
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/invoice']], $enabled['message']['body']['links']);
+		$this->assertTrue($enabled['untrustedMailData']);
+		$this->assertSame($legacy, array_replace($enabled, ['message' => array_replace($enabled['message'], ['body' => $legacy['message']['body']])]));
+		$this->assertSame([...$read, ...$read, ...$read], $this->app->imapCommands());
+	}
+
+	/** @return void Read original destinations on the already-fetched message before the Mail sanitizer rewrites them. */
+	public function testLinksComeFromTheOriginalMimePart(): void {
+		$this->app->withMessage(1, [
+			'id' => 83,
+			'rawHtml' => "<a href=\"https://example.test/x\ny\">Newline</a> "
+				. "<a href=\"https://example.test/x\ty\">Tab</a> "
+				. '<a href="cid:inline-part">Inline</a> <a href="javascript:example">Script scheme</a> '
+				. '<a href="data:text/plain,example">Data scheme</a> <a href="//example.test/relative">Relative</a> '
+				. '<a href="https://example.test/valid">Valid</a>',
+			'html' => '<a href="https://example.test/x%20y">Newline</a> '
+				. '<a href="https://example.test/x%20y">Tab</a> '
+				. '<a href="https://cloud.example.test/mail/attachment">Inline</a> '
+				. '<a>Script scheme</a> <a>Data scheme</a> <a href="https://example.test/relative">Relative</a> '
+				. '<a href="https://example.test/valid">Valid</a>',
+		]);
+		$body = $this->call('mail_read_message', ['message_id' => 83, 'links' => true])['message']['body'];
+		$this->assertSame('Newline Tab Inline Script scheme Data scheme Relative Valid [1]', $body['text']);
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/valid']], $body['links']);
+		$this->assertSame(6, $body['discardedLinkCount']);
+		$this->assertNotContains('IMAPMessage::getHtmlBody', $this->app->serviceCalls());
+		$this->assertSame(['imap:status', 'imap:fetch:envelope,size', 'imap:status(selected)', 'imap:body', 'imap:logout'], $this->app->imapCommands());
+	}
+
+	/** @return void Opting in to destinations adds reference numbers without changing how the same HTML text is neutralized. */
+	public function testLinksLeaveTheSameHtmlBodyTextApartFromTheReferences(): void {
+		$html = "<p>Hi&#8203;&zwnj;&nbsp;there\u{2060}\u{FEFF} pay\u{202E}now</p>"
+			. '<p><a href="https://example.test/details">Details</a></p>';
+		$this->app->withMessage(1, ['id' => 87, 'html' => $html]);
+		$legacy = $this->call('mail_read_message', ['message_id' => 87, 'links' => false])['message']['body'];
+		$enabled = $this->call('mail_read_message', ['message_id' => 87, 'links' => true])['message']['body'];
+		$this->assertSame($legacy['text'], str_replace(' [1]', '', $enabled['text']));
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/details']], $enabled['links']);
+	}
+
+	/** @return iterable<string, array{string, string, int}> original HTML, corresponding sanitized HTML and discarded destinations */
+	public static function lessThanSignsInMailHtml(): iterable {
+		$examples = [
+			'space and currency' => 'Valor < R$ 100',
+			'number and equals' => 'x<5 e y<=3',
+			'comparison in parentheses' => 'Prazo: 3 dias (<1 semana)',
+			'arrow' => 'a <- b',
+			'less-than and greater-than' => '1 < 2 and 3 > 2',
+		];
+		foreach ($examples as $name => $text) {
+			yield $name => ['<p>' . $text . '</p>', '<p>' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</p>', 0];
+		}
+		yield 'quoted attribute' => [
+			'<p><a href="https://example.test/under<5">Invalid destination</a></p>',
+			'<p><a>Invalid destination</a></p>',
+			1,
+		];
+		yield 'comment' => [
+			'<p>Comment below</p><!-- < 5 <a href="https://example.test/comment">Comment link</a> -->',
+			'<p>Comment below</p>',
+			0,
+		];
+		yield 'doctype' => ['<!DOCTYPE html><p>Document type < 5</p>', '<p>Document type &lt; 5</p>', 0];
+	}
+
+	/**
+	 * @param string $raw original MIME HTML
+	 * @param string $sanitized corresponding Mail sanitizer output
+	 * @param int $discarded expected count of refused destinations
+	 * @return void
+	 */
+	#[DataProvider('lessThanSignsInMailHtml')]
+	public function testLinksPreserveLiteralLessThanSigns(string $raw, string $sanitized, int $discarded): void {
+		$details = '<p><a href="https://example.test/details">Details</a></p>';
+		$this->app->withMessage(1, ['id' => 88, 'html' => $sanitized . $details, 'rawHtml' => $raw . $details]);
+		$legacy = $this->call('mail_read_message', ['message_id' => 88, 'links' => false])['message']['body'];
+		$enabled = $this->call('mail_read_message', ['message_id' => 88, 'links' => true])['message']['body'];
+		$this->assertSame($legacy['text'], str_replace(' [1]', '', $enabled['text']));
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/details']], $enabled['links']);
+		$this->assertSame($discarded, $enabled['discardedLinkCount']);
+		$this->assertFalse($enabled['truncated']);
+	}
+
+	/** @return void A missing or unparseable raw part uses the normal body without extracting any purified destinations. */
+	public function testAbsentOrTooDeepRawHtmlFallsBackToTheNormalBody(): void {
+		$tooDeep = '<p>Visible prefix</p>' . str_repeat('<div>', 300) . '<p>Visible deep text</p>' . str_repeat('</div>', 300);
+		foreach ([84 => null, 85 => $tooDeep] as $id => $raw) {
+			$this->app->withMessage(1, [
+				'id' => $id,
+				'rawHtml' => $raw,
+				'html' => '<p><a href="https://example.test/purified">Normal text</a></p>',
+			]);
+			$legacy = $this->call('mail_read_message', ['message_id' => $id])['message']['body'];
+			$body = $this->call('mail_read_message', ['message_id' => $id, 'links' => true])['message']['body'];
+			$this->assertSame('Normal text', $legacy['text']);
+			$this->assertSame($legacy + [
+				'links' => [],
+				'discardedLinkCount' => 0,
+				'linksTruncated' => false,
+				'linkNotice' => 'Links are unavailable for this message.',
+			], $body);
+		}
+	}
+
+	/** @return void Plain-text-only messages have no HTML links to extract. */
+	public function testPlainTextNeedsNoHtmlPart(): void {
+		$this->app->withMessage(1, ['id' => 86, 'body' => 'Read https://example.test/']);
+		$body = $this->call('mail_read_message', ['message_id' => 86, 'links' => true])['message']['body'];
+		$this->assertSame('Read https://example.test/', $body['text']);
+		$this->assertSame('plain', $body['format']);
+		$this->assertSame([], $body['links']);
+		$this->assertNotContains('IMAPMessage::getHtmlBody', $this->app->serviceCalls());
 	}
 
 	/**
@@ -455,6 +591,6 @@ final class MailMessageToolsTest extends TestCase {
 	private function tools(): MailMessageTools {
 		$config = $this->createStub(IConfig::class);
 		$config->method('getUserValue')->willReturn('UTC');
-		return new MailMessageTools($this->app, new MailGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this));
+		return new MailMessageTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this));
 	}
 }

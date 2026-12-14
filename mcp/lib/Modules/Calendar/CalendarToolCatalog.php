@@ -34,6 +34,7 @@ final class CalendarToolCatalog {
 		SuggestTimes::class,
 		UpdateEventsBatch::class,
 		BatchStatus::class,
+		\OCA\Mcp\Modules\Calendar\Tools\CancelOccurrence::class,
 	];
 
 	/** Constant holder only; never instantiated. */

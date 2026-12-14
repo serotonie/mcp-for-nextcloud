@@ -32,13 +32,47 @@ final class CalendarApprovalTest extends CalendarTestCase {
 		return array_diff_key(self::writes(), ['create' => true]);
 	}
 
+	public function testAccountZoneKeepsWeeklyWallTimeAcrossDst(): void {
+		$this->accountTimezone = 'Europe/Zurich';
+		$this->call('calendar_create_event', [
+			'calendar' => self::PERSONAL, 'summary' => 'Weekly',
+			'start' => '2026-03-22T08:00:00Z', 'end' => '2026-03-22T09:00:00Z',
+			'recurrence' => ['frequency' => 'WEEKLY', 'count' => 3],
+		]);
+		$calendar = \Sabre\VObject\Reader::read($this->dav->calls[0][1][2]);
+		self::assertSame('Europe/Zurich', (string)$calendar->VEVENT->DTSTART['TZID']);
+		self::assertSame('FREQ=WEEKLY;COUNT=3', (string)$calendar->VEVENT->RRULE);
+		$instances = (new \OCA\Mcp\Modules\Calendar\Locating\EventExpander())->occurrences(
+			$calendar, new \DateTimeImmutable('2026-03-22T00:00:00Z'), new \DateTimeImmutable('2026-04-06T00:00:00Z'));
+		self::assertSame(['2026-03-22T08:00:00Z', '2026-03-29T07:00:00Z', '2026-04-05T07:00:00Z'],
+			array_map(static fn (array $instance): string => $instance['start']->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'), $instances));
+	}
+
+	public function testAmbiguousRecurringStartIsNotSilentlyTurnedIntoUtcSeries(): void {
+		$this->creationTimezone = 'Europe/Zurich';
+		try {
+			$this->call('calendar_create_event', [
+				'calendar' => self::PERSONAL, 'summary' => 'Weekly',
+				'start' => '2026-10-25T01:30:00Z', 'end' => '2026-10-25T02:30:00Z',
+				'recurrence' => ['frequency' => 'WEEKLY', 'count' => 3],
+			]);
+			self::fail('An ambiguous recurring local time must not become a UTC recurrence');
+		} catch (\OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException) {
+			$this->assertNoWrites();
+		}
+	}
+
 	/** Every write tool of the module renders a plan of its own: none falls back to the generic field list. */
 	public function testEveryWriteToolHasAReadablePlan(): void {
 		$plans = [];
 		foreach (self::writes() as [$tool, $arguments]) {
 			$plans[$tool] = $this->module->preview($tool, $arguments, 'alice');
 		}
+		$this->calendarGrants = ['delete'];
 		$plans['calendar_update_events_batch'] = ['action' => 'calendar_update_events_batch', 'items' => [$plans['calendar_update_event']]];
+		$this->store->addObject(1, 'cancellation.ics', self::ics("UID:cancellation\nSUMMARY:Recurring\nDTSTART:20261001T120000Z\nDTEND:20261001T130000Z\nRRULE:FREQ=DAILY;COUNT=3"));
+		$plans['calendar_cancel_occurrence'] = $this->module->preview('calendar_cancel_occurrence',
+			['calendar' => self::PERSONAL, 'uid' => 'cancellation', 'recurrenceId' => '2026-10-02T12:00:00Z'], 'alice');
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, $plans);
 		$this->assertNoWrites();
 	}

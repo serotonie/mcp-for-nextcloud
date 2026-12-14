@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Policy;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Db\GroupGrantsMapper;
 use OCA\Mcp\Db\GroupLifeMapper;
 use OCA\Mcp\Db\IdentityKey;
@@ -71,7 +72,7 @@ final class ResolutionCoreTest extends TestCase {
 	protected function setUp(): void {
 		$this->database = new SqliteDatabase($this, [new Version001100Date20261014000000(),
 			new Version001100Date20261015000000($this->createMock(IDBConnection::class)),
-			new Version001100Date20261015010000(), new Version001100Date20261015020000()]);
+			new Version001100Date20261015010000(), new Version001100Date20261015020000(), new \OCA\Mcp\Migration\Version001500Date20261201000000()]);
 		$this->db = $this->database->connection();
 		(new Version001100Date20261015000000($this->db))->postSchemaChange($this->createMock(IOutput::class), fn () => null, []);
 		$this->state = new PolicyStateMapper($this->db);
@@ -106,13 +107,14 @@ final class ResolutionCoreTest extends TestCase {
 		$this->resolver = $this->resolver();
 	}
 
-	private function resolver(?PolicyStateMapper $state = null): PolicyResolver {
+	private function resolver(?PolicyStateMapper $state = null, ?NewsAvailability $news = null): PolicyResolver {
 		return new PolicyResolver($state ?? $this->state, $this->writer, $this->config, $this->userConfig,
 			$this->appConfig, $this->users, new MembershipReader($this->manager), new GroupSourceClassifier($this->manager),
 			new GroupGrantsMapper($this->db), $this->life,
 			new GroupTrustObserver($this->db, $this->writer, $this->life, $this->createMock(LoggerInterface::class)),
 			$this->apps, new LogsRoleReader($this->config, $this->logsGroups(), $this->manager, $this->createMock(\OCP\Security\Ip\IRemoteAddress::class), $this->createMock(\OCP\IUserSession::class)),
-			new ResourceScopeMapper($this->db));
+			new ResourceScopeMapper($this->db),
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($this->manager)), $news ?? $this->createStub(NewsAvailability::class));
 	}
 
 	/** No group listed for the logs role: only administrators hold it. */
@@ -494,6 +496,29 @@ final class ResolutionCoreTest extends TestCase {
 		$context->close();
 	}
 
+	public function testInspectorReportsNewsCompatibilityWithoutChangingTheConfiguredGrant(): void {
+		$this->data->user['alice']['mcp']['eligible'] = '1';
+		$this->data->user['alice']['mcp']['grant_news_read'] = '1';
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$apps->method('getAppVersion')->willReturn('29.0.0');
+		$this->apps = $apps;
+		foreach ([NewsAvailability::VERSION, NewsAvailability::API, null] as $reason) {
+			$news = $this->createStub(NewsAvailability::class);
+			$news->method('incompatibility')->willReturn($reason);
+			$version = $reason === NewsAvailability::VERSION ? '30.0.0' : null;
+			$news->method('unsupportedVersion')->willReturn($version);
+			$context = $this->resolver(news: $news)->begin('alice');
+			$result = $context->resolveEffective('news', 'read');
+			self::assertSame($reason, $result->blockingGate);
+			self::assertSame($version, $context->newsUnsupportedVersion());
+			self::assertSame($reason === null, $result->allowed);
+			self::assertTrue($result->grantResolution->allowed);
+			self::assertSame([], $context->activationRequired('news', $result));
+			$context->close();
+		}
+	}
+
 	public function testFiftyOperationCostIsMeasuredWithoutDirectoryEnumerationOrSilentCaps(): void {
 		$this->backends = [$this->backend()];
 		$this->seed();
@@ -505,10 +530,11 @@ final class ResolutionCoreTest extends TestCase {
 			finally { $context->close(); }
 		}
 		$elapsed = (hrtime(true) - $started) / 1e6;
-		$cells = array_sum(array_map('count', GrantCatalog::CATALOG)) + 2;
+		$cells = 2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG));
 		$this->assertSame(50 * $cells, $this->data->batchCalls);
-		// Four policy SELECTs per unit plus the one resource scope read of B4.
-		$this->assertSame(250, $this->database->queryCount);
+		// Each fresh unit needs four policy SELECTs, one personal scope read and one group scope read.
+		// seed() gives this account one group: caching that extra read across the 50 units would hide policy changes.
+		$this->assertSame(300, $this->database->queryCount);
 		$this->assertSame(50, $this->membershipReads);
 		$this->assertSame(50, $this->classifications);
 		fwrite(STDERR, sprintf("T15 core: 50 units, %d app SELECTs, %d official config batch reads, 50 membership reads, 50 classifications, %.3f ms (SQLite memory + backend doubles; no member enumeration)\n",

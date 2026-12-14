@@ -47,6 +47,25 @@ final class DeckLabelEffectsContractTest extends TestCase {
 	}
 
 	/** @return void deck_update_label: plan, strict confirm, PlanChanged, effect and every refusal */
+	public function testLabelPlansDisplayMarkedTitlesAndBindTheOriginalBoard(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->board->name = 'Board' . $hidden;
+		$this->board->catalog[1]['title'] = 'Label' . $hidden;
+		$update = $this->gate->call('deck_update_label', ['labelId' => 1, 'title' => 'Changed'])['body']->result->structuredContent;
+		$delete = $this->gate->call('deck_delete_label', ['labelId' => 1])['body']->result->structuredContent;
+		foreach ([$update, $delete] as $plan) {
+			self::assertSame('Label�', $plan->label->title);
+			self::assertSame('Board�', $plan->board->board);
+		}
+		$args = ['boardId' => DeckBoardDouble::BOARD, 'title' => 'New label', 'color' => '123456'];
+		$before = $this->gate->call('deck_create_label', $args)['body']->result->structuredContent;
+		$this->board->name = "Board\u{202E}";
+		$after = $this->gate->call('deck_create_label', $args)['body']->result->structuredContent;
+		self::assertEquals($before->board, $after->board);
+		self::assertNotSame($before->plan_state, $after->plan_state);
+	}
+
+	/** @return void deck_update_label: plan, strict confirm, PlanChanged, effect and every refusal */
 	public function testChangeOfABoardLabel(): void {
 		$flow = (new CriticalFlow('update-label', 'deck_update_label', 'deck', 'labels',
 			['labelId' => 1, 'title' => 'Crítico', 'color' => 'cc0000'],
@@ -57,6 +76,35 @@ final class DeckLabelEffectsContractTest extends TestCase {
 			})
 			->withoutVisibility(self::LABELS_WITHOUT_VISIBILITY);
 		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+	}
+
+	public function testUpdateAndDeleteReceiptsMarkTheTitleAndBoard(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$title = 'Label' . $hidden;
+		$this->board->name = 'Board' . $hidden;
+		$this->board->catalog[1]['title'] = $title;
+
+		foreach (['ff0000' => false, '0000ff' => true] as $color => $changed) {
+			$args = ['labelId' => 1, 'color' => $color];
+			$plan = $this->gate->call('deck_update_label', $args)['body']->result->structuredContent;
+			$receipt = $this->gate->call('deck_update_label', $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+			$text = $receipt->content[0]->text;
+			$data = json_decode($text, true, flags: JSON_THROW_ON_ERROR);
+			self::assertSame($changed, $data['changed']);
+			self::assertSame($title, $data['label']['title']);
+			self::assertSame('Label�', $data['label']['displayTitle']);
+			self::assertStringNotContainsString("\u{202E}", $text);
+			self::assertSame($title, $this->board->catalog[1]['title']);
+		}
+
+		$args = ['labelId' => 1];
+		$plan = $this->gate->call('deck_delete_label', $args)['body']->result->structuredContent;
+		$receipt = $this->gate->call('deck_delete_label', $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+		$data = json_decode($receipt->content[0]->text, true, flags: JSON_THROW_ON_ERROR);
+		self::assertTrue($data['deleted']);
+		self::assertSame('Label�', $data['label']['title']);
+		self::assertSame('Board�', $data['board']);
+		self::assertArrayNotHasKey(1, $this->board->catalog);
 	}
 
 	/** @return void deck_delete_label: plan, strict confirm, PlanChanged on a new card using it, effect and every refusal */

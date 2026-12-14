@@ -9,6 +9,7 @@ namespace OCA\Mcp\Mcp\Confirmation;
 
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\RendersPlans;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 
 /** Common confirmation envelope, with an optional module body and a bounded generic fallback. */
@@ -17,6 +18,8 @@ final class PlanRenderer {
 	private const ENVELOPE_KEYS = ['tool', 'title', 'requiresConfirmation', 'message', 'action', 'etag', PlanState::ARGUMENT, 'warnings', 'lock', 'sharedCalendars', 'suggestedCalendar'];
 	/** Text writes show their size rather than disclosing complete contents through a diff or snippet. */
 	private const CONTENT_KEYS = ['content', 'old', 'new', 'diff'];
+	/** Reusable references in generic plan bodies. */
+	private const IDENTIFIERS = ['path', 'folderPath', 'backup', 'uid', 'etag', 'token', PlanState::ARGUMENT];
 	/** Longest generic value shown to the person. */
 	private const TEXT_MAX = 300;
 	/** Longest instruction for the model; it is server text, so it is cut only against abuse. */
@@ -31,22 +34,40 @@ final class PlanRenderer {
 	 * @return string Markdown ready to show to the user
 	 */
 	public static function render(ToolModule $module, string $tool, array $plan): string {
-		$body = null;
-		if ($module instanceof RendersPlans) {
-			try {
-				$body = $module->renderPlan($tool, $plan);
-			} catch (\Throwable) {
-				// Rendering is presentation only: a broken custom body falls back without losing the plan.
-			}
-		}
+		return self::presentation($module, $tool, $plan, false)[0];
+	}
+
+	/**
+	 * @param ToolModule $module module serving the tool
+	 * @param string $tool tool name
+	 * @param array<string, mixed> $plan complete confirmation plan
+	 * @param bool $chatApps whether a card can accompany the result
+	 * @param bool $compact whether a negotiated host accepts a compact result
+	 * @return array<string, mixed> text and structured plan in the normal MCP envelope
+	 */
+	public static function result(ToolModule $module, string $tool, array $plan, bool $chatApps, bool $compact): array {
+		[$text, $card] = self::presentation($module, $tool, $plan, $chatApps);
+		$result = ToolResult::structured($text, $plan);
+		return $card === null ? $result : WriteCardResult::attach($result, $card, $compact);
+	}
+
+	/**
+	 * @param ToolModule $module module serving the tool
+	 * @param string $tool tool name
+	 * @param array<string, mixed> $plan complete confirmation plan
+	 * @param bool $chatApps whether to project the visible parts into a card
+	 * @return array{string, array<string, mixed>|null} unchanged Markdown and its optional UI projection
+	 */
+	private static function presentation(ToolModule $module, string $tool, array $plan, bool $chatApps): array {
 		$parts = [];
+		$title = '';
 		if (isset($plan['title']) && is_scalar($plan['title'])) {
 			$title = PlanText::strong(self::scalar($plan['title']), self::TEXT_MAX);
 			if ($title !== '') {
 				$parts[] = $title;
 			}
 		}
-		$body ??= self::fields($plan, $tool);
+		$body = self::body($module, $tool, $plan);
 		if ($body !== '') {
 			$parts[] = $body;
 		}
@@ -72,10 +93,12 @@ final class PlanRenderer {
 		if ($calendars !== []) {
 			$parts[] = '### ' . Translator::t('Calendars shared with participants') . "\n\n" . implode("\n", $calendars);
 		}
+		$suggestion = '';
 		if (is_array($plan['suggestedCalendar'] ?? null) && isset($plan['suggestedCalendar']['name'])) {
 			$suggestion = PlanText::em(self::scalar($plan['suggestedCalendar']['name']), self::TEXT_MAX);
 			if ($suggestion !== '') {
-				$parts[] = Translator::t('Suggestion: use %s', [$suggestion]);
+				$suggestion = Translator::t('Suggestion: use %s', [$suggestion]);
+				$parts[] = $suggestion;
 			}
 		}
 		$footer = Translator::t('Nothing was changed. Confirm to execute.');
@@ -89,7 +112,11 @@ final class PlanRenderer {
 				$instruction = trim(substr($instruction, strlen($firstSentence)));
 			}
 			if ($instruction !== '') {
-				$footer .= "\n\n" . PlanText::em($instruction, self::INSTRUCTION_MAX);
+				// These two localized instructions contain only server text and the exact Files path.
+				$line = in_array($tool, ['talk_initialize_file_conversation', 'talk_join_file_conversation'], true)
+					? '*' . PlanText::identifier($instruction) . '*'
+					: PlanText::em($instruction, self::INSTRUCTION_MAX);
+				$footer .= "\n\n" . $line;
 			}
 		}
 		$repeat = self::repeatData($plan);
@@ -97,7 +124,27 @@ final class PlanRenderer {
 			$footer .= "\n\n" . $repeat;
 		}
 		$parts[] = $footer;
-		return implode("\n\n", $parts);
+		$card = null;
+		if ($chatApps) {
+			$cardBody = PlanText::forCard(static fn (): string => self::body($module, $tool, $plan));
+			$card = PlanCard::make('plan', $title, PlanCard::planRows($cardBody, $tool, $warnings, $calendars, $suggestion));
+		}
+		return [implode("\n\n", $parts), $card];
+	}
+
+	/** @param array<string, mixed> $plan complete confirmation plan */
+	private static function body(ToolModule $module, string $tool, array $plan): string {
+		if ($module instanceof RendersPlans) {
+			try {
+				$body = $module->renderPlan($tool, $plan);
+				if ($body !== null) {
+					return $body;
+				}
+			} catch (\Throwable) {
+				// Rendering is presentation only: a broken custom body falls back without losing the plan.
+			}
+		}
+		return self::fields($plan, $tool);
 	}
 
 	/**
@@ -109,11 +156,11 @@ final class PlanRenderer {
 	 */
 	private static function repeatData(array $plan): string {
 		$sentences = [];
-		$etag = isset($plan['etag']) && is_scalar($plan['etag']) ? PlanText::code((string)$plan['etag']) : '';
+		$etag = isset($plan['etag']) && is_scalar($plan['etag']) ? PlanText::identifier((string)$plan['etag'], code: true) : '';
 		if ($etag !== '') {
 			$sentences[] = Translator::t('To confirm, repeat the call with etag %s.', [$etag]);
 		}
-		$state = isset($plan[PlanState::ARGUMENT]) && is_scalar($plan[PlanState::ARGUMENT]) ? PlanText::code((string)$plan[PlanState::ARGUMENT]) : '';
+		$state = isset($plan[PlanState::ARGUMENT]) && is_scalar($plan[PlanState::ARGUMENT]) ? PlanText::identifier((string)$plan[PlanState::ARGUMENT], code: true) : '';
 		if ($state !== '') {
 			$sentences[] = Translator::t('To confirm, repeat the call with plan_state %s.', [$state]);
 		}
@@ -129,7 +176,7 @@ final class PlanRenderer {
 			if (!is_array($calendar) || !isset($calendar['path']) || !is_scalar($calendar['path'])) {
 				continue;
 			}
-			$path = PlanText::code((string)$calendar['path']);
+			$path = PlanText::identifier((string)$calendar['path'], code: true);
 			if ($path === '') {
 				continue;
 			}
@@ -164,14 +211,17 @@ final class PlanRenderer {
 				$lines[] = $prefix . self::label('moves') . ':';
 				foreach ($value as $move) {
 					if (is_array($move) && isset($move['from'], $move['to'])) {
-						$lines[] = str_repeat('  ', min($depth + 1, 2)) . '- ' . Translator::t('from %s → to %s', [self::text($move['from']), self::text($move['to'])]);
+						$lines[] = str_repeat('  ', min($depth + 1, 2)) . '- ' . Translator::t('from %s → to %s',
+							[PlanText::identifier(self::scalar($move['from'])), PlanText::identifier(self::scalar($move['to']))]);
 					}
 				}
 				continue;
 			}
 			$label = is_int($key) ? (string)($key + 1) : self::label($key);
 			if (!is_array($value)) {
-				$lines[] = $prefix . $label . ': ' . self::text($value);
+				$identifier = in_array($key, self::IDENTIFIERS, true)
+					|| (str_starts_with($tool, 'files_') && in_array($key, ['from', 'to', 'destination'], true));
+				$lines[] = $prefix . $label . ': ' . ($identifier ? PlanText::identifier(self::scalar($value)) : self::text($value));
 			} elseif (array_is_list($value) && count(array_filter($value, static fn (mixed $item): bool => !is_scalar($item) && $item !== null)) === 0) {
 				$items = array_filter($value, static fn (mixed $item): bool => $item !== null);
 				if ($items !== []) {

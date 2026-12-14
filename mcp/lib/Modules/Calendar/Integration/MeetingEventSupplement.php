@@ -7,12 +7,15 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Calendar\Composing\DateInput;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Reading\ListEventsHandler;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -24,9 +27,6 @@ use Psr\Log\LoggerInterface;
  * A confidential or private occurrence the reader hides or redacts gets neither. The public tool is not this class.
  */
 final class MeetingEventSupplement implements MeetingOccurrenceFacts {
-	/** Same encoding calendar_list_events uses for one text block. */
-	private const JSON = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
-
 	/**
 	 * @param ScopedCalendarAccess $access the calendars the reader may reach
 	 * @param CalendarStore $store calendar storage port
@@ -37,7 +37,8 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 	 * @param DateInput $dates date parsing
 	 * @param ITimeFactory $time clock
 	 * @param LoggerInterface $logger logger (never receives event content)
-	 * @param MeetingEventFacts $facts participants and links of one full occurrence
+	 * @param MeetingEventFacts $facts participants and links of one full regular occurrence
+	 * @param SubscriptionStore|null $subscriptions typed external cache port, required when a subscription is visible
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -50,6 +51,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
 		private MeetingEventFacts $facts,
+		private ?SubscriptionStore $subscriptions = null,
 	) {
 	}
 
@@ -75,18 +77,25 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 	 */
 	private function walk(string $userId, array $arguments): array {
 		[$from, $to] = $this->dates->window(isset($arguments['from']) ? (string)$arguments['from'] : null, isset($arguments['to']) ? (string)$arguments['to'] : null, $this->time->now());
+		$policy = $this->events->policySnapshot();
 		$calendars = isset($arguments['calendar'])
 			? [$this->access->resolve($userId, (string)$arguments['calendar'])]
 			: $this->access->visible($userId);
 		$rows = [];
 		foreach ($calendars as $calendar) {
-			foreach ($this->store->objects($calendar->id, $this->store->eventUrisInRange($calendar->id, $from, $to)) as $object) {
+			$store = $calendar->subscription ? $this->subscriptions : $this->store;
+			if ($store === null) {
+				throw new \LogicException('Subscription cache port is not bound');
+			}
+			foreach ($store->objects($calendar->id, $store->eventUrisInRange($calendar->id, $from, $to)) as $object) {
 				$vcalendar = $this->events->parse($object['data']);
 				if ($vcalendar === null) {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
 					continue;
 				}
-				foreach ($this->expander->occurrences($vcalendar, $from, $to) as $occurrence) {
+				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
+				$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
+				foreach ($this->expander->occurrences($vcalendar, $from, $to, $timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $timezone)) as $occurrence) {
 					$visibility = $this->classification->visibilityOf($occurrence['event'], $vcalendar, $calendar, $userId);
 					if ($visibility === Classification::HIDDEN) {
 						continue;
@@ -99,7 +108,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 						'uid' => (string)$item['uid'],
 						'start' => (string)$item['start'],
 						'calendar' => (string)$item['calendar'],
-						'extra' => $visibility === Classification::FULL ? $this->facts->of($occurrence['event']) : [],
+						'extra' => !$calendar->subscription && $visibility === Classification::FULL ? $this->facts->of($occurrence['event']) : [],
 					];
 				}
 			}
@@ -136,7 +145,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 		if (!$changed) {
 			return $block;
 		}
-		$block['text'] = json_encode($list ? array_values($rows) : $rows[0], self::JSON);
+		$block['text'] = ToolResult::encode($list ? array_values($rows) : $rows[0]);
 		return $block;
 	}
 }

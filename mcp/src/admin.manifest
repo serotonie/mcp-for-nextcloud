@@ -24,6 +24,7 @@ admin/access/levels/activity.js
 admin/access/levels/notifications.js
 admin/access/levels/availability.js
 admin/access/levels/status.js
+admin/access/levels/news.js
 admin/access/levels/routines.js
 admin/access/routine-grants.js
 admin/admin-levels.js
@@ -43,8 +44,11 @@ admin/matrix/notices.js
 admin/matrix/commands.js
 admin/matrix/interactions.js
 admin/protection/exclusion-tags.js
+admin/protection/item-protections.js
 admin/checkout/upload-limit.js
 admin/checkout/read-limit.js
+admin/checkout/chat-attachments.js
+admin/chat/apps.js
 admin/logs/privacy.js
 admin/logs/readers.js
 admin/oauth-clients/session.js
@@ -52,6 +56,7 @@ admin/oauth-clients/saving.js
 admin/oauth-clients/recovery.js
 admin/oauth-clients/cards.js
 admin/oauth-clients/editor.js
+admin/review/notices.js
 admin/matrix/start.js
 admin/level-popover/session.js
 admin/level-popover/planning.js
@@ -70,6 +75,9 @@ admin/overrides/preview.js
 admin/overrides/review.js
 admin/overrides/saving.js
 admin/overrides/start.js
+admin/group-scope/rows.js
+admin/group-scope/entry.js
+admin/group-scope/orphans.js
 admin/groups/unknown-grants.js
 admin/groups/session.js
 admin/groups/directory.js
@@ -84,6 +92,7 @@ admin/scope/rendering.js
 admin/scope/browsing.js
 admin/scope/saving.js
 admin/scope/entry.js
+admin/scope/subjects.js
 admin/scope/start.js
 admin/inspector/session.js
 admin/inspector/wording.js

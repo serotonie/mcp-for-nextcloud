@@ -103,6 +103,16 @@ final class AssetCanonicalTest extends TestCase {
 			. self::ustar('mcp/js/./mcp-admin.js', "/* stale */\n")
 			. self::ustar('mcp/./src/admin/leaked.js', "var leaked = 1\n")
 			. self::ustar('mcp/js/mcp-personal.js', '')
+			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-files.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-deck.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-agenda.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-my-day.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
 		$this->assertSame([
@@ -117,13 +127,33 @@ final class AssetCanonicalTest extends TestCase {
 		$dir = $this->appWithAdminBundle();
 		$good = "/* admin/a.js */\nvar a = 1\n";
 		$tar = "$dir/package.tar.gz";
-		file_put_contents($tar, gzencode(self::ustar('mcp//js/mcp-admin.js', $good) . self::ustar('mcp/js/mcp-personal.js', '') . str_repeat("\0", 1024)));
+		file_put_contents($tar, gzencode(self::ustar('mcp//js/mcp-admin.js', $good) . self::ustar('mcp/js/mcp-personal.js', '')
+			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-files.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-deck.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-agenda.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-my-day.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE) . str_repeat("\0", 1024)));
 		$this->assertSame([], $this->packaged($dir, $tar));
 
 		file_put_contents($tar, gzencode(
 			self::ustar('mcp/js/../src/admin/leaked.js', "var leaked = 1\n")
 			. self::ustar('/mcp/js/mcp-admin.js', $good)
 			. self::ustar('mcp/js/mcp-personal.js', '')
+			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-files.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-deck.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-agenda.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-my-day.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
 		$this->assertSame([
@@ -140,6 +170,16 @@ final class AssetCanonicalTest extends TestCase {
 		file_put_contents($tar, gzencode(
 			self::ustar('mcp/js/./mcp-admin.js', '', '2', 'stale.js')
 			. self::ustar('mcp/js/mcp-personal.js', '')
+			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-files.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-deck.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-agenda.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-my-day.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
 		$this->assertSame([
@@ -212,6 +252,7 @@ final class AssetCanonicalTest extends TestCase {
 		mkdir($dir . '/src/shared', 0777, true);
 		mkdir($dir . '/js', 0777, true);
 		file_put_contents($dir . '/src/settings.manifest', '');
+		ChatBundleFixture::addTo($dir);
 		$this->dirs[] = $dir;
 		return $dir;
 	}

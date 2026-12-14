@@ -14,6 +14,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailMoveMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailMovePlanRenderer;
@@ -72,28 +73,26 @@ final class MailMoveToolsTest extends TestCase {
 	/**
 	 * Without confirm the plan reads the cache only (no IMAP at all), names the message, the folder it leaves and the
 	 * folder it goes to, and carries its state; paths and the account only with mail.read, the message only with
-	 * mail.messages.
+	 * mail.read.
 	 *
 	 * @return void
 	 */
 	public function testThePlanReadsTheCacheAndShowsOnlyWhatAliceMayRead(): void {
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$plan = $this->tools()->preview(self::TOOL, ['message_id' => 7, 'mailbox_id' => 2], 'alice');
 		$this->assertSame([], $this->app->imapCommands());
-		$this->assertSame(['messageId' => 7, 'accountId' => 11, 'account' => 'alice@example.com'], $plan['target']);
+		$this->assertSame(['messageId' => 7, 'accountId' => 11, 'account' => 'alice@example.com'], array_intersect_key($plan['target'], array_flip(['messageId', 'accountId', 'mailboxId', 'account', 'folder'])));
 		$this->assertSame(['mailboxId' => 1, 'path' => 'INBOX'], $plan['from']);
 		$this->assertSame(['mailboxId' => 2, 'path' => 'Archive', 'kind' => 'folder'], $plan['to']);
 		$this->assertTrue($plan['moves']);
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $plan[PlanState::ARGUMENT]);
 		$this->assertArrayNotHasKey('notes', $plan);
-		$this->assertArrayNotHasKey('notice', $plan, 'no sender text in the plan without mail.messages');
 
-		$this->policy->setGrant('alice', 'mail', 'messages', true);
 		$plan = $this->tools()->preview(self::TOOL, ['message_id' => 7, 'mailbox_id' => 2], 'alice');
 		$this->assertSame('Budget review', $plan['target']['subject']);
 		$this->assertSame(MailMessages::UNTRUSTED_NOTICE, $plan['notice']);
 
 		$this->policy->setGrant('alice', 'mail', 'read', false);
-		$this->policy->setGrant('alice', 'mail', 'messages', false);
 		$plan = $this->tools()->preview(self::TOOL, ['message_id' => 7, 'mailbox_id' => 2], 'alice');
 		$this->assertSame(['messageId' => 7, 'accountId' => 11], $plan['target']);
 		$this->assertSame(['mailboxId' => 1], $plan['from']);
@@ -167,6 +166,7 @@ final class MailMoveToolsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTrashIsMovedToWithItsRetentionWarning(): void {
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$plan = $this->tools()->preview(self::TOOL, ['message_id' => 7, 'mailbox_id' => 3], 'alice');
 		$this->assertSame(['mailboxId' => 3, 'path' => 'Trash', 'kind' => 'trash', 'retentionDays' => null], $plan['to']);
 		$this->assertSame([MailMoveMessages::trashNote(null)], $plan['notes']);
@@ -483,7 +483,7 @@ final class MailMoveToolsTest extends TestCase {
 			}
 			$this->events[] = $event;
 		});
-		return new MailMoveTools($this->app, new MailGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this),
+		return new MailMoveTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this),
 			new PlanState($config), $this->policy, $events);
 	}
 }

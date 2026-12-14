@@ -7,19 +7,33 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Confirmation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * The single rule that makes text written by somebody else inert inside a confirmation plan.
  *
  * Titles, notes, names and messages come from the model, from the person and from other accounts, so none of
  * them may be read as Markdown or HTML, nor open a new line of the plan: a forged heading or footer would
  * pass for text the server wrote. Every renderer builds its lines with these helpers and never with a raw
- * value. Stateless on purpose: the renderers are shared services.
+ * value. The card renders from the same inputs with a scoped display rule for quoted values.
  */
 final class PlanText {
 	/** Default cut for one inline value. */
 	public const INLINE_MAX = 200;
 	/** Characters the Markdown inline syntax gives a meaning to, and the HTML and entity openers. */
 	private const SPECIAL = ['\\', '`', '*', '_', '[', ']', '<', '>', '#', '|', '~', '&'];
+	private static bool $renderingCard = false;
+
+	/** @param \Closure(): string $render renders the body from the original plan data */
+	public static function forCard(\Closure $render): string {
+		$previous = self::$renderingCard;
+		self::$renderingCard = true;
+		try {
+			return $render();
+		} finally {
+			self::$renderingCard = $previous;
+		}
+	}
 
 	/**
 	 * One line of plain text, not escaped: for strings that travel as data and are escaped once, when a plan is rendered.
@@ -34,15 +48,34 @@ final class PlanText {
 	}
 
 	/**
-	 * A value the model must repeat exactly (a path, an etag) as inline code: nothing inside is read as Markdown.
+	 * A value the model must repeat exactly, using inline code when possible.
 	 *
 	 * @param string $text value to show
-	 * @param int $max characters kept; a value is never cut silently, so callers pass a generous limit
-	 * @return string the value in backticks, or an empty string when nothing is left of it
+	 * @return string reversible, inert Markdown, or an empty string for an empty value
 	 */
-	public static function code(string $text, int $max = 500): string {
-		$clean = str_replace('`', "'", self::flat($text, $max));
-		return $clean === '' ? '' : '`' . $clean . '`';
+	public static function code(string $text): string {
+		return self::identifier($text, code: true);
+	}
+
+	/**
+	 * @param string $text reusable identifier, such as a path, tag or ETag
+	 * @param bool $code keep the established inline-code form for confirmation arguments
+	 * @return string reversible Markdown without marking, collapsing or cutting the value
+	 */
+	public static function identifier(string $text, bool $code = false): string {
+		if (preg_match('/ {2,}|\A | \z|(?! )\p{Zs}|\A\x{FEFF}/u', $text) === 1 || VisibleText::markControls($text) !== $text) {
+			return self::quoted($text, preserveShaping: true);
+		}
+		$backtick = chr(96);
+		if ($code && $text !== '' && trim($text, ' ') === $text && !str_contains($text, $backtick)) {
+			return $backtick . $text . $backtick;
+		}
+		return self::escape(mb_scrub($text, 'UTF-8'));
+	}
+
+	/** @return string reusable identifier in bold, or an empty string */
+	public static function strongIdentifier(string $text): string {
+		return $text === '' ? '' : '**' . self::identifier($text) . '**';
 	}
 
 	/**
@@ -53,7 +86,7 @@ final class PlanText {
 	 * @return string text safe to put inside a line of the plan
 	 */
 	public static function inline(string $text, int $max = self::INLINE_MAX): string {
-		$clean = self::collapse($text);
+		$clean = self::collapse(VisibleText::markControls(str_replace(["\r\n", "\r", "\n", "\t"], ' ', $text)));
 		$cut = mb_strlen($clean) > $max;
 		return self::escape($cut ? rtrim(mb_substr($clean, 0, $max)) : $clean) . ($cut ? '…' : '');
 	}
@@ -64,15 +97,25 @@ final class PlanText {
 	 * Quotes and backslashes distinguish a name from its delimiters; repeated spaces, Unicode separators,
 	 * format characters and controls use JSON escapes so a renderer cannot hide them. Ordinary single spaces
 	 * stay readable. No text is collapsed or cut. Valid UTF-8 remains reversible after removing the Markdown
-	 * escaping and decoding JSON.
+	 * escaping and decoding JSON. During card rendering, hidden controls are marked directly in the original value.
 	 *
 	 * @param string $text name to show exactly; invalid UTF-8 is replaced as in the other text helpers
+	 * @param bool $preserveShaping retain joiners and soft hyphens in reusable identifiers
 	 * @return string quoted text safe to put inside a line of the plan
 	 */
-	public static function quoted(string $text): string {
+	public static function quoted(string $text, bool $preserveShaping = false): string {
+		if (self::$renderingCard && VisibleText::markControls($text, multiline: true, preserveLineEndings: true) !== $text) {
+			return '"' . self::escape(VisibleText::markControls($text)) . '"';
+		}
 		$json = json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+		if ($preserveShaping) {
+			$json = VisibleText::escapeJson($json);
+		}
+		$pattern = $preserveShaping
+			? '/ {2,}|(?<=\A") +| +(?="\z)|(?! )[\p{Zs}\x{FEFF}]/u'
+			: '/ {2,}|(?! )[\p{Z}\p{Cf}\p{Cc}]/u';
 		$visible = preg_replace_callback(
-			'/ {2,}|(?! )[\p{Z}\p{Cf}\p{Cc}]/u',
+			$pattern,
 			static function (array $match): string {
 				if ($match[0][0] === ' ') {
 					return str_repeat('\\u0020', strlen($match[0]));
@@ -117,7 +160,7 @@ final class PlanText {
 	 * @return string quoted lines, or an empty string when there is no text
 	 */
 	public static function quote(string $text, int $max = self::INLINE_MAX): string {
-		$text = trim(preg_replace('/\r\n|[\r\x{85}\x{2028}\x{2029}]/u', "\n", mb_scrub($text, 'UTF-8')) ?? '');
+		$text = trim(VisibleText::markControls($text, multiline: true));
 		if ($text === '') {
 			return '';
 		}

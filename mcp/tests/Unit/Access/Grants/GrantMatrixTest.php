@@ -13,6 +13,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\GrantCatalog;
+use OCA\Mcp\Modules\News\Integration\NewsCapabilities;
 use PHPUnit\Framework\TestCase;
 
 final class GrantMatrixTest extends TestCase {
@@ -27,14 +28,41 @@ final class GrantMatrixTest extends TestCase {
 		$this->fx->addUser('bruno', 'Bruno Lima', 'b.lima@corp.example', false);
 	}
 
+	public function testNewsCompatibilityHidesTheCatalogAndPreservesSavedGrants(): void {
+		$this->fx->enabledApps[] = 'news';
+		$this->fx->config->user['ana']['mcp']['grant_news_read'] = '1';
+		$cases = [
+			['30.0.0', true, 'news_version', false],
+			['29.0.0', false, 'news_api', false],
+			['28.6.9', true, null, false],
+			['28.7.0', true, null, true],
+			['29.0.0', true, null, true],
+		];
+		foreach ($cases as [$version, $shape, $reason, $available]) {
+			$this->fx->appVersions['news'] = $version;
+			$apps = $this->createStub(\OCP\App\IAppManager::class);
+			$apps->method('getAppVersion')->willReturn($version);
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			$probe = new NewsCapabilities($apps, 35, static fn (): bool => $shape);
+			$page = $this->fx->matrix($probe)->page('Ana Souza', '', 1);
+			self::assertSame($available, $probe->native());
+			self::assertSame($reason, $page['newsIncompatibility']);
+			self::assertSame($reason === 'news_version' ? $version : null, $page['newsUnsupportedVersion']);
+			self::assertSame($available, $page['appsEnabled']['news']);
+			self::assertSame($available, $page['users'][0]['appsEnabled']['news']);
+			self::assertSame(['read'], $page[$available ? 'catalog' : 'unavailableCatalog']['news']);
+			self::assertTrue($page['users'][0]['grants']['news']['read']);
+		}
+	}
+
 	public function testCalendarCatalogOffersEveryOperationWithoutAnySelftest(): void {
-		self::assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability'], $this->fx->matrix()->page('', '', 1)['catalog']['calendar']);
+		self::assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'], $this->fx->matrix()->page('', '', 1)['catalog']['calendar']);
 	}
 
 	public function testCalendarWritesAreDeniedByDefault(): void {
 		$grants = $this->fx->matrix()->page('', '', 1)['users'][0]['grants']['calendar'];
 		self::assertTrue($grants['read']);
-		foreach (['create', 'edit', 'move', 'delete', 'transfer'] as $operation) {
+		foreach (['create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'] as $operation) {
 			self::assertFalse($grants[$operation], $operation);
 		}
 	}
@@ -95,7 +123,7 @@ final class GrantMatrixTest extends TestCase {
 		$this->fx->policy->setGrant('ana', 'notes', 'edit', true);
 		$this->fx->config->batchCalls = 0;
 		$page = $this->fx->matrix()->page('', '', 1);
-		$this->assertSame(2 + array_sum(array_map('count', GrantCatalog::CATALOG)), $this->fx->config->batchCalls);
+		$this->assertSame(2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG)), $this->fx->config->batchCalls);
 		$ana = array_column($page['users'], null, 'uid')['ana'];
 		$this->assertTrue($ana['eligible']);
 		$this->assertTrue($ana['grants']['notes']['edit']);
@@ -107,7 +135,7 @@ final class GrantMatrixTest extends TestCase {
 	public function testCatalogAppsAndService(): void {
 		$page = $this->fx->matrix()->page('', '', 1);
 		$this->assertSame(['files' => GrantCatalog::CATALOG['files'], 'notes' => GrantCatalog::CATALOG['notes'], 'calendar' => GrantCatalog::CATALOG['calendar'], 'people' => GrantCatalog::CATALOG['people'], 'logs' => ['read'], 'routines' => ['prepare', 'meeting', 'mailtask']], $page['catalog']);
-		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => true, 'deck' => false, 'calendar' => true, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true], $page['appsEnabled']);
+		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => true, 'deck' => false, 'calendar' => true, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true, 'news' => false], $page['appsEnabled']);
 		$this->assertFalse($page['serviceEnabled']);
 	}
 
@@ -117,10 +145,10 @@ final class GrantMatrixTest extends TestCase {
 	 */
 	public function testTheNewFilesRestoreColumnArrivesWithTheCatalog(): void {
 		$page = $this->fx->matrix()->page('', '', 1);
-		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments'], $page['catalog']['files']);
+		$this->assertSame(['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'], $page['catalog']['files']);
 		$this->assertNotSame([], $page['users']);
 		foreach ($page['users'] as $user) {
-			foreach (['restore', 'create', 'move', 'share', 'link'] as $operation) {
+			foreach (['restore', 'create', 'move', 'share', 'link', 'move_across', 'favorites'] as $operation) {
 				$this->assertArrayHasKey($operation, $user['grants']['files']);
 				$this->assertFalse($user['grants']['files'][$operation], "$operation nasce desligado");
 			}
@@ -155,7 +183,7 @@ final class GrantMatrixTest extends TestCase {
 
 		// People and logs come with the core, so they stay whatever optional app is missing.
 		$this->assertSame(['files' => GrantCatalog::CATALOG['files'], 'people' => GrantCatalog::CATALOG['people'], 'logs' => GrantCatalog::CATALOG['logs'], 'routines' => ['prepare', 'meeting', 'mailtask']], $page['catalog']);
-		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => false, 'deck' => false, 'calendar' => false, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true], $page['appsEnabled']);
+		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => false, 'deck' => false, 'calendar' => false, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true, 'news' => false], $page['appsEnabled']);
 		$this->assertTrue($page['users'][0]['grants']['notes']['edit']);
 	}
 

@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 
 use OCA\Mcp\Db\GroupGrantsMapper;
@@ -57,6 +58,7 @@ final class ScopeGuardTest extends TestCase {
 	}
 
 	private function resolver(ResourceScopeMapper $scopes): PolicyResolver {
+		GroupScopeTestSchema::install($this, $this->fx->database);
 		$backend = $this->createMockForIntersectionOfInterfaces([GroupInterface::class, INamedBackend::class]);
 		$backend->method('getBackendName')->willReturn('Database');
 		$backend->method('getUserGroups')->willReturnCallback(fn () => $this->groups);
@@ -73,7 +75,8 @@ final class ScopeGuardTest extends TestCase {
 			$this->createMock(IAppConfig::class), $this->fx->userManager(), new MembershipReader($manager),
 			new GroupSourceClassifier($manager), new GroupGrantsMapper($this->fx->db), $this->life,
 			new GroupTrustObserver($this->fx->db, $this->writer, $this->life, $this->createMock(LoggerInterface::class)),
-			$apps, $logs, $scopes);
+			$apps, $logs, $scopes,
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->fx->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), $this->createStub(NewsAvailability::class));
 	}
 
 	/** An active Database group of alice granting one operation; alice has no individual value for it. */
@@ -196,6 +199,7 @@ final class ScopeGuardTest extends TestCase {
 
 	#[DataProvider('brokenReads')]
 	public function testS11AFailedReadIsUnavailableForEveryScopeModuleAndNeverUnrestricted(\Closure $break): void {
+		$this->fx->config->user['alice']['mcp']['grant_mail_read'] = '1';
 		$break($this);
 
 		$context = $this->resolver->begin('alice');
@@ -213,8 +217,8 @@ final class ScopeGuardTest extends TestCase {
 			}
 		}
 		// A module without a scope is not affected, and a missing grant still blocks first.
-		$deck = $context->resolveEffective('deck', 'read');
-		self::assertSame([true, 'allowed', null], [$deck->allowed, $deck->reasonCode, $deck->blockingGate]);
+		$contacts = $context->resolveEffective('contacts', 'read');
+		self::assertSame([true, 'allowed', null], [$contacts->allowed, $contacts->reasonCode, $contacts->blockingGate]);
 		self::assertSame('grant', $context->resolveEffective('files', 'edit')->blockingGate);
 		$context->close();
 	}
@@ -226,7 +230,8 @@ final class ScopeGuardTest extends TestCase {
 		$guard = ScopeGuard::read($mapper, 'alice');
 
 		self::assertSame(ScopeResolution::UNAVAILABLE, $guard->resolution('tasks')->mode);
-		self::assertSame(ScopeResolution::UNRESTRICTED, $guard->resolution('notes')->mode, 'Notes has no scope (D4)');
+		self::assertSame(ScopeResolution::UNAVAILABLE, $guard->resolution('notes')->mode, 'Notes has an independent scope (D4)');
+		self::assertSame(ScopeResolution::UNRESTRICTED, $guard->resolution('contacts')->mode, 'Modules without scope remain unaffected');
 		$this->expectException(PolicyUnavailable::class);
 		$guard->allows('files', [$this->fx->projects]);
 	}

@@ -35,14 +35,17 @@ final class CatalogContractTest extends ArchitectureCase {
 		$position = array_search('mail_set_flags', $names, true);
 		self::assertNotFalse($position);
 		array_splice($names, $position, 0, ['mail_read_attachment']);
-		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment']);
+		// The reply needs the mail.reply capability, which the legacy golden has none of either: last of the Mail catalog.
+		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment', 'mail_reply_message']);
 		// The mail card routine also needs the attachment capability, so the legacy golden has none either.
 		array_splice($names, array_search('routines_create_meeting', $names, true) + 1, 0, ['routines_create_mail_card']);
+		// The all-on golden leaves the attachment capability off. The tools come last in Files.
+		array_splice($names, array_search('files_office_xlsx_set_cells', $names, true) + 1, 0, ['files_import_attachment', 'files_replace_with_attachment']);
 		$attachment = array_values(array_filter($definitions, static fn (array $row): bool => $row['name'] === 'mail_read_attachment'));
 		self::assertCount(1, $attachment);
 		self::assertSame(['mail.attachments'], $attachment[0]['requires']);
 		self::assertSame('read', $attachment[0]['operation']);
-		self::assertSame(['attachments'], $attachment[0]['grantAnyOf']);
+		self::assertSame(['read_attachments'], $attachment[0]['grantAnyOf']);
 		self::assertSame(array_values(array_diff($names, ['mcp_status', 'mcp_guide', 'search', 'fetch'])), array_column($definitions, 'name'));
 	}
 	public function testARegistrationExistsExactlyWhenTheModuleBindsSomethingOrHasAProbe(): void {
@@ -50,7 +53,7 @@ final class CatalogContractTest extends ArchitectureCase {
 		self::assertSame([], ToolContracts::registration(null, [PortlessWork::class], $here));
 		self::assertNotSame([], ToolContracts::registration(null, [PortlessWork::class, PortWork::class], $here));
 		self::assertSame([], ToolContracts::registration(\OCA\Mcp\Modules\Notes\NotesRegistration::class, [PortWork::class], $here, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class)));
-		self::assertSame(1, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class));
+		self::assertSame(4, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class));
 		self::assertSame(0, $this->bindings(EmptyRegistrationFixture::class));
 		self::assertNotSame([], ToolContracts::registration(EmptyRegistrationFixture::class, [PortlessWork::class], $here, $this->bindings(EmptyRegistrationFixture::class)));
 		self::assertNotSame([], ToolContracts::registration(\stdClass::class, [], $here));
@@ -73,7 +76,9 @@ final class CatalogContractTest extends ArchitectureCase {
 	public function testCatalogMutantsAreRejectedAndCleanFixturePasses(): void {
 		$read = ['name' => 'notes_read_note', 'module' => 'notes', 'operation' => 'read'];
 		self::assertSame([], ToolContracts::catalog([$read], []));
-		foreach ([[$read, $read], [array_replace($read, ['name' => 'wrong_read'])], [array_replace($read, ['operation' => 'unknown'])], [array_replace($read, ['grantAnyOf' => ['unknown']])], [array_replace($read, ['requires' => ['notes.missing']])], []] as $rows) { self::assertNotSame([], ToolContracts::catalog($rows, [])); }
+		$multi = ['name' => 'routines_my_day', 'module' => 'routines', 'operation' => 'read', 'moduleGrantsAnyOf' => ['calendar' => 'read', 'tasks' => 'read']];
+		self::assertSame([], ToolContracts::catalog([$multi], []));
+		foreach ([[$read, $read], [array_replace($read, ['name' => 'wrong_read'])], [array_replace($read, ['operation' => 'unknown'])], [array_replace($read, ['grantAnyOf' => ['unknown']])], [array_replace($multi, ['moduleGrantsAnyOf' => ['calendar' => 'unknown']])], [array_replace($multi, ['moduleGrantsAnyOf' => ['unknown' => 'read']])], [array_replace($read, ['requires' => ['notes.missing']])], []] as $rows) { self::assertNotSame([], ToolContracts::catalog($rows, [])); }
 		self::assertSame([], ToolContracts::catalog([['name' => 'users_search', 'module' => 'people', 'operation' => 'read']], []));
 		self::assertNotSame([], ToolContracts::catalog([['name' => 'users_new', 'module' => 'people', 'operation' => 'read']], []));
 		$names = ['notes_read_note', 'notes_edit_note'];

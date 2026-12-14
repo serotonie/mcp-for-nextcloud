@@ -7,8 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Deletion;
 
-
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Deck\Deletion\DeleteCardHandler;
+
 /** Prepares the same DeleteCard confirmation without a write. */
 final class DeleteCardPreview {
 	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators */
@@ -37,7 +38,7 @@ final class DeleteCardPreview {
 
 		return [
 			'action' => DeleteCardHandler::TOOL,
-			'card' => ['id' => $cardId] + $projection->fields(),
+			'card' => ['id' => $cardId] + VisibleText::fields($projection->fields(), ['title'], ['description']),
 			'board' => $this->context->board($board, $userId),
 			'shared' => $board['owner'] === $userId ? [] : [$this->context->board($board, $userId)],
 			// Deck soft-deletes, but no tool of this app brings a card back, so the plan says so instead of

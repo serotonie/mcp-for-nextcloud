@@ -34,6 +34,7 @@ final class MailMessageReading implements MailSearchListing {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param UserTimezone $timezones time zone of each user
 	 * @param MailLinks $links direct links into the Mail app
 	 * @return void
@@ -41,6 +42,7 @@ final class MailMessageReading implements MailSearchListing {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
 	) {
@@ -49,41 +51,45 @@ final class MailMessageReading implements MailSearchListing {
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function listMessages(array $arguments, string $userId): array {
+	public function listMessages(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ListMessagesHandler($this->accounts, $messages, $search, $answer, $now))->handle($arguments, $userId);
+		return (new ListMessagesHandler($this->accounts, $messages, $search, $answer, $now))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function searchMessages(array $arguments, string $userId): array {
+	public function searchMessages(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId);
+		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function readMessage(array $arguments, string $userId): array {
+	public function readMessage(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ReadMessageHandler($locator, new MailBodyReader($this->services), $rows, $answer))->handle($arguments, $userId);
+		return (new ReadMessageHandler($locator, new MailBodyReader($this->services), $rows, $answer))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function readThread(array $arguments, string $userId): array {
+	public function readThread(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ReadThreadHandler($locator, $messages, $rows, $answer))->handle($arguments, $userId);
+		return (new ReadThreadHandler($locator, $messages, $rows, $answer))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
@@ -92,7 +98,7 @@ final class MailMessageReading implements MailSearchListing {
 	 */
 	private function forUser(string $userId): array {
 		$zone = $this->timezones->forUser($userId);
-		$messages = new MailMessageGateway($this->services);
+		$messages = $this->messages;
 		$rows = new MailMessageRows($zone, $this->links);
 		$answer = new MailMessageAnswer($rows);
 		$search = new MailMessageSearch($this->services, $messages);

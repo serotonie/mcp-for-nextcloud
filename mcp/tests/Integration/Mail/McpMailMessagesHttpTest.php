@@ -13,7 +13,7 @@ use OCP\Server;
 
 /**
  * The message tools through the authenticated HTTP endpoint, with an app password (Basic) and an OAuth access token
- * (Bearer), no Mail class loaded into the requesting process: listed as read-only only with the `mail.messages` grant,
+ * (Bearer), no Mail class loaded into the requesting process: listed as read-only only with the `mail.read` grant,
  * they list and read alice's messages, answer another user's message exactly like a missing one, and leave the Mail
  * tables of the account as they were.
  */
@@ -31,7 +31,7 @@ final class McpMailMessagesHttpTest extends ExclusionTestCase {
 	 */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'messages', false);
+			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
@@ -52,11 +52,13 @@ final class McpMailMessagesHttpTest extends ExclusionTestCase {
 		$message = $this->subjects($inbox)['Unread message'];
 		$foreign = $this->subjects($this->mailbox($this->account(self::BOB), 'INBOX'))['Message of bob'];
 		$before = $this->cacheHash($own);
+		$imap = $this->imap();
+		$serverBefore = $imap->state();
 		foreach (['basic', 'bearer'] as $kind) {
-			$policy->setGrant(self::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', false);
 			$this->assertSame([], array_values(array_intersect(self::TOOLS, array_column($this->toolsList($kind), 'name'))), "$kind without the grant");
 
-			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+			$policy->setGrant(self::ALICE, 'mail', 'read', true);
 			$listed = array_values(array_filter($this->toolsList($kind), static fn (array $tool): bool => in_array($tool['name'], self::TOOLS, true)));
 			$this->assertSame(self::TOOLS, array_column($listed, 'name'), $kind);
 			foreach ($listed as $tool) {
@@ -65,16 +67,18 @@ final class McpMailMessagesHttpTest extends ExclusionTestCase {
 			$client = $this->mcp(self::ALICE, $kind);
 			$page = $client->tool('mail_list_messages', ['mailbox_id' => $inbox]);
 			$this->assertTrue($page->ok(), $page->describe());
-			$this->assertContains($message, array_column($page->json()['messages'], 'id'));
+			$this->assertContains($message, array_column($page->structured()['mail']['messages'], 'id'));
 			$read = $client->tool('mail_read_message', ['message_id' => $message]);
 			$this->assertTrue($read->ok(), $read->describe());
 			$this->assertSame('Body of Unread message.', trim($read->json()['message']['body']['text']));
-			$this->assertTrue($read->json()['message']['unread'], 'still unread after reading');
+			$this->assertTrue($read->structured()['mail']['message']['unread'], 'the card opens the message as unread');
 			$other = $client->tool('mail_read_message', ['message_id' => $foreign]);
 			$missing = $client->tool('mail_read_message', ['message_id' => 987654321]);
 			$this->assertTrue($other->isError());
 			$this->assertSame($missing->fingerprint(), $other->fingerprint());
 		}
+		$this->assertSame($serverBefore, $imap->state(), 'opening the Mail card must preserve IMAP flags and modification state');
+		$imap->close();
 		$this->assertSame($before, $this->cacheHash($own), 'HTTP calls must leave the Mail tables of the account unchanged');
 	}
 }

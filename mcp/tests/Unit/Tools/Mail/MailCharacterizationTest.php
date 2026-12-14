@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Modules\Mail\MailModule;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -54,10 +55,10 @@ final class MailCharacterizationTest extends TestCase {
 		$mailboxes = (new FakeMailApp())->withAccount(1, 'alice', 'Work', 'alice@example.com')->withMailbox(1, ['id' => 5, 'name' => 'INBOX']);
 		$report['folder_success'] = (new \OCA\Mcp\Modules\Mail\Reading\ListMailboxesHandler(new \OCA\Mcp\Modules\Mail\Integration\MailGateway($mailboxes), FakeMailLinks::create($this)))->handle(['account_id' => 1], 'alice');
 		$report['definitions'] = array_map(static function (array $definition): array { unset($definition['requires']); ksort($definition); return $definition; }, $module->definitions());
-		$report['guide'] = $module->guideNotes();
+		$report['guide'] = ToolGuideNote::visible($module->guideNotes(), $report['definitions']);
 		// Observe the real registry too: the legacy version gate and the catalog probe both allow PEEK.
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save'] as $grant) { $policy->setGrant('alice', 'mail', $grant, true); }
+		foreach (['read', 'read_attachments', 'flags', 'move', 'draft', 'send', 'save_attachments', 'tags'] as $grant) { $policy->setGrant('alice', 'mail', $grant, true); }
 		$apps = $this->createStub(\OCP\App\IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('5.12.5');
 		$apps->method('isEnabledForUser')->willReturn(true);
@@ -122,7 +123,7 @@ final class MailCharacterizationTest extends TestCase {
 		$app->withMessage(5, ['id' => 50, 'sentAt' => 1790000000, 'subject' => 'Résumé', 'body' => 'Olá mundo', 'structure' => $structure, 'attachmentContents' => ['2' => 'Olá attachment']])
 			->withMessage(5, ['id' => 51, 'sentAt' => 1790000000, 'subject' => 'Same date']);
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save'] as $grant) { $policy->setGrant('alice', 'mail', $grant, true); }
+		foreach (['read', 'read_attachments', 'flags', 'move', 'draft', 'send', 'save_attachments', 'tags'] as $grant) { $policy->setGrant('alice', 'mail', $grant, true); }
 		return [MailMessageToolsRegistryTest::module($this, $app, '5.12.5', $policy), $app];
 	}
 

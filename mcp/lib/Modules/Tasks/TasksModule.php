@@ -7,12 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks;
 
-use OCA\Mcp\Mcp\Tools\CatalogModule;
+use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
 use OCA\Mcp\Modules\Tasks\Presentation\TasksGuideNotes;
-use OCA\Mcp\Modules\Tasks\Presentation\TasksPlanRenderer;
+use OCA\Mcp\Modules\Tasks\Presentation\{TasksPlanRenderer, TaskReceiptFields};
 
 /** Publishes VTODO tools through the ordered catalog without requiring the optional Tasks UI app. */
-final class TasksModule extends CatalogModule {
+final class TasksModule extends CatalogModule implements RendersReceiptFields {
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> the existing tools in published order */
 	public static function catalog(): array {
 		return TasksToolCatalog::TOOLS;
@@ -35,5 +35,10 @@ final class TasksModule extends CatalogModule {
 	 */
 	public function renderPlan(string $name, array $plan): ?string {
 		return (new TasksPlanRenderer())->render($name, $plan);
+	}
+
+	/** {@inheritDoc} */
+	public function renderReceiptFields(array $receipt): array {
+		return TaskReceiptFields::render($receipt);
 	}
 }

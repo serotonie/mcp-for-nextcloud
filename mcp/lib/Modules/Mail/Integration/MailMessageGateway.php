@@ -154,12 +154,14 @@ class MailMessageGateway {
 					}
 					throw $missing;
 				}
-				$account = (new MailGateway($this->services))->ownedAccount($userId, (int)$mailbox->getAccountId());
-				if ($account === null || (string)$account->getUserId() !== $owner
-					|| !$this->services->delegatedFolders($userId)->allows($userId, $account, $mailbox)) {
-					return null;
+				$policy = $this->services->delegatedFolders($userId);
+				foreach ($policy->accounts($userId) as $account) {
+					if ((int)$account->getId() === (int)$mailbox->getAccountId()
+						&& (string)$account->getUserId() === $owner && $policy->allows($userId, $account, $mailbox)) {
+						return $mailbox;
+					}
 				}
-				return $mailbox;
+				return null;
 			}
 			throw $e;
 		}

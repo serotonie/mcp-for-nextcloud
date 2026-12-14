@@ -26,12 +26,21 @@ final class AlarmPlan {
 		if (!in_array($name, ['calendar_create_event', 'calendar_update_event'], true) || !array_key_exists('alarms', $arguments)) {
 			return [];
 		}
-		$before = $prepared->beforeOccurrence === null ? EventAlarms::inspect($prepared->before?->vcalendar) : EventAlarms::inspectEvent($prepared->beforeOccurrence);
-		$after = $prepared->afterOccurrence === null ? EventAlarms::inspect($prepared->after) : EventAlarms::inspectEvent($prepared->afterOccurrence);
+		$selected = $prepared->occurrence;
+		$before = $selected === null ? EventAlarms::inspect($prepared->before?->vcalendar) : EventAlarms::inspectEvent($selected->before);
+		$after = $selected === null ? EventAlarms::inspect($prepared->after) : EventAlarms::inspectEvent($selected->after);
+		// A split changes the reminders of its new series only, so only the exceptions that series takes over count.
+		$count = count(EventAlarms::overrides($prepared->split?->series ?? $prepared->before?->vcalendar));
+		if ($selected !== null) {
+			foreach ($prepared->before?->vcalendar->select('VEVENT') ?? [] as $event) {
+				$rid = $event->{'RECURRENCE-ID'};
+				if ((string)$event->UID === (string)$selected->before->UID && $rid instanceof \Sabre\VObject\Property\ICalendar\DateTime && $selected->id->matches($rid)) { --$count; }
+			}
+		}
 		return ['alarmChange' => [
-			'scope' => $prepared->beforeOccurrence === null ? 'master' : 'occurrence', 'operation' => 'replace-display-start',
+			'scope' => $selected === null ? 'master' : 'occurrence', 'operation' => 'replace-display-start',
 			'before' => $before['managed'], 'after' => $after['managed'], 'preserved' => $before['preserved'],
-			'overrideCount' => $prepared->beforeOccurrence === null ? count(EventAlarms::overrides($prepared->before?->vcalendar)) : 0,
+			'overrideCount' => $count,
 		]];
 	}
 

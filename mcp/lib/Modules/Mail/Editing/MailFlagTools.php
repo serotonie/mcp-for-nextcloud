@@ -30,7 +30,7 @@ use OCP\EventDispatcher\IEventDispatcher;
  *
  * It writes, so its operation is the separate grant `mail.flags`, which starts denied like every operation but read
  * ({@see GrantPolicy::defaultGranted()}), also for policies stored before it existed: neither `mail.read`,
- * `mail.messages` nor `mail.attachments` opens it, and it needs none of them (what they would show is left out of its
+ * `mail.read_attachments` opens it, and it needs none of them (what they would show is left out of its
  * plan without them). The registry asks for `confirm` and shows the plan first. It carries the app id, so it is hidden
  * while Mail is not enabled for the user or is older than MCP supports.
  */
@@ -43,6 +43,7 @@ final class MailFlagTools {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param UserTimezone $timezones time zone of each user, for the date in the plan
 	 * @param MailLinks $links direct links into the Mail app, for the message row
 	 * @param PlanState $states the instance's plan states
@@ -53,6 +54,7 @@ final class MailFlagTools {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
 		private PlanState $states,
@@ -117,6 +119,6 @@ final class MailFlagTools {
 	 */
 	private function context(string $name): FlagMessageContext {
 		if (!self::handles($name)) { throw new InvalidArgumentException('Unknown tool'); }
-		return new FlagMessageContext($this->services, $this->accounts, $this->timezones, $this->links, $this->states, $this->grants, $this->events);
+		return new FlagMessageContext($this->services, $this->accounts, $this->messages, $this->timezones, $this->links, $this->states, $this->grants, $this->events);
 	}
 }

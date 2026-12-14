@@ -28,7 +28,7 @@ final class AppEnablement {
 	 * Tables 1.0.0 is the first release that keeps the read-only columns of a view out of a row write (0.9.x, which
 	 * also installs on Nextcloud 32, does not). tests/Unit/Contract checks the APIs used against these releases.
 	 */
-	public const MINIMUM_VERSIONS = ['deck' => '1.15.0', 'spreed' => '21.1.4', 'mail' => '5.0.0', 'tables' => '1.0.0', 'forms' => '5.3.0', 'polls' => '8.6.3', 'collectives' => '4.0.0'];
+	public const MINIMUM_VERSIONS = ['deck' => '1.15.0', 'spreed' => '21.1.4', 'mail' => '5.0.0', 'tables' => '1.0.0', 'forms' => '5.3.0', 'polls' => '8.6.3', 'collectives' => '4.0.0', 'news' => '28.7.0'];
 
 	/**
 	 * @param object $apps the server's IAppManager, of whichever supported Nextcloud is running
@@ -83,7 +83,7 @@ final class AppEnablement {
 	 * @param string $appId app id
 	 * @return bool whether the installed version is at least the minimum, when the app has one
 	 */
-	private static function supported(object $apps, string $appId): bool {
+	public static function supported(object $apps, string $appId): bool {
 		$required = self::MINIMUM_VERSIONS[$appId] ?? null;
 		if ($required === null) {
 			return true;
