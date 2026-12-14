@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
-## 1.7.2-fork.1 — unreleased
+## 1.7.2-fork.1 — 2026-12-14
 
 - Integrates upstream 1.7.1 while retaining the fork's delegated Mail and automatic Mail action settings.
 
