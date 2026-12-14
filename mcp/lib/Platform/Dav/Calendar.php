@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Platform\Dav;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use DateTimeZone;
 use Closure;
 
@@ -27,6 +28,7 @@ final class Calendar {
 	 * @param int|null $lastUpdated last known successful feed refresh, null when unavailable
 	 * @param Closure(bool):DateTimeZone|null $timezoneResolver Deferred native metadata, invoked only for floating event operations.
 	 * @param DateTimeZone $timezone Native floating timezone; internal metadata omitted from the published toArray shape.
+	 * @param string|null $color Native calendar color for display.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -41,6 +43,7 @@ final class Calendar {
 		public readonly ?int $lastUpdated = null,
 		public readonly DateTimeZone $timezone = new DateTimeZone('UTC'),
 		public readonly ?Closure $timezoneResolver = null,
+		public readonly ?string $color = null,
 	) {}
 
 	/** @param bool $required Whether an applicable occurrence rule requires an exact native zone.
@@ -56,8 +59,8 @@ final class Calendar {
 	 * @return array{id:int, uri:string, name:string, ownerId:string, ownerPrincipal:string, writable:bool, path:string} original fields in their published order
 	 */
 	public function toArray(): array {
-		return ['id' => $this->id, 'uri' => $this->uri, 'name' => $this->name, 'ownerId' => $this->ownerId,
-			'ownerPrincipal' => $this->ownerPrincipal, 'writable' => $this->writable, 'path' => $this->path];
+		return ['id' => $this->id, 'uri' => $this->uri, 'name' => VisibleText::markControls($this->name), 'ownerId' => $this->ownerId,
+			'ownerPrincipal' => $this->ownerPrincipal, 'writable' => $this->writable, 'path' => $this->path] + VisibleText::displayPath($this->path);
 	}
 
 	/**

@@ -16,6 +16,12 @@ final class ChatAppResources {
 	public const STATUS_URI = 'ui://mcp/cloud-status-v1.html';
 	public const AVAILABILITY_URI = 'ui://mcp/calendar-availability-v1.html';
 	public const FILES_URI = 'ui://mcp/cloud-files-v1.html';
+	public const DECK_URI = 'ui://mcp/deck-board-v1.html';
+	public const AGENDA_URI = 'ui://mcp/calendar-agenda-v1.html';
+	public const TASKS_URI = 'ui://mcp/tasks-v1.html';
+	public const MAIL_URI = 'ui://mcp/mail-v1.html';
+	public const TALK_URI = 'ui://mcp/talk-unread-v1.html';
+	public const MY_DAY_URI = 'ui://mcp/routines-my-day-v1.html';
 
 	/** Branding is a JSON data block so the iframe needs no network access. */
 	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
@@ -48,6 +54,42 @@ final class ChatAppResources {
 			'name' => 'mcp_files_view',
 			'title' => 'Nextcloud Files',
 			'description' => 'Browse and preview files that the connected user can read.',
+		],
+		self::DECK_URI => [
+			'asset' => 'mcp-chat-deck.html',
+			'name' => 'mcp_deck_view',
+			'title' => 'Nextcloud Deck',
+			'description' => 'Browse readable Deck boards and select a card for the conversation.',
+		],
+		self::AGENDA_URI => [
+			'asset' => 'mcp-chat-agenda.html',
+			'name' => 'calendar_agenda_view',
+			'title' => 'Nextcloud Agenda',
+			'description' => 'Browse readable calendar events by day and select an event for the conversation.',
+		],
+		self::TASKS_URI => [
+			'asset' => 'mcp-chat-tasks.html',
+			'name' => 'mcp_tasks_view',
+			'title' => 'Nextcloud Tasks',
+			'description' => 'Browse and select tasks from an admitted task list.',
+		],
+		self::MAIL_URI => [
+			'asset' => 'mcp-chat-mail.html',
+			'name' => 'mail_view',
+			'title' => 'Nextcloud Mail',
+			'description' => 'Browse readable mail and ask the chat to help with a message or attachment.',
+		],
+		self::TALK_URI => [
+			'asset' => 'mcp-chat-talk.html',
+			'name' => 'talk_unread_view',
+			'title' => 'Nextcloud Talk',
+			'description' => 'Review readable unread Talk conversations and recent messages.',
+		],
+		self::MY_DAY_URI => [
+			'asset' => 'mcp-chat-my-day.html',
+			'name' => 'routines_my_day_view',
+			'title' => 'My day',
+			'description' => 'Read-only daily summary across Calendar, Tasks, Mail and Talk.',
 		],
 	];
 

@@ -22,9 +22,22 @@ final class ChatAppsContractTest extends TestCase {
 		McpProtocol::TOOL => ChatAppResources::STATUS_URI,
 		'calendar_check_availability' => ChatAppResources::AVAILABILITY_URI,
 		'calendar_suggest_times' => ChatAppResources::AVAILABILITY_URI,
+		'calendar_list_events' => ChatAppResources::AGENDA_URI,
+		'deck_list_cards' => ChatAppResources::DECK_URI,
+		'deck_list_stacks' => ChatAppResources::DECK_URI,
+		'deck_read_card' => ChatAppResources::DECK_URI,
+		'tasks_list_tasks' => ChatAppResources::TASKS_URI,
+		'tasks_read_task' => ChatAppResources::TASKS_URI,
 		'files_list' => ChatAppResources::FILES_URI,
 		'files_search' => ChatAppResources::FILES_URI,
 		'files_tree' => ChatAppResources::FILES_URI,
+		'mail_list_messages' => ChatAppResources::MAIL_URI,
+		'mail_search_messages' => ChatAppResources::MAIL_URI,
+		'mail_read_message' => ChatAppResources::MAIL_URI,
+		'mail_read_thread' => ChatAppResources::MAIL_URI,
+		'talk_list_unread' => ChatAppResources::TALK_URI,
+		'talk_read_unread' => ChatAppResources::TALK_URI,
+		'routines_my_day' => ChatAppResources::MY_DAY_URI,
 	];
 
 	/** @return iterable<string, array{string, bool, bool}> wire version, client declaration and administrator switch */
@@ -60,6 +73,7 @@ final class ChatAppsContractTest extends TestCase {
 		self::assertSame($negotiated, isset($tools[McpProtocol::TOOL]->_meta->ui));
 		self::assertSame($negotiated, isset($tools['files_edit']->_meta->ui));
 		self::assertSame($negotiated, isset($tools['files_list']->_meta->ui));
+		self::assertSame($negotiated, isset($tools['routines_my_day']->_meta->ui));
 		self::assertNotEmpty($tools['files_import_attachment']->_meta->{'openai/fileParams'});
 		if (!$negotiated) {
 			foreach ($tools as $tool) {
@@ -72,8 +86,8 @@ final class ChatAppsContractTest extends TestCase {
 				self::assertSame($uri, $meta->ui->resourceUri);
 				self::assertSame($uri, $meta->{'openai/outputTemplate'});
 			}
-			$serverReads = array_diff(array_keys(self::APP_TOOLS), ['files_tree']);
-			$serverReads = [...$serverReads, 'files_read', 'files_image_view'];
+			$serverReads = array_diff(array_keys(self::APP_TOOLS), ['files_tree', 'tasks_read_task', 'routines_my_day']);
+			$serverReads = [...$serverReads, 'files_read', 'files_image_view', 'deck_list_boards', 'talk_read_messages'];
 			foreach ($list as $tool) {
 				self::assertSame(in_array($tool->name, $serverReads, true) ? ['model', 'app'] : ['model'], $tool->_meta->ui->visibility, $tool->name);
 				if (!isset(self::APP_TOOLS[$tool->name])) {
@@ -84,13 +98,30 @@ final class ChatAppsContractTest extends TestCase {
 			}
 			self::assertFalse(isset($tools['files_read']->_meta->ui->resourceUri));
 			self::assertFalse(isset($tools['files_image_view']->_meta->ui->resourceUri));
+			self::assertFalse(isset($tools['talk_read_messages']->_meta->ui->resourceUri));
 		}
 
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
-		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI, ChatAppResources::FILES_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		$views = [ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI,
+			ChatAppResources::FILES_URI, ChatAppResources::DECK_URI, ChatAppResources::AGENDA_URI, ChatAppResources::TASKS_URI, ChatAppResources::MAIL_URI, ChatAppResources::TALK_URI, ChatAppResources::MY_DAY_URI];
+		self::assertSame($listed ? ['mcp://guide', ...$views] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
+		}
+		foreach ([ChatAppResources::DECK_URI => 'deck-columns', ChatAppResources::AGENDA_URI => 'agenda-days',
+			ChatAppResources::TASKS_URI => 'tasks-rows', ChatAppResources::MAIL_URI => 'mail-content', ChatAppResources::TALK_URI => 'talk-conversations', ChatAppResources::MY_DAY_URI => 'myday-grid'] as $uri => $id) {
+			$view = $harness->request('resources/read', $params + ['uri' => $uri], $version)['body'];
+			if ($negotiated) {
+				$content = $view->result->contents[0];
+				self::assertSame($uri, $content->uri);
+				self::assertSame(ChatAppsNegotiation::MIME, $content->mimeType);
+				self::assertSame([], $content->_meta->ui->csp->connectDomains);
+				self::assertStringContainsString("connect-src 'none'", $content->text);
+				self::assertStringContainsString('id="' . $id . '"', $content->text);
+			} else {
+				self::assertSame($modern ? -32602 : -32002, $view->error->code);
+			}
 		}
 		$read = $harness->request('resources/read', $params + ['uri' => ChatAppResources::STATUS_URI], $version)['body'];
 		if ($negotiated) {
@@ -151,6 +182,8 @@ final class ChatAppsContractTest extends TestCase {
 		$guide = $harness->request('tools/call', $params + ['name' => 'mcp_guide'], $version)['body']->result->content[0]->text;
 		self::assertSame($negotiated, str_contains($guide, 'clients that support MCP Apps'));
 		self::assertSame($guide, $harness->request('resources/read', $params + ['uri' => 'mcp://guide'], $version)['body']->result->contents[0]->text);
+		$mail = $harness->request('tools/call', $params + ['name' => 'mcp_guide', 'arguments' => ['module' => 'mail']], $version)['body']->result->content[0]->text;
+		self::assertSame($negotiated, str_contains($mail, 'opens messages without marking them read'));
 	}
 
 	/** A modern declaration is evaluated on every request; invalid MIME types select text. */
@@ -163,5 +196,26 @@ final class ChatAppsContractTest extends TestCase {
 		self::assertTrue(isset($harness->request('tools/list', $with, $version)['body']->result->tools[0]->_meta->ui));
 		self::assertFalse(isset($harness->request('tools/list', [], $version)['body']->result->tools[0]->_meta->ui));
 		self::assertFalse(isset($harness->request('tools/list', $unsupported, $version)['body']->result->tools[0]->_meta->ui));
+	}
+
+	/** @return void Plan responses are chat messages and every published write remains model-only. */
+	public function testPlanReplyGuidanceDoesNotExposeWritesToTheCard(): void {
+		$harness = new DiscoveryHarness($this, DiscoveryScenario::allOn());
+		$version = McpProtocol::MODERN_VERSION;
+		$params = ['_meta' => [ChatAppsNegotiation::CLIENT_CAPABILITIES => self::CLIENT]];
+		$tools = $harness->request('tools/list', $params, $version)['body']->result->tools;
+		$writes = array_filter($tools, static fn (object $tool): bool => !$tool->annotations->readOnlyHint);
+		self::assertNotEmpty($writes);
+		foreach ($writes as $tool) {
+			self::assertSame(['model'], $tool->_meta->ui->visibility, $tool->name);
+		}
+		foreach ([[], ['module' => 'files'], ['tool' => 'files_replace']] as $arguments) {
+			$guide = $harness->request('tools/call', $params + ['name' => 'mcp_guide', 'arguments' => (object)$arguments], $version)['body']->result->content[0]->text;
+			foreach (['latest plan you showed in this conversation', 'its action and target both match',
+				'ask the user which proposal they mean', 'matching cancellation discards the plan without a write',
+				'confirm: true and the original plan_state', 'show the new plan and get fresh approval'] as $rule) {
+				self::assertStringContainsString($rule, $guide);
+			}
+		}
 	}
 }

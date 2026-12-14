@@ -7,12 +7,14 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Visibility\OutputReferenceFilter;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Platform\Dav\CalDavObjects as CalendarStore;
 use OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup as ScopedCalendarAccess;
 use OCA\Mcp\Modules\Tasks\Presentation\CategoryFilterNote;
+use OCA\Mcp\Modules\Tasks\Presentation\TasksView;
 use OCA\Mcp\Modules\Tasks\Composing\TaskData;
 use OCA\Mcp\Modules\Tasks\Locating\TaskRowReader;
 use OCA\Mcp\Modules\Tasks\Locating\TaskStore;
@@ -45,6 +47,7 @@ final class ListTasksHandler {
 	 * @param TaskData $data complete serialized DAV object
 	 * @param TaskRowReader $reader visibility rule of stored task objects
 	 * @param CategoryFilterNote $note explanation of a category filter that matched nothing
+	 * @param TasksView|null $view optional projection of admitted tasks
 	 * @return void
 	 * @param OutputReferenceFilter $references availability gate before any calendar or task lookup
 	 */
@@ -56,6 +59,7 @@ final class ListTasksHandler {
 		private TaskRowReader $reader,
 		private OutputReferenceFilter $references,
 		private CategoryFilterNote $note = new CategoryFilterNote(),
+		private ?TasksView $view = null,
 	) {
 	}
 
@@ -64,14 +68,17 @@ final class ListTasksHandler {
 	 *
 	 * @param array<string, mixed> $arguments validated tool arguments: calendar, include_completed, category, parent, limit, offset
 	 * @param string $userId authenticated user UID
-	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} MCP result
+	 * @param bool $chatApps whether the transport can display the Tasks card
+	 * @return array<string,mixed> MCP result
 	 * @throws ToolFailure when the calendar path is foreign, malformed, not visible or outside the scope
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
-	public function handle(array $arguments, string $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
 		$this->references->assertAvailable($userId);
 		$calendar = $this->access->resolve($userId, $arguments['calendar'], 'VTODO');
+		$view = $chatApps ? $this->view : null;
 		$items = [];
+		$rows = [];
 		$more = false;
 		$limit = $arguments['limit'] ?? self::DEFAULT_LIMIT;
 		$offset = $arguments['offset'] ?? 0;
@@ -106,7 +113,12 @@ final class ListTasksHandler {
 					break 2;
 				}
 				unset($item['icalendar']);
+				$item = VisibleText::fields($item, ['summary'], ['description']);
+				$item['categories'] = array_map(VisibleText::markControls(...), $item['categories']);
 				$items[] = $item + ['etag' => $row['etag'], 'calendar' => $calendar->path];
+				if ($view !== null) {
+					$rows[] = $view->row($item, $parsed);
+				}
 			}
 		}
 		$page = [
@@ -118,6 +130,7 @@ final class ListTasksHandler {
 		if (isset($arguments['category']) && $categoryMatched === 0) {
 			$page['note'] = $this->note->forMiss($arguments['category'], ($arguments['include_completed'] ?? false) === true);
 		}
-		return ToolResult::json($page);
+		return $view?->listing($page, $calendar, $userId, $arguments + ['limit' => $limit, 'offset' => $offset], $rows)
+			?? ToolResult::json($page);
 	}
 }

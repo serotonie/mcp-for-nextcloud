@@ -37,7 +37,7 @@ final class PlanTextTest extends TestCase {
 	}
 
 	/** @return void */
-	public function testLineBreaksAndControlCharactersBecomeSpaces(): void {
+	public function testLineBreaksBecomeSpacesAndHiddenControlsAreMarked(): void {
 		$hostile = "ok\r\n\r\n### Warnings\n\n- x\rNothing was changed. Confirm to execute.\x1b[31m\x00\t\u{2028}end";
 		$out = PlanText::inline($hostile);
 		self::assertStringNotContainsString("\n", $out);
@@ -109,8 +109,13 @@ final class PlanTextTest extends TestCase {
 	/** @return void */
 	public function testCodeKeepsAValueExactlyAndCannotBeClosedFromInside(): void {
 		self::assertSame('`/calendars/alice/team/`', PlanText::code('/calendars/alice/team/'));
-		self::assertSame("`a'b *c* [d](e)`", PlanText::code("a`b\n*c* [d](e)"));
-		self::assertSame('', PlanText::code(" \n "));
+		self::assertSame('a\\`b', PlanText::code('a`b'));
+		self::assertSame('', PlanText::code(''));
+		foreach (["a`b\n*c* [d](e)", " \n ", "file\u{200B}\u{E0041}\u{202E}\u{2028}.txt"] as $value) {
+			$code = PlanText::code($value);
+			self::assertDoesNotMatchRegularExpression('/[\p{Cc}\p{Cf}\p{Zl}]/u', $code);
+			self::assertSame($value, json_decode(stripcslashes($code), true, flags: JSON_THROW_ON_ERROR));
+		}
 	}
 
 	public function testQuotedNamesKeepSimpleTextReadableAndEscapeTheirDelimiters(): void {
@@ -171,5 +176,25 @@ final class PlanTextTest extends TestCase {
 		$out = PlanText::quoted($name);
 		self::assertSame('"a\\\\udb40\\\\udc01b"', $out, 'a supplementary code point uses a JSON surrogate pair');
 		self::assertSame($name, json_decode(str_replace('\\\\', '\\', $out), true, 512, JSON_THROW_ON_ERROR));
+	}
+
+	public function testIdentifierEscapesAmbiguousSpacesAndControlsWithoutChangingShaping(): void {
+		$shaped = "می\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen";
+		self::assertSame($shaped, PlanText::identifier($shaped));
+
+		$value = "\u{FEFF}  $shaped\u{00A0}end\u{2029} \u{200B}\u{E0041}\x7f ";
+		$quote = PlanText::identifier($value, code: true);
+
+		self::assertStringContainsString($shaped, $quote);
+		self::assertStringContainsString('\\\\ufeff\\\\u0020\\\\u0020', $quote);
+		self::assertStringContainsString('\\\\udb40\\\\udc41\\\\u007f\\\\u0020', $quote);
+		self::assertSame($value, json_decode(stripcslashes($quote), true, flags: JSON_THROW_ON_ERROR));
+	}
+
+	public function testCardMarksInvisibleCharactersWithoutInterpretingLiteralUnicodeEscapes(): void {
+		$value = "a\" \u{E0041}\u{202E} " . '\u202e';
+		$quote = PlanText::identifier($value);
+		self::assertSame('"a" � \\\\u202e"', PlanText::forCard(static fn (): string => PlanText::identifier($value)));
+		self::assertSame($quote, PlanText::identifier($value));
 	}
 }

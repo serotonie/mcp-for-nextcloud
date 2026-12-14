@@ -198,7 +198,7 @@ class ToolRegistry {
 							return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 						}
 					}
-					$result = $module->call($name, $arguments, $userId);
+					$result = $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
 					throw $e;

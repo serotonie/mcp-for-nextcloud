@@ -147,11 +147,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setGlobalEnabled(bool $enabled): void {
-		try {
-			$this->writer->setGlobalEnabled($enabled);
-		} finally {
-			$this->refresh(null);
-		}
+		$this->write(null, fn () => $this->writer->setGlobalEnabled($enabled));
 	}
 
 	/**
@@ -170,11 +166,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setEligible(string $uid, bool $enabled): void {
-		try {
-			$this->writer->setEligible($uid, $enabled);
-		} finally {
-			$this->refresh($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setEligible($uid, $enabled));
 	}
 
 	/**
@@ -193,11 +185,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setConnected(string $uid, bool $enabled): void {
-		try {
-			$this->writer->setConnected($uid, $enabled);
-		} finally {
-			$this->refresh($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setConnected($uid, $enabled));
 	}
 
 	/**
@@ -304,6 +292,16 @@ class GrantPolicy implements ScopeReader {
 	}
 
 	/**
+	 * @param string $uid authenticated user
+	 * @param string $module key of CATALOG
+	 * @return bool whether an explicit whole-module denial is present in the actor's policy snapshot
+	 * @throws PolicyUnavailable when the policy cannot be read
+	 */
+	public function moduleDenied(string $uid, string $module): bool {
+		return $this->read($uid, static fn (PolicyOperationContext $context): bool => $context->moduleDenied($module));
+	}
+
+	/**
 	 * Whether any of the operations is granted, as the admission of a tool whose kind of write depends on its
 	 * arguments (files_share: `share` for a person, `link` for a public link). Three-valued, so the order of the
 	 * alternatives never changes the answer: a known Allow of any of them is true, even when another one is unknown;
@@ -383,11 +381,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setGrant(string $uid, string $module, string $operation, bool $enabled): void {
-		try {
-			$this->writer->setGrant($uid, $module, $operation, $enabled);
-		} finally {
-			$this->refresh($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setGrant($uid, $module, $operation, $enabled));
 	}
 
 	/**
@@ -463,15 +457,21 @@ class GrantPolicy implements ScopeReader {
 		}
 	}
 
+	/** @param Closure(): void $change Policy write; null UID invalidates all open snapshots. */
+	private function write(?string $uid, Closure $change): void {
+		try {
+			$change();
+		} finally {
+			$this->refresh($uid);
+		}
+	}
+
 	/**
 	 * @return bool the resolved answer
 	 * @throws GrantUnknown when it is unknown: never a default, never a revocation
 	 */
 	private static function known(?bool $allowed): bool {
-		if ($allowed === null) {
-			throw new GrantUnknown();
-		}
-		return $allowed;
+		return $allowed ?? throw new GrantUnknown();
 	}
 
 	/** @throws InvalidArgumentException for a module or operation outside CATALOG */

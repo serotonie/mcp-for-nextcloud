@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, WriteCardResu
 use OCA\Mcp\Mcp\Tools\{PreviewsWrites, RendersPlans, RendersReceiptFields, ToolModule, ToolRegistry};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 use OCA\Mcp\Tests\Unit\{InMemoryConfig, OAuth\Storage\InMemoryOAuthStore};
 use OCP\App\IAppManager;
 use OCP\IUserManager;
@@ -95,6 +96,78 @@ final class WriteCardContractTest extends TestCase {
 		if ($fixture === 'tasks.edit-task') {
 			self::assertContains(['kind' => 'field', 'label' => 'Priority', 'text' => 'high priority'], $receiptCard['rows']);
 		}
+	}
+
+	/** The projection marks hidden controls while preserving the characters used to display legitimate names. */
+	public function testPlanAndCardKeepTextShapingWhenMakingHiddenCharactersVisible(): void {
+		$tool = 'files_create';
+		$name = "می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen";
+		$plan = ['title' => "Create\u{200B} $name", 'path' => "/Visible/$name\u{E0041}\u{E0042}.txt\u{202E}"];
+		$renderer = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		$without = PlanRenderer::result($renderer, $tool, $plan, false, false);
+		$with = PlanRenderer::result($renderer, $tool, $plan, true, false);
+		$card = $with['structuredContent'][PlanCard::KEY];
+		unset($with['structuredContent'][PlanCard::KEY]);
+		self::assertSame($without, $with);
+		self::assertSame($plan, $with['structuredContent']);
+		self::assertStringContainsString($name, $with['content'][0]['text']);
+		self::assertStringNotContainsString("\u{E0041}", $with['content'][0]['text']);
+		self::assertSame("**Create� $name**", $card['title']);
+		self::assertStringContainsString("/Visible/{$name}�.txt�", self::rows($card, 'target'));
+		self::assertDoesNotMatchRegularExpression('/[\x{E0041}\x{E0042}\x{200B}\x{202E}]/u', WriteCardResult::encode($card));
+	}
+
+	public function testFilePathIsExactInThePlanAndReceiptAndEscapedOnTheWire(): void {
+		$tool = 'files_create';
+		$path = '/Visible/Shared  report' . HiddenText::controls() . '.txt';
+		$plan = ['path' => $path];
+		$renderer = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		$registry = $this->registry($tool, $plan, ToolResult::json($plan), $renderer);
+
+		$preview = $registry->call($tool, [], 'alice', true);
+		$wire = ToolResult::encode($preview, pretty: false);
+		$decoded = json_decode($wire, true, flags: JSON_THROW_ON_ERROR);
+		$text = $decoded['content'][0]['text'];
+		self::assertStringContainsString('report\\\\u200b\\\\udb40\\\\udc41\\\\u202e\\\\u2028', $text);
+		self::assertStringNotContainsString("\u{E0041}", $text);
+		self::assertSame(1, preg_match('/\*\*("[^"]+")\*\*/', $text, $quoted));
+		self::assertSame($path, json_decode(stripcslashes($quoted[1]), true, flags: JSON_THROW_ON_ERROR));
+		self::assertSame($path, $decoded['structuredContent']['path']);
+		self::assertStringContainsString('/Visible/Shared  report�.txt', self::rows($decoded['structuredContent'][PlanCard::KEY], 'target'));
+		self::assertStringContainsString('report\u200b\udb40\udc41\u202e\u2028', $wire);
+		self::assertStringNotContainsString("\u{E0041}", $wire);
+
+		$receipt = $registry->call($tool, ['confirm' => true], 'alice', true);
+		$text = $receipt['content'][0]['text'];
+		self::assertSame($path, json_decode($text, true, flags: JSON_THROW_ON_ERROR)['path']);
+		self::assertStringContainsString('report\u200b\udb40\udc41\u202e\u2028', $text);
+		self::assertStringContainsString('report�.txt', self::rows($receipt['structuredContent'][PlanCard::KEY], 'target'));
+	}
+
+	public function testTalkFileInstructionAndPlanBothEscapeHiddenTags(): void {
+		$path = '/Shared/report' . HiddenText::controls() . '.txt';
+		$file = new \OCA\Mcp\Modules\Talk\Locating\FileTarget(20, 'Report.txt', $path);
+		$tool = \OCA\Mcp\Modules\Talk\Presentation\FileJoinAnswers::TOOL;
+		$plan = \OCA\Mcp\Modules\Talk\Presentation\FileJoinAnswers::plan($file);
+		$module = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Talk\TalkModule::class);
+		$result = PlanRenderer::result($module, $tool, $plan, true, false);
+		$decoded = json_decode(ToolResult::encode($result), true, flags: JSON_THROW_ON_ERROR);
+		$text = $decoded['content'][0]['text'];
+
+		self::assertSame(2, substr_count($text, 'report\\\\u200b\\\\udb40\\\\udc41'));
+		self::assertStringContainsString('only repeat the same call with confirm: true', $text);
+		self::assertDoesNotMatchRegularExpression('/[\p{Cf}\p{Zl}\p{Zp}]/u', $text);
+		self::assertSame($path, $decoded['structuredContent']['draft']['file']['path']);
+	}
+
+	/** A run of hidden controls stops before any character that should survive in the card. */
+	public function testPlanCardPreservesOnlyTheInitialBomAndKeepsJoinersBetweenMarks(): void {
+		$card = PlanCard::make('plan', "\u{FEFF}Title\u{FEFF}", [
+			['kind' => 'diff', 'before' => "\u{FEFF}\u{FEFF}Text", 'after' => "\u{200B}\u{200C}\u{202E}\u{200D}\u{00AD}Text"],
+		]);
+		self::assertSame("\u{FEFF}Title�", $card['title']);
+		self::assertSame("\u{FEFF}�Text", $card['rows'][0]['before']);
+		self::assertSame("�\u{200C}�\u{200D}\u{00AD}Text", $card['rows'][0]['after']);
 	}
 
 	/** Inputs outside the rendered plan, workflow tokens and unreadable receipt data stay off the card. */

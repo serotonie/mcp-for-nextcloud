@@ -9,7 +9,6 @@ namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Db\GroupLifeMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Policy\Resolution\EffectiveResult;
 use OCA\Mcp\Access\Policy\Resolution\EligibilityResolution;
 use OCA\Mcp\Access\Policy\Resolution\GrantResolution;
@@ -130,6 +129,16 @@ final class PolicyOperationContext {
 		return $this->blocked($module) ? false : $this->granted($module, $operation)->allowed;
 	}
 
+	/**
+	 * @param string $module catalog module
+	 * @return bool whether an explicit whole-module denial is present in this snapshot
+	 * @throws PolicyUnavailable when the snapshot is closed
+	 */
+	public function moduleDenied(string $module): bool {
+		$this->check();
+		return ModuleDenialReader::denied($this->raw, $module);
+	}
+
 	public function granted(string $module, string $operation): GrantResolution {
 		self::validate($module, $operation);
 		return $this->resolve('grant_' . $module . '_' . $operation, $module, $operation,
@@ -210,10 +219,9 @@ final class PolicyOperationContext {
 
 	/** @param bool $inherited ignore the individual value, as if it were absent */
 	private function resolve(string $key, string $module, string $operation, bool $default, bool $inherited = false): GrantResolution {
-		$this->check();
+		$denied = $this->moduleDenied($module);
 		$raw = $inherited ? ['present' => false] : ($this->raw[$key] ?? ['present' => false]);
-		if (($this->raw[ModuleDenial::key($module)]['present'] ?? false) === true) {
-			// Only presence matters. Unexpected stored values must continue to deny.
+		if ($denied) {
 			return new GrantResolution(false, 'module_deny', [], $raw);
 		}
 		if ($raw['present']) {

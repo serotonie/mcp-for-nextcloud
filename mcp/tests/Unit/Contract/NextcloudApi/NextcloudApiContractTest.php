@@ -74,6 +74,14 @@ final class NextcloudApiContractTest extends TestCase {
 		return in_array($major, NextcloudApiUsage::VERSION_GATED[$api]['missing'] ?? [], true);
 	}
 
+	/** @return void The already-fetched IMAPMessage exposes the original HTML as a public field in every pinned Mail release. */
+	public function testPinnedMailMessagesExposeTheRawHtmlPartPublicly(): void {
+		foreach (self::checkedMajors() as $major) {
+			$surface = self::surface($major, 'OCA\\Mail\\Model\\IMAPMessage');
+			$this->assertContains('htmlMessage', $surface['publicFields'] ?? [], "public raw Mail HTML for Nextcloud $major");
+		}
+	}
+
 	/** Fixtures, source pins and workflow coverage must agree; installation compatibility may be wider. */
 	public function testThereIsAFixtureForEveryTestedMajor(): void {
 		$files = array_map(static fn (string $file): string => basename($file, '.php'), glob(self::FIXTURES . '/[0-9]*.php') ?: []);

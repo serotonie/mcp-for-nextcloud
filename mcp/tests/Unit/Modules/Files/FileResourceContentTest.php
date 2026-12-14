@@ -41,6 +41,19 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 		yield 'invalid' => ["Jo\xE3o"];
 	}
 
+	public function testResourceMarksControlsAndKeepsItsUri(): void {
+		$path = "hidden\u{200B}.txt";
+		$this->tree->addFile('/alice/files/' . $path, "A\u{200B}\u{E0041}\u{202E}B\r\n", 'text/plain');
+		$uri = 'nc://files/' . rawurlencode($path);
+		$item = $this->registry->read($uri, 'alice')['contents'][0];
+		self::assertSame($uri, $item['uri']);
+		self::assertSame("A�B\r\n", $item['text']);
+		self::assertSame('/hidden�.txt', $item['_meta']['displayPath']);
+		self::assertFalse($item['_meta']['lossless']);
+		self::assertSame(5, $item['_meta']['returned_characters']);
+		self::assertArrayHasKey('literalness_notice', $item['_meta']);
+	}
+
 	/** @param string $bytes stored file bytes @return void */
 	#[\PHPUnit\Framework\Attributes\DataProvider('pureFileBodies')]
 	public function testFileResourceKeepsTextPureAndMovesStatusIntoItemMetadata(string $bytes): void {

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Deck;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Tests\Unit\FinalStoreLocaleContract;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Deck\Attachments\CardFileNodeAccess;
@@ -50,7 +51,9 @@ final class DeckCutPresentationTest extends TestCase {
 	 * @return void
 	 */
 	public function testGuideStatesTheCutWithoutClaimingAMissingApi(): void {
-		$guide = implode("\n", $this->module($this->capabilities(false))->guideNotes());
+		$module = $this->module($this->capabilities(false));
+		$definitions = DeckTestModule::definitions($module);
+		$guide = implode("\n", ToolGuideNote::visible($module->guideNotes(), $definitions));
 		self::assertStringContainsString('Nextcloud 32 through 35', $guide);
 		self::assertStringContainsString('1.16.8, 1.17.7, 1.18.5 and 1.19.0', $guide);
 		self::assertStringContainsString('1.18.5 and 1.19.0', $guide);
@@ -68,11 +71,11 @@ final class DeckCutPresentationTest extends TestCase {
 	 * @return void
 	 */
 	public function testDependencyToolsFollowTheProvedVersions(): void {
-		$absent = array_column(\OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule::definitions($this->module($this->capabilities(false))), 'name');
+		$absent = array_column(DeckTestModule::definitions($this->module($this->capabilities(false))), 'name');
 		self::assertNotContains('deck_add_card_dependency', $absent);
 		self::assertContains('deck_list_labels', $absent);
 		self::assertContains('deck_list_card_files', $absent);
-		$present = \OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule::definitions($this->module($this->capabilities(true)));
+		$present = DeckTestModule::definitions($this->module($this->capabilities(true)));
 		$byName = [];
 		foreach ($present as $definition) {
 			$byName[$definition['name']] = $definition['description'];
@@ -271,7 +274,7 @@ final class DeckCutPresentationTest extends TestCase {
 		$container->method('get')->willThrowException(new \LogicException('Deck must not be resolved here.'));
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
-		return \OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule::build(
+		return DeckTestModule::build(
 			$container,
 			$apps,
 			$this->createMock(LoggerInterface::class),

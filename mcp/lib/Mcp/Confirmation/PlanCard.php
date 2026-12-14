@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Confirmation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /** The card projection carries only values that were already rendered for the person. */
 final class PlanCard {
 	/** Optional property added to the existing structured content. */
@@ -35,6 +37,7 @@ final class PlanCard {
 				continue;
 			}
 			foreach ($row as &$value) {
+				$value = VisibleText::markControls($value, multiline: true);
 				if (strlen($value) > self::MAX_CELL_BYTES) {
 					$value = mb_strcut($value, 0, self::MAX_CELL_BYTES, 'UTF-8') . '…';
 					$truncated = true;
@@ -48,6 +51,7 @@ final class PlanCard {
 			}
 			$visible[] = $row;
 		}
+		$title = VisibleText::markControls($title);
 		return ['mode' => $mode, 'title' => $title, 'rows' => $visible, 'truncated' => $truncated || $omitted > 0, 'omittedRows' => $omitted];
 	}
 

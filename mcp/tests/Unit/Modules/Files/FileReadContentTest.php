@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files;
 
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 use OCA\Mcp\Tests\Unit\Tools\Files\FilesToolsTestCase;
+use OCA\Mcp\Tests\Unit\Tools\Mail\AttachmentSamples;
 
 /** Reading and editing must never copy response metadata or notices into a file. */
 final class FileReadContentTest extends FilesToolsTestCase {
@@ -67,6 +69,42 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		$this->assertSame('invalid_utf8', $result['structuredContent']['lossless_reason']);
 	}
 
+	public function testMarkedReadKeepsReusablePathAndExactReplacement(): void {
+		$path = "/Documentos/hidden\u{200B}.md";
+		$stored = "/alice/files" . $path;
+		$original = "\u{FEFF}می\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen\nA\u{200B}\u{E0041}B\u{202E}C\u{2028}\tD\r\n";
+		$this->tree->addFile($stored, $original, 'text/markdown');
+		$read = $this->tool('files_read', ['path' => $path]);
+		$data = $read['structuredContent'];
+		self::assertSame($path, $data['path']);
+		self::assertSame('/Documentos/hidden�.md', $data['displayPath']);
+		self::assertSame("\u{FEFF}می\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen\nA�B�C�\tD\r\n", $data['text']);
+		self::assertSame($data['text'], $read['content'][0]['text']);
+		self::assertFalse($data['lossless']);
+		self::assertSame('hidden_characters', $data['lossless_reason']);
+		self::assertStringContainsString('without the marker', $data['literalness_notice']);
+		$args = ['path' => $data['path'], 'etag' => $data['etag'], 'new' => 'E'];
+		try {
+			$this->plan('files_replace', $args + ['old' => 'A�B']);
+			self::fail('A copied marker was matched as a wildcard');
+		} catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $error) {
+			self::assertStringContainsString('did not match exactly', $error->getMessage());
+		}
+		self::assertSame($original, $this->tree->nodes[$stored]['content']);
+		$this->json('files_replace', $args + ['old' => 'D', 'confirm' => true]);
+		self::assertSame(str_replace('D', 'E', $original), $this->tree->nodes[$stored]['content']);
+	}
+
+	public function testMultilineSnippetCopiedFromTheReadMatchesWindowsLineEndings(): void {
+		$this->tree->addFile('/alice/files/newlines.txt', "one\r\ntwo\rthree\n", 'text/plain');
+		$data = $this->tool('files_read', ['path' => '/newlines.txt'])['structuredContent'];
+		self::assertSame("one\r\ntwo\rthree\n", $data['text']);
+		self::assertTrue($data['lossless']);
+		self::assertArrayNotHasKey('literalness_notice', $data);
+		$this->json('files_replace', ['path' => $data['path'], 'etag' => $data['etag'], 'old' => substr($data['text'], 0, 8), 'new' => 'updated', 'confirm' => true]);
+		self::assertSame("updated\rthree\n", $this->tree->nodes['/alice/files/newlines.txt']['content']);
+	}
+
 	/** Document extraction identifies its source and method without mixing notices into extracted text. */
 	public function testDocumentTextAndFailuresKeepMetadataOutsideTheBody(): void {
 		$this->tree->addFile('/alice/files/sample.pdf', \OCA\Mcp\Tests\Unit\Tools\BrokenTextSamples::pdf(), 'application/pdf');
@@ -80,6 +118,20 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		$this->assertSame([['type' => 'text', 'text' => '']], $result['content']);
 		$this->assertSame('extraction_failed', $result['structuredContent']['lossless_reason']);
 		$this->assertArrayHasKey('notice', $result['structuredContent']);
+	}
+
+	public function testOfficeReadsMarkHiddenTagsInTheToolOutput(): void {
+		$text = 'Report' . HiddenText::controls();
+		$files = [
+			['report.odt', 'application/vnd.oasis.opendocument.text', AttachmentSamples::odt($text), 'Report�'],
+			['report.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', AttachmentSamples::docx($text, 'End'), "Report�\nEnd"],
+		];
+		foreach ($files as [$name, $mime, $bytes, $shown]) {
+			$this->tree->addFile('/alice/files/' . $name, $bytes, $mime);
+			$result = $this->tool('files_read', ['path' => '/' . $name]);
+			self::assertSame($shown, $result['content'][0]['text']);
+			self::assertSame($shown, $result['structuredContent']['text']);
+		}
 	}
 
 	/** @return iterable<string,array{string}> normal, BOM, truncated and repaired text */
