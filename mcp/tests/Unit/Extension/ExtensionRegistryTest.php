@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2026 MCP extension fork contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Extension;
@@ -10,6 +14,9 @@ use OCA\Mcp\Extension\ExtensionRegistry;
 use OCA\Mcp\Extension\RegistrationEvent;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
+use OCA\Mcp\Mcp\Tools\AutomaticWrites;
+use OCA\Mcp\Mcp\Tools\PreviewsWrites;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -85,6 +92,18 @@ final class ExtensionRegistryTest extends TestCase {
 	public function testUnsupportedVersionIsExplicit(): void {
 		$this->expectException(\LogicException::class);
 		(new ExtensionRegistry())->register($this->extension(version: 2));
+	}
+
+	public function testAutomaticExtensionMustProvidePreviewsAndPlanState(): void {
+		$tools = new class($this->module()) implements ToolModule, PreviewsWrites, AutomaticWrites {
+			public function __construct(private ToolModule $delegate) {}
+			public function definitions(): array { return $this->delegate->definitions(); }
+			public function call(string $name, array $arguments, string $userId): array { return $this->delegate->call($name, $arguments, $userId); }
+			public function preview(string $name, array $arguments, string $userId): array { return []; }
+			public function permitsAutomaticWrite(string $name, array $arguments, string $userId, array $plan): bool { return false; }
+		};
+		$this->expectException(\InvalidArgumentException::class);
+		(new ExtensionRegistry())->register($this->extension($tools));
 	}
 
 	public function testUpstreamModuleCannotBeClaimed(): void {
@@ -166,6 +185,50 @@ final class ExtensionRegistryTest extends TestCase {
 		$this->assertCount(1, $registry->list('alice'));
 		$this->expectException(\InvalidArgumentException::class);
 		$registry->call('acme_create', ['confirm' => true], 'alice');
+	}
+
+	public function testExtensionCanExplicitlyAuthorizeItsServerPlannedWrite(): void {
+		$tools = new class implements ToolModule, PreviewsWrites, AutomaticWrites {
+			public array $calls = [];
+
+			public function definitions(): array {
+				return [[
+					'name' => 'acme_create', 'description' => 'Create',
+					'module' => 'acme', 'operation' => 'create',
+					'inputSchema' => ['type' => 'object', 'properties' => [
+						PlanState::ARGUMENT => PlanState::property(),
+					], 'additionalProperties' => false],
+				]];
+			}
+
+			public function preview(string $name, array $arguments, string $userId): array {
+				return ['action' => $name, PlanState::ARGUMENT => 'server-state'];
+			}
+
+			public function permitsAutomaticWrite(string $name, array $arguments, string $userId, array $plan): bool {
+				return $name === 'acme_create' && $userId === 'alice'
+					&& ($plan[PlanState::ARGUMENT] ?? null) === 'server-state';
+			}
+
+			public function call(string $name, array $arguments, string $userId): array {
+				$this->calls[] = [$name, $arguments, $userId];
+				return ['content' => [['type' => 'text', 'text' => 'created']]];
+			}
+		};
+		$extensions = new ExtensionRegistry();
+		$extensions->register($this->extension($tools));
+		$policy = $this->createMock(GrantPolicy::class);
+		$policy->method('grantedAny')->willReturn(true);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturn($this->createMock(IUser::class));
+		$registry = new ToolRegistry($extensions->modules(), $policy, $apps, $users, new NullLogger());
+
+		$result = $registry->call('acme_create', [], 'alice');
+
+		$this->assertSame('created', $result['content'][0]['text']);
+		$this->assertSame([['acme_create', [PlanState::ARGUMENT => 'server-state'], 'alice']], $tools->calls);
 	}
 
 	public function testDuplicateToolRegistryNamesAreRejected(): void {

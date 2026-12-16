@@ -8,20 +8,35 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files;
 
 use OCA\Mcp\Mcp\Tools\CatalogModule;
+use OCA\Mcp\Mcp\Tools\AutomaticWrites;
+use Psr\Container\ContainerInterface;
 
 /**
  * Publishes Files tools and delegates workflow guidance and confirmation text.
  *
  * Every writing tool also answers {@see self::preview()}, which the registry asks for whenever the call
- * arrives without `confirm: true`. A plan reads what it needs — the file, its ETag, the diff, the backup
+ * arrives without `confirm: true`; an explicitly configured personal-folder rule may admit selected operations.
+ * A plan reads what it needs — the file, its ETag, the diff, the backup
  * that would be created, the node the batch would touch — and writes nothing: no folder is created, no
- * checkout token is minted and no file is backed up before the user has said yes.
+ * checkout token is minted and no file is backed up before the user explicitly confirms or a matching
+ * automatic-write rule authorizes the operation.
  *
  * A file locked by files_lock (open in Text or Office, locked by another person or a WebDAV client) is a warning in
  * the plan and a refusal of the confirmed call, decided before the shared-write confirmation and the backup
  * ({@see \OCA\Mcp\Platform\FileAccess\LockAwareWrite}). The user's own manual lock lets the write through, as in the Files app.
  */
-final class FilesModule extends CatalogModule {
+final class FilesModule extends CatalogModule implements AutomaticWrites {
+	public function __construct(private readonly ContainerInterface $services) {
+		parent::__construct($services);
+	}
+
+	public function permitsAutomaticWrite(string $name, array $arguments, string $userId, array $plan): bool {
+		if (!isset(FilesAutomaticPolicy::TOOL_OPERATIONS[$name])) {
+			return false;
+		}
+		return $this->services->get(FilesAutomaticPolicy::class)->allows($userId, $name, $arguments, $plan);
+	}
+
 	/** Characters returned by files_read before the text is truncated. */
 	public const MAX_CHARS = Extraction\TextExtractor::MAX_CHARS;
 	/** Maximum size of the new content accepted by files_edit and files_replace, in bytes. */

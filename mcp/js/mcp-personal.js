@@ -413,6 +413,259 @@
 	load()
 })()
 ;
+/* settings/files-automatic.js */
+/*
+ * SPDX-FileCopyrightText: 2026 MCP extension fork contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+(function () {
+	'use strict'
+	const form = document.getElementById('mcp-files-automatic-form')
+	const list = document.getElementById('mcp-files-automatic-list')
+	const status = document.getElementById('mcp-files-automatic-status')
+	const save = document.getElementById('mcp-files-automatic-save')
+	const add = document.getElementById('mcp-files-automatic-add')
+	const clear = document.getElementById('mcp-files-automatic-clear')
+	if (!form || !list || !status || !save || !add || !clear) return
+
+	const labels = {
+		create: t('mcp', 'Create text files and folders'),
+		edit: t('mcp', 'Edit or restore files'),
+		move: t('mcp', 'Copy or move files'),
+		delete: t('mcp', 'Delete files and folders'),
+	}
+	const url = OC.generateUrl('/apps/mcp/api/my/files-automatic')
+	let rows = []
+	let loaded = false
+
+	function addRow(rule = {}) {
+		const group = document.createElement('fieldset')
+		const legend = document.createElement('legend')
+		legend.textContent = rule.path || t('mcp', 'New folder rule')
+		group.append(legend)
+		const pathLabel = document.createElement('label')
+		pathLabel.append(document.createTextNode(`${t('mcp', 'Folder path')} `))
+		const path = document.createElement('input')
+		path.type = 'text'
+		path.value = rule.path || ''
+		path.placeholder = '/Documents/Projects'
+		pathLabel.append(path)
+		group.append(pathLabel)
+		const inputs = {}
+		for (const [operation, labelText] of Object.entries(labels)) {
+			const label = document.createElement('label')
+			const input = document.createElement('input')
+			input.type = 'checkbox'
+			input.checked = Boolean(rule.active !== false && rule.operations && rule.operations.includes(operation))
+			inputs[operation] = input
+			label.append(input, document.createTextNode(` ${labelText} `))
+			group.append(label)
+		}
+		if (rule.active === false) {
+			const warning = document.createElement('p')
+			warning.textContent = t('mcp', 'This saved folder is missing or has changed. Remove it and add the folder again to enable a new rule.')
+			group.append(warning)
+		}
+		const remove = document.createElement('button')
+		remove.type = 'button'
+		remove.textContent = t('mcp', 'Remove folder rule')
+		remove.addEventListener('click', () => {
+			rows = rows.filter((row) => row.group !== group)
+			group.remove()
+		})
+		group.append(remove)
+		const row = { group, path, inputs, folder: rule.folder, originalPath: rule.path || '' }
+		path.addEventListener('input', () => {
+			if (path.value !== row.originalPath) row.folder = undefined
+			legend.textContent = path.value || t('mcp', 'New folder rule')
+		})
+		rows.push(row)
+		list.append(group)
+	}
+
+	async function load() {
+		loaded = false
+		save.disabled = true
+		add.disabled = true
+		clear.disabled = true
+		status.textContent = t('mcp', 'Loading…')
+		try {
+			const response = await fetch(url, { headers: { Accept: 'application/json', requesttoken: OC.requestToken } })
+			if (!response.ok) throw new Error(String(response.status))
+			const data = await response.json()
+			rows = []
+			list.replaceChildren()
+			for (const rule of data.rules) addRow(rule)
+			status.textContent = rows.length ? '' : t('mcp', 'No automatic Files rules are configured.')
+			loaded = true
+			save.disabled = false
+			add.disabled = false
+			clear.disabled = false
+			return true
+		} catch (error) {
+			list.replaceChildren()
+			rows = []
+			status.textContent = t('mcp', 'Files settings cannot be loaded. No changes were made.')
+			return false
+		}
+	}
+
+	async function update(rules) {
+		save.disabled = true
+		clear.disabled = true
+		add.disabled = true
+		status.textContent = t('mcp', 'Saving…')
+		try {
+			const response = await fetch(url, {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json', requesttoken: OC.requestToken },
+				body: JSON.stringify({ rules }),
+			})
+			if (!response.ok) throw new Error(String(response.status))
+			if (await load()) status.textContent = t('mcp', 'Files permissions saved.')
+			else status.textContent = t('mcp', 'Files permissions saved, but the settings could not be reloaded.')
+		} catch (error) {
+			status.textContent = t('mcp', 'Files permissions could not be saved. Check the folder paths and reload to verify their current state.')
+			save.disabled = !loaded
+		} finally {
+			clear.disabled = !loaded
+			add.disabled = !loaded
+		}
+	}
+
+	form.addEventListener('submit', (event) => {
+		event.preventDefault()
+		const rules = rows.map((row) => {
+			const rule = {
+				path: row.path.value,
+				operations: Object.keys(row.inputs).filter((operation) => row.inputs[operation].checked),
+			}
+			if (Number.isInteger(row.folder) && row.path.value === row.originalPath) rule.folder = row.folder
+			return rule
+		}).filter((rule) => rule.operations.length)
+		update(rules)
+	})
+	add.addEventListener('click', () => {
+		addRow()
+		status.textContent = ''
+	})
+	clear.addEventListener('click', () => {
+		if (window.confirm(t('mcp', 'Remove all automatic Files permissions?'))) update([])
+	})
+	load()
+})()
+;
+/* settings/tool-automatic.js */
+/*
+ * SPDX-FileCopyrightText: 2026 MCP extension fork contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+(function () {
+	'use strict'
+	const form = document.getElementById('mcp-tool-automatic-form')
+	const list = document.getElementById('mcp-tool-automatic-list')
+	const status = document.getElementById('mcp-tool-automatic-status')
+	const save = document.getElementById('mcp-tool-automatic-save')
+	const clear = document.getElementById('mcp-tool-automatic-clear')
+	if (!form || !list || !status || !save || !clear) return
+
+	const url = OC.generateUrl('/apps/mcp/api/my/tool-automatic')
+	let options = []
+	let selected = new Set()
+	let loaded = false
+
+	function key(option) {
+		return `${option.name}:${option.fingerprint}`
+	}
+
+	function render() {
+		list.replaceChildren()
+		const groups = new Map()
+		for (const option of options) {
+			if (!groups.has(option.module)) groups.set(option.module, [])
+			groups.get(option.module).push(option)
+		}
+		for (const [module, tools] of groups) {
+			const section = document.createElement('fieldset')
+			const legend = document.createElement('legend')
+			legend.textContent = module
+			section.append(legend)
+			for (const option of tools) {
+				const label = document.createElement('label')
+				const input = document.createElement('input')
+				input.type = 'checkbox'
+				input.checked = selected.has(key(option))
+				input.addEventListener('change', () => {
+					if (input.checked) selected.add(key(option))
+					else selected.delete(key(option))
+				})
+				label.append(input, document.createTextNode(` ${option.title} `))
+				section.append(label)
+				if (option.description) {
+					const description = document.createElement('p')
+					description.textContent = option.description
+					section.append(description)
+				}
+			}
+			list.append(section)
+		}
+	}
+
+	async function load() {
+		loaded = false
+		save.disabled = true
+		clear.disabled = true
+		status.textContent = t('mcp', 'Loading…')
+		try {
+			const response = await fetch(url, { headers: { Accept: 'application/json', requesttoken: OC.requestToken } })
+			if (!response.ok) throw new Error(String(response.status))
+			const data = await response.json()
+			options = data.options
+			selected = new Set(data.rules.map(key))
+			render()
+			status.textContent = options.length ? '' : t('mcp', 'No other actions are currently eligible for unattended execution.')
+			loaded = true
+			save.disabled = false
+			clear.disabled = false
+		} catch (error) {
+			options = []
+			selected.clear()
+			list.replaceChildren()
+			status.textContent = t('mcp', 'Unattended-action settings could not be loaded. No changes were made.')
+		}
+	}
+
+	async function update(rules) {
+		save.disabled = true
+		clear.disabled = true
+		status.textContent = t('mcp', 'Saving…')
+		try {
+			const response = await fetch(url, {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json', requesttoken: OC.requestToken },
+				body: JSON.stringify({ rules }),
+			})
+			if (!response.ok) throw new Error(String(response.status))
+			await load()
+			status.textContent = t('mcp', 'Unattended actions saved.')
+		} catch (error) {
+			status.textContent = t('mcp', 'Unattended actions could not be saved. Reload to check their current state.')
+			save.disabled = !loaded
+			clear.disabled = !loaded
+		}
+	}
+
+	form.addEventListener('submit', (event) => {
+		event.preventDefault()
+		update(options.filter((option) => selected.has(key(option)))
+			.map(({ name, fingerprint }) => ({ name, fingerprint })))
+	})
+	clear.addEventListener('click', () => {
+		if (window.confirm(t('mcp', 'Remove all unattended actions?'))) update([])
+	})
+	load()
+})()
+;
 /* settings/my-marks-picker.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>

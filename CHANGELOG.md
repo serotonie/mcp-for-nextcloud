@@ -7,6 +7,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.7.2-fork.3 — 2026-12-16
+
+- Adds per-user unattended-action opt-ins for eligible built-in write tools across modules, limited to tools with side-effect-free previews and the user's existing MCP grants/resource scope. No action is enabled by default; `confirm: false` always requests a preview.
+- Preserves folder-specific Files and Mail policies. Mail sending remains confirmation-gated.
+- Allows trusted extension apps to opt in through `PreviewsWrites` and `AutomaticWrites`, while keeping generic previews and confirmation as the extension default.
+
+## 1.7.2-fork.2 — 2026-12-16
+
+- Adds per-user, per-folder settings for unattended Files create, edit/restore, copy/move and delete operations. Rules are opt-in, limited to personal folders, bound to the folder ID, and still subject to existing MCP grants and write guards; shared, team and external folders keep confirmation.
+
 ## 1.7.2-fork.1 — 2026-12-14
 
 - Integrates upstream 1.7.1 while retaining the fork's delegated Mail and automatic Mail action settings.

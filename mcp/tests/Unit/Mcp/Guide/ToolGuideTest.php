@@ -11,7 +11,6 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Guide\ToolGuideNotes;
-use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
@@ -151,7 +150,7 @@ final class ToolGuideTest extends TestCase {
 		$this->assertStringContainsString('Reads only.', $markdown);
 		$this->assertStringContainsString('Writes: it changes something in this Nextcloud.', $markdown);
 		// A write asks for confirm and, when the schema has it, for the shared confirmation too.
-		$this->assertStringContainsString('Needs `confirm` (boolean, must be true) before it writes.', $markdown);
+		$this->assertStringContainsString('Needs `confirm` (boolean, omit only when an applicable personal Files folder rule is enabled; false forces a plan) before it writes.', $markdown);
 		// A read has no gate at all: the guide does not print an empty line where one would be.
 		$this->assertSame(1, substr_count($markdown, 'Needs `confirm`'));
 
@@ -168,7 +167,10 @@ final class ToolGuideTest extends TestCase {
 			['name' => 'limit', 'type' => 'integer', 'required' => false, 'description' => '',
 				'constraints' => ['default 25', '1..100']],
 			// The guide reads the published schema, so it shows the `confirm` the registry adds to every write.
-			['name' => 'confirm', 'type' => 'boolean', 'required' => false, 'description' => CommonMessages::confirmParameter(),
+			['name' => 'confirm', 'type' => 'boolean', 'required' => false, 'description' =>
+				'Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; '
+				. 'otherwise it returns a plan. Send false to request a plan without writing. '
+				. 'Send true only after showing the plan and obtaining explicit approval.',
 				'constraints' => []],
 		], $tools['files_edit']['parameters']);
 	}
@@ -197,7 +199,7 @@ final class ToolGuideTest extends TestCase {
 	public function testTheExtraGatesOfASchemaAreNamed(): void {
 		$markdown = $this->markdown($this->guide(['module' => 'notes']));
 
-		$this->assertStringContainsString('Needs `confirm` (boolean, must be true) before it writes.', $markdown);
+		$this->assertStringContainsString('Needs `confirm` (boolean, omit only when the user enabled this action; false forces a plan; extension policies may restrict it) before it writes.', $markdown);
 		$this->assertStringContainsString('Needs `confirm_shared` (boolean) before it writes.', $markdown);
 		$this->assertStringContainsString('A note is addressed by the id notes_list returns.', $markdown);
 		$this->assertSame(['confirm', 'confirm_shared'],

@@ -103,6 +103,8 @@ test('the packaged personal bundle is the manifest joined as the builder joins i
 		'shared/connections.js',
 		'settings/my-scope.js',
 		'settings/mail-automatic.js',
+		'settings/files-automatic.js',
+		'settings/tool-automatic.js',
 		'settings/my-marks-picker.js',
 		'settings/my-marks.js',
 	])

@@ -93,6 +93,29 @@ $canConnect = $_['connected'] || ($_['eligible'] === true && $_['global']);
             <button type="button" id="mcp-mail-automatic-clear"><?= $l->t('Remove all Mail automatic permissions') ?></button>
         </form>
     </div>
+    <div class="section mcp-block" id="mcp-files-automatic">
+        <h2><?= $l->t('Files actions without confirmation') ?></h2>
+        <p><?= $l->t('Choose actions for a folder and its subfolders. Nothing is enabled by default. Existing Files grants and all access protections still apply; shared, team and external folders always keep their confirmation requirement. Copying or moving requires rules for both source and destination folders. Binary uploads, sharing and other actions not listed here always require confirmation.') ?></p>
+        <p class="settings-hint"><?= $l->t('An MCP client can perform selected actions without asking again, including when influenced by untrusted file content. Deletion is not recoverable through MCP. Enable only actions you trust, and do not enable deletion for folders with important data.') ?></p>
+        <form id="mcp-files-automatic-form">
+            <div id="mcp-files-automatic-list"></div>
+            <button type="button" id="mcp-files-automatic-add"><?= $l->t('Add folder rule') ?></button>
+            <p id="mcp-files-automatic-status" role="status" aria-live="polite"></p>
+            <button type="submit" id="mcp-files-automatic-save" disabled><?= $l->t('Save Files permissions') ?></button>
+            <button type="button" id="mcp-files-automatic-clear"><?= $l->t('Remove all automatic Files permissions') ?></button>
+        </form>
+    </div>
+    <div class="section mcp-block" id="mcp-tool-automatic">
+        <h2><?= $l->t('Other actions without confirmation') ?></h2>
+        <p><?= $l->t('Choose individual MCP actions. These rules apply to all resources currently allowed by your MCP permissions and resource scope. Files and Mail keep their more specific folder rules. Nothing is enabled by default.') ?></p>
+        <p class="settings-hint"><?= $l->t('An enabled action may run without asking again, including when influenced by untrusted content. Depending on the action, it may send messages, invite people, notify others, change or delete data, or have effects that cannot be undone. Existing app access, MCP grants, resource scopes and write safeguards still apply. Enable only actions whose effects you accept.') ?></p>
+        <form id="mcp-tool-automatic-form">
+            <div id="mcp-tool-automatic-list"></div>
+            <p id="mcp-tool-automatic-status" role="status" aria-live="polite"></p>
+            <button type="submit" id="mcp-tool-automatic-save" disabled><?= $l->t('Save unattended actions') ?></button>
+            <button type="button" id="mcp-tool-automatic-clear"><?= $l->t('Remove all unattended actions') ?></button>
+        </form>
+    </div>
     <div class="section mcp-block" id="mcp-my-marks-section">
         <h2><?= $l->t('Hidden items') ?></h2>
         <div id="mcp-my-marks"></div>

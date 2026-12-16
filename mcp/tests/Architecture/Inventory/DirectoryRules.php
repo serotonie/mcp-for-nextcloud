@@ -13,7 +13,7 @@ final class DirectoryRules {
 		$errors = [];
 		foreach ($paths as $path) {
 			if (str_starts_with($path, 'lib/Modules/') && in_array('Handler', explode('/', $path), true)) { $errors[] = 'Forbidden module directory: ' . $path; }
-			if (preg_match('#^lib/Modules/Files/([^/]+)\.php$#D', $path, $match) && !in_array($match[1], ['FilesModule', 'FilesToolCatalog', 'FilesRegistration', 'FilesCallContext', 'FilesPreviewContext'], true)) { $errors[] = 'Unassigned Files root work: ' . $path; }
+			if (preg_match('#^lib/Modules/Files/([^/]+)\.php$#D', $path, $match) && !in_array($match[1], ['FilesModule', 'FilesToolCatalog', 'FilesRegistration', 'FilesCallContext', 'FilesPreviewContext', 'FilesAutomaticPolicy'], true)) { $errors[] = 'Unassigned Files root work: ' . $path; }
 			if (array_intersect(explode('/', dirname($path . '/.')), ['Services', 'Helpers', 'Utils']) !== []) { $errors[] = 'Forbidden directory: ' . $path; }
 		}
 		$verbs = [];

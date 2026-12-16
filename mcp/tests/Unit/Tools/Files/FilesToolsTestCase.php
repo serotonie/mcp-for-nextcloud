@@ -210,6 +210,7 @@ abstract class FilesToolsTestCase extends TestCase {
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
 			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
 			restoreVersion: new RestoreVersionHandler($access, $guard, $gate, $locks, $this->visibilityGuard),
+			automaticPolicy: new \OCA\Mcp\Modules\Files\FilesAutomaticPolicy($config, $root, $access),
 		);
 	}
 

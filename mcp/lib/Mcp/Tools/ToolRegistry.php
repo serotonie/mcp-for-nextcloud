@@ -21,6 +21,7 @@ use OCP\IUserManager;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Confirmation\{WriteCardResult, WriteReceiptLinks};
@@ -34,7 +35,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 
 /**
  * Single policy point for tools/list and tools/call: grant and app availability are re-read on every
- * request. Writes need confirmation unless a module explicitly permits the server-generated plan.
+ * request. Writes need confirmation unless a module policy or the user's explicit per-tool opt-in permits the server-generated plan.
  * The two decisions are here and not in the modules on purpose. A module that forgets the check cannot
  * write anything by accident, and a new module is gated by writing `operation: 'create'` and nothing else.
  */
@@ -57,6 +58,7 @@ class ToolRegistry {
 		private ?GuestRestrictions $guests = null,
 		?CapabilityRegistry $capabilities = null,
 		private ?WriteReceiptLinks $receiptLinks = null,
+		private ?ToolAutomaticPolicy $automaticPolicy = null,
 	) {
 		$names = [\OCA\Mcp\Mcp\Guide\ToolGuide::TOOL => true];
 		foreach ($modules as $module) {
@@ -129,6 +131,16 @@ class ToolRegistry {
 		return $tools;
 	}
 
+	/** @return list<array{name:string,module:string,operation:string,title:string,description:string,fingerprint:string}> eligible opt-ins */
+	public function automaticWriteOptions(string $userId): array {
+		return $this->automaticPolicy?->options(
+			$this->modules,
+			$userId,
+			$this->access,
+			fn (ToolModule $module): bool => self::permits($module, $userId),
+		) ?? [];
+	}
+
 	/**
 	 * A write without `confirm: true` answers with its plan and never reaches the module; with it, the module
 	 * runs and every guard it holds — ACL, ETag, ownership, {@see PlanState} — is checked again at that moment. A
@@ -194,7 +206,7 @@ class ToolRegistry {
 				try {
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
 						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
-						if (!WriteGate::authorizeAutomatic($module, $name, $arguments, $userId, $plan)) {
+						if (!WriteGate::authorizeAutomatic($module, $definition, $arguments, $userId, $plan, $this->automaticPolicy)) {
 							return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 						}
 					}

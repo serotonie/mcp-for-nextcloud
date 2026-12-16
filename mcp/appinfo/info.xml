@@ -8,7 +8,11 @@
     <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
     <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
-## What's new in 1.7.1
+## What's new in 1.7.2
+
+- **Unattended actions.** Users can opt into individual write tools across built-in modules, subject to their existing MCP grants and resource scopes. Nothing is enabled by default; `confirm: false` always returns a preview. Files and Mail retain their more precise folder policies, and Mail sending still requires confirmation. Trusted extension apps can add their own unattended policy through the extension API.
+
+- **Files actions without confirmation.** Users can opt in to create, edit, move/copy or delete files inside selected personal folders and their subfolders. Nothing is enabled by default; existing grants still apply, shared/team/external folders keep confirmation, and move/copy requires both folders to be allowed.
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
 - **Clearer answers about free time.** The assistant uses the availability tools to find free slots or check a specific window. If those tools are unavailable, it explains that gaps in the event list are unconfirmed and points to the Calendar availability permission.
@@ -683,7 +687,7 @@ Claude (claude.ai und Claude Desktop), ChatGPT und Gemini CLI melden sich mit OA
 
 Nextcloud 32–35, PHP 8.2+; 1.7.1 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
     ]]></description>
-    <version>1.7.2-fork.1</version>
+    <version>1.7.2-fork.3</version>
     <licence>AGPL-3.0-or-later</licence>
     <author mail="jhonatan@sintax.tech">Jhonatan Jaworski</author>
     <namespace>Mcp</namespace>

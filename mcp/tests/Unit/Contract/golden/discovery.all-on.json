@@ -229,7 +229,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -281,7 +281,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -334,7 +334,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -407,7 +407,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -446,7 +446,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -531,7 +531,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -589,7 +589,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -638,7 +638,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -764,7 +764,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1024,7 +1024,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1081,7 +1081,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false
@@ -1126,7 +1126,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1173,7 +1173,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1223,7 +1223,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -1366,7 +1366,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1422,7 +1422,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1600,7 +1600,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1717,7 +1717,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1798,7 +1798,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -1866,7 +1866,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; otherwise it returns a plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2024,7 +2024,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2102,7 +2102,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2153,7 +2153,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2201,7 +2201,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2514,7 +2514,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2789,7 +2789,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2852,7 +2852,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2915,7 +2915,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -2978,7 +2978,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -3449,7 +3449,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -3550,7 +3550,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -3770,7 +3770,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -3879,7 +3879,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -3936,7 +3936,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -4218,7 +4218,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -4377,7 +4377,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -4434,7 +4434,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -4491,7 +4491,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -4671,7 +4671,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -4731,7 +4731,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -4793,7 +4793,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5001,7 +5001,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5087,7 +5087,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5139,7 +5139,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5182,7 +5182,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5347,7 +5347,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5401,7 +5401,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5444,7 +5444,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5482,7 +5482,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5566,7 +5566,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5619,7 +5619,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5678,7 +5678,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5737,7 +5737,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5798,7 +5798,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5859,7 +5859,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5907,7 +5907,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -5953,7 +5953,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -6060,7 +6060,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -6217,7 +6217,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6267,7 +6267,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6316,7 +6316,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6361,7 +6361,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6424,7 +6424,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6473,7 +6473,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6633,7 +6633,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -6672,7 +6672,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -7513,7 +7513,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -7611,7 +7611,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -7656,7 +7656,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -7969,7 +7969,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8042,7 +8042,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8099,7 +8099,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8169,7 +8169,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8270,7 +8270,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8348,7 +8348,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8406,7 +8406,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8518,7 +8518,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8624,7 +8624,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -8685,7 +8685,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -9000,7 +9000,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9250,7 +9250,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -9320,7 +9320,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -9412,7 +9412,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9472,7 +9472,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9546,7 +9546,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9619,7 +9619,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9673,7 +9673,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9732,7 +9732,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -9938,7 +9938,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -10228,7 +10228,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -10358,7 +10358,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10412,7 +10412,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10480,7 +10480,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10552,7 +10552,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10608,7 +10608,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10657,7 +10657,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10706,7 +10706,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10795,7 +10795,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10861,7 +10861,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -10911,7 +10911,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -11158,7 +11158,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11238,7 +11238,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11306,7 +11306,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11359,7 +11359,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11464,7 +11464,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11526,7 +11526,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11579,7 +11579,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "additionalProperties": false,
@@ -11711,7 +11711,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -11761,7 +11761,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -11854,7 +11854,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [
@@ -11929,7 +11929,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -11982,7 +11982,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             }
                         },
@@ -12197,7 +12197,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
                                 }
                             },
                             "required": [

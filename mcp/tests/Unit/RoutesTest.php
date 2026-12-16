@@ -148,6 +148,8 @@ final class RoutesTest extends TestCase {
 			'my_connections#index' => ['NoAdminRequired'], 'my_connections#destroy' => ['NoAdminRequired'],
 			'my_scope#index' => ['NoAdminRequired'],
 			'my_mail_automatic#index' => ['NoAdminRequired'], 'my_mail_automatic#update' => ['NoAdminRequired'],
+			'my_files_automatic#index' => ['NoAdminRequired'], 'my_files_automatic#update' => ['NoAdminRequired'],
+			'my_tool_automatic#index' => ['NoAdminRequired'], 'my_tool_automatic#update' => ['NoAdminRequired'],
 			'my_marks#index' => ['NoAdminRequired'], 'my_marks#candidates' => ['NoAdminRequired'], 'my_marks#create' => ['NoAdminRequired'],
 			'my_marks#destroy' => ['NoAdminRequired'], 'my_marks#undo' => ['NoAdminRequired'],
 			'my_protection_references#index' => ['NoAdminRequired'], 'my_protection_references#create' => ['NoAdminRequired'],
