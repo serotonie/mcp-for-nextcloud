@@ -31,6 +31,9 @@ final class FilesModule extends CatalogModule implements AutomaticWrites {
 	}
 
 	public function permitsAutomaticWrite(string $name, array $arguments, string $userId, array $plan): bool {
+		if (!isset(FilesAutomaticPolicy::TOOL_OPERATIONS[$name])) {
+			return false;
+		}
 		return $this->services->get(FilesAutomaticPolicy::class)->allows($userId, $name, $arguments, $plan);
 	}
 

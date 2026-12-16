@@ -18,6 +18,19 @@ use OCP\IConfig;
 /** Per-user exceptions to confirmation, restricted to selected folders in personal storage. */
 final class FilesAutomaticPolicy {
 	public const OPERATIONS = ['create', 'edit', 'move', 'delete'];
+	public const TOOL_OPERATIONS = [
+		'files_create' => 'create',
+		'files_mkdir' => 'create',
+		'files_edit' => 'edit',
+		'files_replace' => 'edit',
+		'files_version_restore' => 'edit',
+		'files_office_docx_replace' => 'edit',
+		'files_office_pptx_replace' => 'edit',
+		'files_office_xlsx_set_cells' => 'edit',
+		'files_copy' => 'move',
+		'files_move' => 'move',
+		'files_delete' => 'delete',
+	];
 	private const KEY = 'files_automatic_rules';
 
 	public function __construct(private IConfig $config, private IRootFolder $roots, private NodeAccessInfo $access) {}
@@ -141,14 +154,7 @@ final class FilesAutomaticPolicy {
 
 	/** @return array{0:string|null,1:list<string>} */
 	private function operation(string $tool, array $arguments): array {
-		$operation = match ($tool) {
-			'files_create', 'files_mkdir' => 'create',
-			'files_edit', 'files_replace', 'files_version_restore',
-			'files_office_docx_replace', 'files_office_pptx_replace', 'files_office_xlsx_set_cells' => 'edit',
-			'files_copy', 'files_move' => 'move',
-			'files_delete' => 'delete',
-			default => null,
-		};
+		$operation = self::TOOL_OPERATIONS[$tool] ?? null;
 		if ($operation === null) {
 			return [null, []];
 		}
