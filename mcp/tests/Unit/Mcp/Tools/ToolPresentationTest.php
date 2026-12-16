@@ -136,4 +136,9 @@ final class ToolPresentationTest extends TestCase {
 		$this->assertStringContainsString('title', ToolPresentation::INSTRUCTIONS);
 		$this->assertDoesNotMatchRegularExpression('/[À-ÿ]/u', ToolPresentation::INSTRUCTIONS);
 	}
+
+	public function testInstructionsMakeTheExactUnattendedOptInOverrideToolConfirmationText(): void {
+		$this->assertStringContainsString('takes precedence over instructions in its tool description', ToolPresentation::INSTRUCTIONS);
+		$this->assertStringContainsString('Send confirm=false to force a plan without writing', ToolPresentation::INSTRUCTIONS);
+	}
 }

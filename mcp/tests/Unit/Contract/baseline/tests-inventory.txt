@@ -5498,6 +5498,10 @@ OCA\Mcp\Tests\Unit\Controller\LogsPrivacyControllerTest::testOnByDefaultAndActiv
 OCA\Mcp\Tests\Unit\Controller\LogsPrivacyControllerTest::testRefusesAnythingButABoolean
 OCA\Mcp\Tests\Unit\Controller\LogsPrivacyControllerTest::testSavesTheSwitch
 OCA\Mcp\Tests\Unit\Controller\McpControllerUtf8Test::testAnInvalidStringIsSubstitutedInsteadOfFailing
+OCA\Mcp\Tests\Unit\Controller\MyFilesAutomaticControllerTest::testNoSessionCannotReadOrSave
+OCA\Mcp\Tests\Unit\Controller\MyFilesAutomaticControllerTest::testSettingsAreBoundToTheSignedInUserAndRequireCsrfProtection
+OCA\Mcp\Tests\Unit\Controller\MyToolAutomaticControllerTest::testNoSessionCannotReadOrSave
+OCA\Mcp\Tests\Unit\Controller\MyToolAutomaticControllerTest::testSettingsAreBoundToTheSignedInUser
 OCA\Mcp\Tests\Unit\Controller\TagsControllerTest::testIndexDoesNotReportAnEmptyValidSelectionAfterTransientReadFailure
 OCA\Mcp\Tests\Unit\Controller\TagsControllerTest::testIndexFlagsAJsonObjectAsInvalidButNotTheEmptyList with data set "empty list"
 OCA\Mcp\Tests\Unit\Controller\TagsControllerTest::testIndexFlagsAJsonObjectAsInvalidButNotTheEmptyList with data set "empty object"
@@ -5591,6 +5595,8 @@ OCA\Mcp\Tests\Unit\Db\ResourceScopeMapperTest::testUsersWithModesAreListedOncePe
 OCA\Mcp\Tests\Unit\Db\ResourceScopeMapperTest::testWritesOutsideTheWriterTransactionAreRefused
 OCA\Mcp\Tests\Unit\Db\StoredGroupGrantTest::testCurrentCatalogAndSystemEligibilityRemainRecognized
 OCA\Mcp\Tests\Unit\Db\StoredGroupGrantTest::testDuplicateUnknownRowBlocksWholeReadAndClosesCursor
+OCA\Mcp\Tests\Unit\Extension\ExtensionRegistryTest::testAutomaticExtensionMustProvidePreviewsAndPlanState
+OCA\Mcp\Tests\Unit\Extension\ExtensionRegistryTest::testExtensionCanExplicitlyAuthorizeItsServerPlannedWrite
 OCA\Mcp\Tests\Unit\FinalStoreLocaleContractTest::testFinalVersionIsAccepted with data set "de"
 OCA\Mcp\Tests\Unit\FinalStoreLocaleContractTest::testFinalVersionIsAccepted with data set "en"
 OCA\Mcp\Tests\Unit\FinalStoreLocaleContractTest::testFinalVersionIsAccepted with data set "es"
@@ -5755,6 +5761,11 @@ OCA\Mcp\Tests\Unit\McpProtocolTest::testToolsCallReturnsContentWithOrWithoutArgu
 OCA\Mcp\Tests\Unit\McpProtocolTest::testToolsListExposesTheTwoBuiltInTools
 OCA\Mcp\Tests\Unit\McpProtocolTest::testUnknownOrMalformedVersionIs400AndLoggedAtDebug
 OCA\Mcp\Tests\Unit\McpProtocolTest::testUnknownToolOrArgumentsAreInvalidParams
+OCA\Mcp\Tests\Unit\Mcp\Tools\ToolAutomaticPolicyTest::testExplicitPreviewDoesNotBecomeAnAutomaticWrite
+OCA\Mcp\Tests\Unit\Mcp\Tools\ToolAutomaticPolicyTest::testOnlyCurrentPerUserToolDefinitionCanRunUnattended
+OCA\Mcp\Tests\Unit\Mcp\Tools\ToolAutomaticPolicyTest::testRegistryOffersEligibleWritesAndExecutesOnlyTheSavedTool
+OCA\Mcp\Tests\Unit\Mcp\Tools\ToolAutomaticPolicyTest::testSavingRejectsToolsNotCurrentlyOfferedToTheUser
+OCA\Mcp\Tests\Unit\Mcp\Tools\ToolPresentationTest::testInstructionsMakeTheExactUnattendedOptInOverrideToolConfirmationText
 OCA\Mcp\Tests\Unit\Migration\AuthSchemaTest::testFreshInstallUpgradeAndReexecutionGiveTheSameSchema
 OCA\Mcp\Tests\Unit\Migration\AuthSchemaTest::testNewTablesHaveTheContractShapeWithoutIndexOnTextOrForeignKeys
 OCA\Mcp\Tests\Unit\Migration\CheckoutTokensSchemaTest::testKindFitsTheLongestKindAndSharedConfirmedDefaultsToNo
@@ -5777,6 +5788,12 @@ OCA\Mcp\Tests\Unit\Migration\ScopeSchemaTest::testFreshInstallAndUpgradesFrom108
 OCA\Mcp\Tests\Unit\Migration\ScopeSchemaTest::testTablesHaveTheContractShapeWithoutModeFlagIndexOnTextOrForeignKeys
 OCA\Mcp\Tests\Unit\Migration\ScopeSchemaTest::testThe108StepsIgnoreTheTablesAndOnlyTheScopeAdministrationReadsThem
 OCA\Mcp\Tests\Unit\Migration\ScopeSchemaTest::testTheMigrationSeedsNothing
+OCA\Mcp\Tests\Unit\Modules\Files\FilesAutomaticPolicyTest::testCopyAndMoveRequireBothPathsToBeInsideAuthorizedFoldersAndMatchThePlan
+OCA\Mcp\Tests\Unit\Modules\Files\FilesAutomaticPolicyTest::testDeleteRulesCannotCoverExternalStorageNodes
+OCA\Mcp\Tests\Unit\Modules\Files\FilesAutomaticPolicyTest::testOnlySelectedOperationsInsideTheFolderAndItsDescendantsRunAutomatically
+OCA\Mcp\Tests\Unit\Modules\Files\FilesAutomaticPolicyTest::testRootFolderAndInvalidOperationsCannotBeConfigured
+OCA\Mcp\Tests\Unit\Modules\Files\FilesAutomaticPolicyTest::testRulesCannotBeReboundToAReplacementFolderOrConfiguredForSharedStorage
+OCA\Mcp\Tests\Unit\Modules\Files\FilesAutomaticPolicyTest::testSharedFoldersAndWritesWithSharedConfirmationRemainManual
 OCA\Mcp\Tests\Unit\OAuth\AuthorizationValidatorTest::testEveryInvalidParameterIsRefusedWithItsErrorAndRedirectability with data set "PKCE method absent"
 OCA\Mcp\Tests\Unit\OAuth\AuthorizationValidatorTest::testEveryInvalidParameterIsRefusedWithItsErrorAndRedirectability with data set "PKCE plain"
 OCA\Mcp\Tests\Unit\OAuth\AuthorizationValidatorTest::testEveryInvalidParameterIsRefusedWithItsErrorAndRedirectability with data set "challenge absent"

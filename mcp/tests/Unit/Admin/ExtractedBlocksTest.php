@@ -46,13 +46,13 @@ final class ExtractedBlocksTest extends TestCase {
 	}
 
 	/**
-	 * The personal bundle includes the shared connections, scope, Mail and hidden-item fragments in order.
+	 * The personal bundle includes the shared connections, scope, Mail, Files, generic unattended actions and hidden-item fragments.
 	 *
 	 * @return void
 	 */
 	public function testThePersonalManifestIsTheSharedFragmentThenTheScopeFragment(): void {
 		$manifest = file(dirname(__DIR__, 3) . '/src/settings.manifest', FILE_IGNORE_NEW_LINES) ?: [];
-		$this->assertSame(['shared/connections.js', 'settings/my-scope.js', 'settings/mail-automatic.js', 'settings/my-marks-picker.js', 'settings/my-marks.js'], $manifest);
+		$this->assertSame(['shared/connections.js', 'settings/my-scope.js', 'settings/mail-automatic.js', 'settings/files-automatic.js', 'settings/tool-automatic.js', 'settings/my-marks-picker.js', 'settings/my-marks.js'], $manifest);
 	}
 
 	/**

@@ -54,9 +54,27 @@ remain authoritative. A provider's optional `RestrictedModule` gate and audit
 are also preserved; it may only narrow access.
 
 Only `read` is read-only. Every other operation uses the core confirmation
-schema and gate; annotations cannot bypass it. API 1 deliberately uses the core
-generic preview without invoking the provider's call/preview handlers.
-Optional restriction gates still run and must not mutate data.
+schema and gate; annotations cannot bypass it. By default, API 1 uses the core
+generic preview and requires explicit confirmation. An extension may opt into
+unattended writes by implementing both `PreviewsWrites` and `AutomaticWrites`
+on its `ToolModule`, and exposing `plan_state` on every write schema. The
+registry rejects an automatic-write extension that omits either contract. The
+registered wrapper forwards a custom preview and renderer only when the
+delegate explicitly implements `AutomaticWrites`, preserving the API 1 generic
+preview behavior for all other extensions. It returns `false` for automatic
+authorization unless the delegate explicitly implements `AutomaticWrites`.
+
+An automatic-write implementation must only approve a server-generated,
+side-effect-free preview after checking the exact tool/action, current native
+ACL and ownership, selected resource identity, any applicable
+`ResourcePermissions`, and a per-user opt-in. It must reject explicit
+`confirm: false`, stale or ambiguous plans, cross-resource effects not covered
+by the opt-in, and actions with external or irreversible side effects unless
+the user has separately opted into that exact effect. The normal call handler
+must still re-check ACLs, ownership and plan state before writing. Core
+operation grants and app availability are rechecked independently and cannot be
+bypassed by this opt-in. Optional restriction gates still run and must not
+mutate data.
 The provider receives the authenticated UID, never a UID chosen in arguments,
 and must check native ACLs/ownership and explicitly configured delegation.
 Confirming is not an ACL bypass or a promise of transactional rollback.

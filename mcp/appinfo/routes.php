@@ -66,6 +66,10 @@ return ['routes' => [
 	['name' => 'my_scope#index', 'url' => '/api/my/scope', 'verb' => 'GET'],
 	['name' => 'my_mail_automatic#index', 'url' => '/api/my/mail-automatic', 'verb' => 'GET'],
 	['name' => 'my_mail_automatic#update', 'url' => '/api/my/mail-automatic', 'verb' => 'PUT'],
+	['name' => 'my_files_automatic#index', 'url' => '/api/my/files-automatic', 'verb' => 'GET'],
+	['name' => 'my_files_automatic#update', 'url' => '/api/my/files-automatic', 'verb' => 'PUT'],
+	['name' => 'my_tool_automatic#index', 'url' => '/api/my/tool-automatic', 'verb' => 'GET'],
+	['name' => 'my_tool_automatic#update', 'url' => '/api/my/tool-automatic', 'verb' => 'PUT'],
 	['name' => 'my_connections#destroy', 'url' => '/api/my/connections/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
 	// The session owner's own marks and occurrence references; the actor always comes from the session, never the path.
 	['name' => 'my_marks#index', 'url' => '/api/my/marks', 'verb' => 'GET'],

@@ -10,6 +10,10 @@ namespace OCA\Mcp\Extension;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\ToolModule;
+use OCA\Mcp\Mcp\Tools\AutomaticWrites;
+use OCA\Mcp\Mcp\Tools\PreviewsWrites;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Mcp\Confirmation\WriteGate;
 
 /** Request-local, sealed registration; failures never produce a partial catalog. */
 final class ExtensionRegistry {
@@ -76,6 +80,18 @@ final class ExtensionRegistry {
 			}
 		}
 		$definitions = $extension->tools->definitions();
+		if ($extension->tools instanceof AutomaticWrites) {
+			if (!$extension->tools instanceof PreviewsWrites) {
+				throw new \InvalidArgumentException('Automatic MCP writes require a side-effect-free preview');
+			}
+			foreach ($definitions as $definition) {
+				$properties = (array)($definition['inputSchema']['properties'] ?? []);
+				if (WriteGate::isWrite($definition)
+					&& !isset($properties[PlanState::ARGUMENT])) {
+					throw new \InvalidArgumentException('Automatic MCP writes require plan_state in every writing tool schema');
+				}
+			}
+		}
 		$names = $this->names;
 		foreach ($definitions as &$definition) {
 			$name = $definition['name'] ?? null;

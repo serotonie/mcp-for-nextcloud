@@ -263,9 +263,8 @@ final class ToolGuide {
 	/**
 	 * The write gates of a tool.
 	 *
-	 * Every tool that is not a read asks for `confirm: true`, and the schema says so: the registry
-	 * injects the argument into the write tools and refuses the call without it, so the guide derives the
-	 * rule from the operation instead of listing which tools happen to have the property today.
+	 * Every tool that is not a read has a `confirm` gate. The user may opt eligible built-in actions
+	 * into unattended execution; extension modules need their own explicit policy.
 	 *
 	 * @param array<string, mixed> $definition enriched definition of registry::definitions()
 	 * @return list<array{name:string, summary:string}>
@@ -273,7 +272,7 @@ final class ToolGuide {
 	private function gates(array $definition): array {
 		$gates = [];
 		if ($definition['operation'] !== 'read') {
-			$gates[] = ['name' => 'confirm', 'summary' => in_array($definition['name'], ['mail_set_flags', 'mail_move_message', 'mail_create_draft'], true) ? 'boolean, required unless the user enabled an applicable Mail folder rule' : 'boolean, must be true'];
+			$gates[] = ['name' => 'confirm', 'summary' => in_array($definition['name'], ['mail_set_flags', 'mail_move_message', 'mail_create_draft'], true) ? 'boolean, omit only when an applicable Mail folder rule is enabled; false forces a plan' : (in_array($definition['name'], ['files_create', 'files_mkdir', 'files_edit', 'files_replace', 'files_version_restore', 'files_office_docx_replace', 'files_office_pptx_replace', 'files_office_xlsx_set_cells', 'files_copy', 'files_move', 'files_delete'], true) ? 'boolean, omit only when an applicable personal Files folder rule is enabled; false forces a plan' : 'boolean, omit only when the user enabled this action; false forces a plan; extension policies may restrict it')];
 		}
 		$properties = $definition['inputSchema']['properties'] ?? [];
 		$properties = $properties instanceof \stdClass ? (array)$properties : (array)$properties;

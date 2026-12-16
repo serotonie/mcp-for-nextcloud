@@ -182,6 +182,9 @@ final class WriteGateContractTest extends TestCase {
 				if (in_array($name, ['mail_set_flags', 'mail_move_message', 'mail_create_draft'], true)) {
 					$this->assertStringContainsString('Send false to request a plan without writing', $confirm['description']);
 					$this->assertStringContainsString('user has enabled this action', $confirm['description']);
+				} elseif (in_array($name, ['files_create', 'files_mkdir', 'files_edit', 'files_replace', 'files_version_restore', 'files_office_docx_replace', 'files_office_pptx_replace', 'files_office_xlsx_set_cells', 'files_copy', 'files_move', 'files_delete'], true)) {
+					$this->assertStringContainsString('Send false to request a plan without writing', $confirm['description']);
+					$this->assertStringContainsString('personal Files folders', $confirm['description']);
 				} else {
 					$this->assertSame(CommonMessages::confirmParameter(), $confirm['description'], "$name: confirm must have standard message");
 				}

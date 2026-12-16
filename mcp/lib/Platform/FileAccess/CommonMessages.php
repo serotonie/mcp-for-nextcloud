@@ -41,7 +41,7 @@ final class CommonMessages {
 	 * @return string the description the model reads in the schema
 	 */
 	public static function confirmParameter(): string {
-		return Translator::t('Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan.');
+		return Translator::t('Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval.');
 	}
 
 	/**
