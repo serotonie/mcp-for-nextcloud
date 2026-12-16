@@ -151,7 +151,7 @@ final class ToolGuideTest extends TestCase {
 		$this->assertStringContainsString('Reads only.', $markdown);
 		$this->assertStringContainsString('Writes: it changes something in this Nextcloud.', $markdown);
 		// A write asks for confirm and, when the schema has it, for the shared confirmation too.
-		$this->assertStringContainsString('Needs `confirm` (boolean, omit only when the user enabled this action; false forces a plan; extension policies may restrict it) before it writes.', $markdown);
+		$this->assertStringContainsString('Needs `confirm` (boolean, omit only when an applicable personal Files folder rule is enabled; false forces a plan) before it writes.', $markdown);
 		// A read has no gate at all: the guide does not print an empty line where one would be.
 		$this->assertSame(1, substr_count($markdown, 'Needs `confirm`'));
 

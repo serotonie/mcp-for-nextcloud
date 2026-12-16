@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2026 MCP for Cloud contributors
+ * SPDX-FileCopyrightText: 2026 MCP extension fork contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 'use strict'
@@ -49,7 +49,7 @@ test('saves only individually selected tools and their current schema fingerprin
 	await tick()
 
 	const taskGroup = nodes.list.children[1]
-	const taskCheckbox = taskGroup.children[3].children[0]
+	const taskCheckbox = taskGroup.children[1].children[0]
 	taskCheckbox.checked = true
 	taskCheckbox.listeners.change()
 	nodes.form.listeners.submit({ preventDefault() {} })

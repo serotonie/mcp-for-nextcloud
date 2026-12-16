@@ -1,6 +1,6 @@
 <?php
 /*
- * SPDX-FileCopyrightText: 2026 MCP for Cloud contributors
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 declare(strict_types=1);
@@ -8,6 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Tools;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\GrantUnknown;
+use OCA\Mcp\Mcp\Apps\ToolUi;
+use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCP\IConfig;
 
 /** Per-user opt-ins for built-in writes that have no more specific automatic policy. */
@@ -43,6 +47,41 @@ final class ToolAutomaticPolicy {
 		}
 		return array_values(array_filter($this->rules($userId), static fn (array $rule): bool =>
 			isset($available[$rule['name'] . ':' . $rule['fingerprint']])));
+	}
+
+	/**
+	 * @param list<ToolModule> $modules registered modules
+	 * @param callable(ToolModule):bool $permits module-level restrictions
+	 * @return list<array{name:string,module:string,operation:string,title:string,description:string,fingerprint:string}>
+	 */
+	public function options(array $modules, string $userId, ToolAccess $access, callable $permits): array {
+		$options = [];
+		foreach ($modules as $module) {
+			if ($module instanceof AutomaticWrites || !$permits($module) || !($module instanceof PreviewsWrites)) {
+				continue;
+			}
+			foreach (ToolUi::definitions($module) as $definition) {
+				if (!WriteGate::isWrite($definition) || !ToolUi::available($definition, false)) {
+					continue;
+				}
+				try {
+					if (!$access->allowed($definition, $userId)) {
+						continue;
+					}
+				} catch (GrantUnknown) {
+					continue;
+				}
+				$options[] = [
+					'name' => $definition['name'],
+					'module' => $definition['module'],
+					'operation' => $definition['operation'],
+					'title' => ToolPresentation::title($definition['name']),
+					'description' => $definition['description'],
+					'fingerprint' => self::fingerprint($definition),
+				];
+			}
+		}
+		return $options;
 	}
 
 	/**
