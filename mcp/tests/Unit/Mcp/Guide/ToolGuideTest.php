@@ -11,7 +11,6 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Guide\ToolGuideNotes;
-use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
@@ -168,7 +167,10 @@ final class ToolGuideTest extends TestCase {
 			['name' => 'limit', 'type' => 'integer', 'required' => false, 'description' => '',
 				'constraints' => ['default 25', '1..100']],
 			// The guide reads the published schema, so it shows the `confirm` the registry adds to every write.
-			['name' => 'confirm', 'type' => 'boolean', 'required' => false, 'description' => CommonMessages::confirmParameter(),
+			['name' => 'confirm', 'type' => 'boolean', 'required' => false, 'description' =>
+				'Omit to let the server execute only if the user has enabled this action for the relevant personal Files folders; '
+				. 'otherwise it returns a plan. Send false to request a plan without writing. '
+				. 'Send true only after showing the plan and obtaining explicit approval.',
 				'constraints' => []],
 		], $tools['files_edit']['parameters']);
 	}

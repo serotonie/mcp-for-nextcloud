@@ -914,7 +914,6 @@ OC.L10N.register(
     "Send batch in Talk" : "Enviar lote no Talk",
     "Send body as application/octet-stream with file bytes." : "Envie o corpo como application/octet-stream com os bytes do arquivo.",
     "Send file bytes as raw body (curl -T), not as multipart form." : "Envie os bytes do arquivo como corpo bruto (curl -T), não como formulário multipart.",
-    "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan." : "Envie true apenas depois de mostrar ao usuário o plano desta chamada e de ele ter dito explicitamente que sim. Sem isso nada é alterado e a resposta é o plano.",
     "server has email invitation sending disabled" : "o servidor está com o envio de convites por e-mail desligado",
     "shared calendar of another owner" : "calendário compartilhado de outro dono",
     "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present)." : "Mostre este rascunho ao usuário e aguarde sua aprovação explícita. Só depois repita os mesmos argumentos com confirm: true (e o etag deste plano, quando houver).",
