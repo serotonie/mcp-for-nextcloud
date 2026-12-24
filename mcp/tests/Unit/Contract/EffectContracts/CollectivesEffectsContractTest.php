@@ -7,6 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
+use OCA\Mcp\Access\FileTypes\{FileTypeGuard, FileWritePolicy};
+use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Collectives\Integration\PageAttachments;
+use OCA\Mcp\Platform\FileAccess\{ActorRoot, AttachmentFiles, CommonMessages, LockAwareWrite, NewFileDestination};
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesCapabilities;
 use OCA\Mcp\Modules\Collectives\Integration\FoundingCapabilities;
@@ -18,6 +23,8 @@ use OCA\Mcp\Tests\Unit\Modules\Collectives\CollectivesRig;
 use OCA\Mcp\Tests\Unit\Modules\Collectives\CollectivesScene;
 use OCA\Mcp\Tests\Unit\Modules\Collectives\TeamsScene;
 use OCP\App\IAppManager;
+use OCP\Files\IFilenameValidator;
+use OCP\{IAppConfig, IConfig, IDBConnection, IUser, IUserSession};
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -175,4 +182,109 @@ final class CollectivesEffectsContractTest extends TestCase {
 			->hiding(fn () => $this->rig->hidden = [$guide], fn () => $this->rig->hidden = []);
 		(new FlowRunner($this, $this->gate, 'collectives'))->run($flow);
 	}
+
+	/** @return void signature, confirm, scope, no side effect before confirmation, native copy and read-back */
+	public function testAttachingAFile(): void {
+		$tree = CollectivesScene::$tree;
+		$guide = CollectivesScene::$ids['Guide.md'];
+		$source = $tree->root . '/sample.png';
+		$sourceId = $tree->addFile($source, 'image', 'image/png');
+		$hidden = false;
+		$files = $this->createMock(AttachmentFiles::class);
+		$files->method('inspect')->willReturnCallback(static function () use ($tree, $source, $sourceId, &$hidden): array {
+			if ($hidden) {
+				throw new ToolFailure(CommonMessages::notFound());
+			}
+			$node = $tree->nodes[$source];
+			return [['name' => 'sample.png', 'size' => strlen($node['content']), 'id' => $sourceId, 'etag' => $node['etag']]];
+		});
+		$files->method('contents')->willReturnCallback(static fn (): array => [$tree->nodes[$source]['content']]);
+
+		$uncertain = false;
+		$sink = $this->createMock(NewFileDestination::class);
+		$sink->method('create')->willReturnCallback(static function (string $uid, string $path, string $bytes, bool $shared, int $parent) use ($tree, &$uncertain): array {
+			if ($uncertain) {
+				return ['verified' => false, 'path' => $path, 'message' => 'Check the partial attachment.'];
+			}
+			$absolute = $tree->root . $path;
+			self::assertSame($tree->nodes[dirname($absolute)]['id'], $parent);
+			self::assertArrayNotHasKey($absolute, $tree->nodes);
+			$id = $tree->addFile($absolute, $bytes, 'image/png');
+			return ['verified' => true, 'fileId' => $id, 'etag' => $tree->nodes[$absolute]['etag']];
+		});
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueBool')->with('filelocking.enabled', true)->willReturn(true);
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$types = new FileTypeGuard(new FileWritePolicy($this->createMock(IAppConfig::class), $this->createMock(IDBConnection::class)));
+		$excludedId = null;
+		$visibility = $this->createMock(FilesAccessGuard::class);
+		$visibility->method('assertVisible')->willReturnCallback(static function (\OCP\Files\Node $node) use (&$excludedId): void {
+			if ($node->getId() === $excludedId) {
+				throw new ToolFailure(CommonMessages::notFound());
+			}
+		});
+		$tree->mountPath = CollectivesScene::ROOT;
+		$this->rig->bind(AttachmentFiles::class, $files);
+		$this->rig->bind(PageAttachments::class, new PageAttachments(new ActorRoot($tree->filesystemRoot(), $session),
+			$visibility, $types, $this->createMock(IFilenameValidator::class), $sink,
+			$config, $tree->locking, $this->createMock(LockAwareWrite::class)));
+
+		$guidePath = CollectivesScene::ROOT . '/Guide.md';
+		$args = static fn (): array => ['collective_id' => 7, 'page_id' => $guide, 'source_path' => '/sample.png',
+			'name' => isset($tree->nodes[CollectivesScene::ROOT . '/.attachments.' . $guide . '/sample.png']) ? 'second.png' : 'sample.png'];
+		$tree->nodes[$guidePath]['updateable'] = false;
+		$denied = $this->gate->call('collectives_attach_file', $args());
+		$missing = $this->gate->call('collectives_attach_file', array_replace($args(), ['page_id' => 99999]));
+		$this->assertEquals($missing, $denied);
+		$tree->nodes[$guidePath]['updateable'] = true;
+
+		$mount = CollectivesScene::ROOT;
+		$tree->nodes[$mount]['permissions'] = \OCP\Constants::PERMISSION_ALL & ~\OCP\Constants::PERMISSION_CREATE;
+		$denied = $this->gate->call('collectives_attach_file', $args());
+		$this->assertTrue($denied['body']->result->isError ?? false);
+		$this->assertSame('Nextcloud does not allow creating an attachment in this page’s folder.',
+			$denied['body']->result->content[0]->text);
+		$this->assertArrayNotHasKey($mount . '/.attachments.' . $guide, $tree->nodes);
+		unset($tree->nodes[$mount]['permissions']);
+
+		$flow = (new CriticalFlow('attach-file', 'collectives_attach_file', 'collectives', 'edit', $args,
+			fn (): array => $this->state() + ['source' => $tree->nodes[$source]]))
+			->changing(static function () use ($tree, $source): void {
+				$tree->nodes[$source]['etag'] = 'changed';
+				$tree->nodes[$source]['content'] = 'replacement image';
+			})
+			->hiding(static function () use (&$hidden): void {
+				$hidden = true;
+			}, static function () use (&$hidden): void {
+				$hidden = false;
+			});
+		(new FlowRunner($this, $this->gate, 'collectives'))->run($flow);
+
+		$unchanged = $tree->nodes;
+		foreach (['../x.png', 'a/b.png', 'a\\b.png', '.png', "a\u{200B}.png", "a\u{202E}.png", "a\xff.png"] as $name) {
+			try {
+				$this->rig->module()->preview('collectives_attach_file', array_replace($args(), ['name' => $name]), 'alice');
+				$this->fail('An invalid name was accepted');
+			} catch (\OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException $e) {
+				$this->assertStringContainsString('name', $e->getMessage());
+			}
+		}
+		$directory = $mount . '/.attachments.' . $guide;
+		foreach ([$guidePath, $mount, $directory] as $path) {
+			$excludedId = $tree->nodes[$path]['id'];
+			$this->assertEquals($missing, $this->gate->call('collectives_attach_file', $args()));
+		}
+		$excludedId = null;
+		$this->assertSame($unchanged, $tree->nodes);
+		$uncertain = true;
+		$plan = $this->gate->call('collectives_attach_file', $args())['body']->result->structuredContent;
+		$reply = $this->gate->call('collectives_attach_file', $args() + ['confirm' => true, 'plan_state' => $plan->plan_state]);
+		$receipt = json_decode($reply['body']->result->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['status' => 'uncertain', 'verified' => false,
+			'path' => substr($directory, strlen($tree->root)) . '/second.png', 'message' => 'Check the partial attachment.'], $receipt);
+	}
+
 }
