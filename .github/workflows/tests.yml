@@ -22,7 +22,8 @@ concurrency:
 jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php-version }} · ${{ matrix.group }})
-    runs-on: ubuntu-latest
+    # The suite measures whole-process RSS; pin the runner image so OS upgrades do not shift its memory baseline.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
