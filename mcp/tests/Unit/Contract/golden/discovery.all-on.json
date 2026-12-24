@@ -942,7 +942,7 @@
                     {
                         "name": "files_list_shares",
                         "title": "List shares",
-                        "description": "List the shares you created: with a path, the shares of that file or folder (which must be yours); without one, every share you created, 50 per page with offset. Each item has shareId, type (user, group, link or room), with (id and display name), permission (view, edit or custom), reshare, expires, hasPassword, url (links only; null for a folder link while files are excluded from MCP access), removable and path. Passwords are never returned. A room share is a Talk attachment: it is listed with removable: false and is removed in Talk.",
+                        "description": "List the shares you created: with a path, the shares of that file or folder (which must be yours); without one, every share you created, 50 per page with offset. Each item has shareId, type (user, group, link or room), with (id and display name), permission (view, edit or custom), reshare, expires, hasPassword, url (links only; null for a folder link while at least one system tag is configured as “Excluded from MCP access”), removable and path. Passwords are never returned. A room share is a Talk attachment: it is listed with removable: false and is removed in Talk.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -11590,6 +11590,69 @@
                         },
                         "annotations": {
                             "title": "Remove collective member",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "collectives_attach_file",
+                        "title": "Attach file to collective page",
+                        "description": "Copy one existing Nextcloud file into a Collectives page’s attachments. Requires Collectives page edit and Files read access. Nothing is overwritten. After confirmation, use the returned Markdown with collectives_edit.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "collective_id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Id of the collective, as collectives_list returns it."
+                                },
+                                "page_id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Id of the page, as collectives_pages returns it."
+                                },
+                                "source_path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the existing file in your Nextcloud Files."
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Optional attachment filename. Defaults to the source filename."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Omit to execute only if the user has enabled unattended execution for this action; otherwise nothing is changed and the answer is the plan. Send false to request a plan without writing. Send true only after showing the plan and obtaining explicit approval."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "collective_id",
+                                "page_id",
+                                "source_path"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Attach file to collective page",
                             "readOnlyHint": false,
                             "destructiveHint": true,
                             "idempotentHint": false,

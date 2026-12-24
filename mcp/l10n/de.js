@@ -1382,7 +1382,7 @@ OC.L10N.register(
     "This policy is awaiting confirmation and does not grant access. Confirming or saving will let it grant access again." : "Diese Richtlinie wartet auf Bestätigung und gewährt keinen Zugriff. Durch Bestätigen oder Speichern gewährt sie wieder Zugriff.",
     "Unknown" : "Unbekannt",
     "Unknown count" : "Unbekannte Anzahl",
-    "Folders cannot be shared, copied or moved to another directory through this connector while files are excluded from MCP access. Use the Nextcloud Files interface for these folder operations." : "Ordner können über diesen Connector nicht freigegeben, kopiert oder in ein anderes Verzeichnis verschoben werden, solange Dateien vom MCP-Zugriff ausgeschlossen sind. Verwende für diese Ordneraktionen die Oberfläche von Nextcloud Dateien.",
+    "Folders cannot be shared, copied, moved to another directory or deleted through this connector while at least one system tag is configured as “Excluded from MCP access”. Use the Nextcloud Files interface for these folder operations." : "Ordner können über diesen Connector nicht freigegeben, kopiert, in ein anderes Verzeichnis verschoben oder gelöscht werden, solange mindestens ein System-Schlagwort als „Vom MCP-Zugriff ausgeschlossen“ konfiguriert ist. Verwende für diese Ordneraktionen die Oberfläche von Nextcloud Dateien.",
     "MCP access cannot be checked right now. Try the link again shortly." : "Der MCP-Zugriff kann derzeit nicht geprüft werden. Versuche den Link in Kürze erneut.",
     "MCP access cannot be checked right now. This upload link has already been used: once access is back, run a new files_checkout." : "Der MCP-Zugriff kann derzeit nicht geprüft werden. Dieser Upload-Link wurde bereits verwendet. Führe einen neuen files_checkout aus, sobald der Zugriff wieder möglich ist.",
     "cannot be checked right now" : "kann derzeit nicht geprüft werden",
@@ -3213,6 +3213,15 @@ OC.L10N.register(
     "Task results are incomplete." : "Die Aufgabenergebnisse sind unvollständig.",
     "Unread mail previews are unavailable." : "Vorschauen ungelesener E-Mails sind nicht verfügbar.",
     "Some unread mail previews are unavailable." : "Einige Vorschauen ungelesener E-Mails sind nicht verfügbar.",
-    "Talk results are incomplete." : "Die Talk-Ergebnisse sind unvollständig."
+    "Talk results are incomplete." : "Die Talk-Ergebnisse sind unvollständig.",
+    "Attach file to collective page" : "Datei an eine Collectives-Seite anhängen",
+    "Enter a valid attachment filename." : "Gib einen gültigen Dateinamen für den Anhang ein.",
+    "A page attachment already has this name. Choose another attachment name." : "Auf der Seite gibt es bereits einen Anhang mit diesem Namen. Wähle einen anderen Namen.",
+    "Nextcloud does not allow creating an attachment in this page’s folder." : "Nextcloud erlaubt das Erstellen eines Anhangs im Ordner dieser Seite nicht.",
+    "Nextcloud file locking is required to create an attachment without overwriting another file." : "Zum Erstellen eines Anhangs ohne Überschreiben einer anderen Datei ist die Dateisperre von Nextcloud erforderlich.",
+    "The attachment exceeds the limit of %d bytes." : "Der Anhang überschreitet das Limit von %d Byte.",
+    "The source file stays in place. Anyone who can read the page may see the attachment." : "Die Quelldatei bleibt erhalten. Wer die Seite lesen kann, kann auch den Anhang sehen.",
+    "Attach **%s** to page **%s** (%d bytes)." : "**%s** an die Seite **%s** anhängen (%d Byte).",
+    "The attachment may be incomplete. Check the page attachments before trying again." : "Der Anhang ist möglicherweise unvollständig. Prüfe vor einem weiteren Versuch die Anhänge der Seite."
 },
 "nplurals=2; plural=(n != 1);");

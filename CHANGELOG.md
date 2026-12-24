@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.7.3-fork.1 — unreleased
+
+- Integrates upstream 1.7.2 while preserving the fork's extensions and unattended-action policies.
+
 ## 1.7.2-fork.3 — 2026-12-16
 
 - Adds per-user unattended-action opt-ins for eligible built-in write tools across modules, limited to tools with side-effect-free previews and the user's existing MCP grants/resource scope. No action is enabled by default; `confirm: false` always requests a preview.
@@ -20,6 +24,25 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 ## 1.7.2-fork.1 — 2026-12-14
 
 - Integrates upstream 1.7.1 while retaining the fork's delegated Mail and automatic Mail action settings.
+
+## 1.7.2 — 2026-12-19
+
+MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, restores support for recent Collectives releases, protects calendar subscription URLs, and clarifies when the connector blocks folder operations.
+
+### Added
+
+- `collectives_attach_file` copies an existing Nextcloud file into a Collectives page’s attachments after confirmation. It returns Markdown for inserting the attachment in the page, keeps the original file in place, and requires Files read and Collectives edit permissions.
+
+### Security
+
+- `calendar_list_calendars` no longer returns the feed URL of calendar subscriptions, which can carry a secret token (for example Google's secret iCal address, Todoist or iCloud published calendars). Events are still read from Nextcloud's cache ([#93](https://github.com/sintax-tech/mcp-for-nextcloud/issues/93)).
+
+### Fixed
+
+- After a checkout link has been spent, refusals log a short reason code for administrators when Nextcloud’s log level is set to Info or more detailed.
+- Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
+- The refusal of folder sharing, copying, cross-directory moves and deletion now names its real trigger: at least one system tag configured as “Excluded from MCP access”. It no longer suggests that a protected file was found in the folder. Behaviour is unchanged ([#95](https://github.com/sintax-tech/mcp-for-nextcloud/issues/95)).
+- The `files_list_shares` description now gives the same real trigger for a null folder-link URL.
 
 ## 1.7.1 — 2026-12-13
 
