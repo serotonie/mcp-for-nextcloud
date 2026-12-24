@@ -119,13 +119,20 @@ jobs:
           php mcp/scripts/ci/phpunit.php verify-unit-matrix "$RUNNER_TEMP/phpunit-reports" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$MATRIX_RESULT" = success
 
-  # ubuntu-latest (26.04) ships libxml2 2.15, whose HTML5 tokenizer is the only parser the phpunit job sees.
-  # Ubuntu 24.04, Debian 12/13 and the official Nextcloud images still parse HTML with legacy libxml2 (< 2.14).
-  # Only the Mail HTML draft sanitizer parses HTML, so one PHP version and its focal tests cover that parser.
+  # Test both libxml2 parser generations: the pinned PHPUnit runner has legacy libxml2,
+  # while ubuntu-latest has the newer HTML5 tokenizer. Only the Mail draft sanitizer parses HTML.
   legacy-libxml:
-    name: Mail HTML on legacy libxml (PHP 8.3, Ubuntu 24.04)
-    runs-on: ubuntu-24.04
+    name: Mail HTML on ${{ matrix.parser }} libxml (PHP 8.3)
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            parser: legacy
+          - runner: ubuntu-latest
+            parser: HTML5
     steps:
       - name: Check out the repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -140,9 +147,11 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress
         working-directory: mcp
-      - name: Prove the runner still has the legacy HTML parser
+      - name: Verify the runner has the expected HTML parser
+        env:
+          HTML_PARSER: ${{ matrix.parser }}
         run: |
-          php -r 'echo LIBXML_DOTTED_VERSION, PHP_EOL; exit(LIBXML_VERSION < 21400 ? 0 : 1);'
+          php -r 'echo LIBXML_DOTTED_VERSION, PHP_EOL; exit((LIBXML_VERSION < 21400) === (getenv("HTML_PARSER") === "legacy") ? 0 : 1);'
       - name: Run the Mail HTML draft tests
         run: vendor/bin/phpunit --fail-on-empty-test-suite --filter MailDraftHtml tests/Unit
         working-directory: mcp

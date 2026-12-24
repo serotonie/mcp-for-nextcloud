@@ -14,6 +14,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\Presentation\CreationMessages;
 use OCA\Mcp\Modules\Files\Writing\FileWriteBoundary;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\ExclusiveLocking;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -88,10 +89,7 @@ final class ExclusiveFileCreation {
 	): File {
 		FileWriteBoundary::check($fileTypes, $name);
 		$storage = $folder->getStorage();
-		if (!$this->enabled()
-			|| $this->locking instanceof \OC\Lock\NoopLockingProvider
-			|| !$storage instanceof ILockingStorage
-			|| !$storage->instanceOfStorage(ILockingStorage::class)) {
+		if (!ExclusiveLocking::available($this->config, $this->locking, $storage)) {
 			throw new ToolFailure(CreationMessages::lockingUnavailable());
 		}
 		try {
