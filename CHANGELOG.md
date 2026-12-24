@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.7.3-fork.1 — unreleased
+
+- Integrates upstream 1.7.2 while preserving the fork's extensions and unattended-action policies.
+
 ## 1.7.2-fork.3 — 2026-12-16
 
 - Adds per-user unattended-action opt-ins for eligible built-in write tools across modules, limited to tools with side-effect-free previews and the user's existing MCP grants/resource scope. No action is enabled by default; `confirm: false` always requests a preview.
